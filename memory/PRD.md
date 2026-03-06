@@ -1,7 +1,6 @@
-# PRD - Final Image + Footer Line Update
+# PRD - Typography Update
 
 ## Implemented
-- Replaced contact-side image with user-provided attached image (`/contact-trade-map.jpg`).
-- Updated final footer line text to:
-  "Turning global trade data into actionable export opportunities for manufacturers and exporters."
-- Verified visually that updated image and line are correctly rendered.
+- Updated site typography to Lato globally.
+- Replaced font imports and base font assignments to use Lato across headings/body/components.
+- Verified live rendering after update.

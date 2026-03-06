@@ -104,9 +104,11 @@ export default function LandingPage() {
               className="h-14 w-full border-primary/50 text-base font-medium md:text-lg"
               data-testid="landing-product-input"
             />
-            <Button type="submit" className="mt-3 h-12 w-full px-6 md:w-1/2 md:self-center md:mx-auto" data-testid="landing-generate-button">
-              Show me Export Opportunities
-            </Button>
+            <div className="mt-3 flex justify-center" data-testid="landing-generate-button-wrap">
+              <Button type="submit" className="h-12 w-full px-6 md:w-1/2" data-testid="landing-generate-button">
+                Show me Export Opportunities
+              </Button>
+            </div>
           </form>
         </section>
 

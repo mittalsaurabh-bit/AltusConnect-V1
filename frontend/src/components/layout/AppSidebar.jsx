@@ -13,7 +13,7 @@ export const AppSidebar = ({ user, onLogout }) => {
     <aside className="glass-panel sticky top-4 flex h-[calc(100vh-2rem)] w-full flex-col gap-5 rounded-xl border border-border/80 p-5 md:max-w-[260px]" data-testid="app-sidebar">
       <div className="space-y-1" data-testid="sidebar-user-section">
         <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground" data-testid="sidebar-label">ExportEdge</p>
-        <p className="font-['Outfit'] text-xl font-semibold" data-testid="sidebar-user-email">{user?.email}</p>
+        <p className="break-all font-['Outfit'] text-lg font-semibold" data-testid="sidebar-user-email">{user?.email}</p>
       </div>
 
       <nav className="space-y-2" data-testid="sidebar-navigation">

@@ -2,12 +2,13 @@ from fastapi import FastAPI, APIRouter, HTTPException, Depends, status
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
+import asyncio
 import os
 import logging
 import json
 import re
 from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, EmailStr
 from typing import List, Optional
 import uuid
 from datetime import datetime, timezone, timedelta
@@ -55,19 +56,19 @@ class StatusCheckCreate(BaseModel):
 class ContactDetails(BaseModel):
     name: str = Field(min_length=2, max_length=120)
     designation: str = Field(min_length=2, max_length=120)
-    email: str = Field(min_length=5, max_length=200)
+    email: EmailStr
     phone: str = Field(min_length=7, max_length=30)
     company_name: str = Field(min_length=2, max_length=180)
     website: str = Field(min_length=4, max_length=250)
 
 
 class UserCreate(BaseModel):
-    email: str = Field(min_length=5, max_length=200)
+    email: EmailStr
     password: str = Field(min_length=8, max_length=128)
 
 
 class UserLogin(BaseModel):
-    email: str = Field(min_length=5, max_length=200)
+    email: EmailStr
     password: str = Field(min_length=8, max_length=128)
 
 
@@ -317,6 +318,9 @@ async def save_contact_details(payload: ContactDetails, current_user: UserRespon
 async def generate_report(payload: GenerateReportRequest, current_user: UserResponse = Depends(get_current_user)):
     try:
         insights = await _generate_export_insights(payload.product_name.strip(), current_user.id)
+    except ValueError as exc:
+        logger.warning("Invalid JSON structure returned from GPT-5.2", extra={"user_id": current_user.id})
+        raise HTTPException(status_code=502, detail="AI response format error. Please retry") from exc
     except Exception as exc:
         logger.exception("Failed to generate report with GPT-5.2", exc_info=exc)
         raise HTTPException(status_code=502, detail="Unable to generate report right now. Please try again") from exc
@@ -376,10 +380,17 @@ async def get_status_checks():
 app.include_router(api_router)
 
 
+async def _ensure_indexes():
+    try:
+        await db.users.create_index("email", unique=True)
+        await db.reports.create_index([("user_id", 1), ("created_at", -1)])
+    except Exception as exc:
+        logger.warning("Index creation encountered a transient issue", exc_info=exc)
+
+
 @app.on_event("startup")
 async def startup_indexes():
-    await db.users.create_index("email", unique=True)
-    await db.reports.create_index([("user_id", 1), ("created_at", -1)])
+    asyncio.create_task(_ensure_indexes())
 
 app.add_middleware(
     CORSMiddleware,

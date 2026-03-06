@@ -1,12 +1,3 @@
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-} from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const InsightCards = ({ report }) => {
@@ -43,22 +34,22 @@ export const InsightCards = ({ report }) => {
           <CardTitle className="font-['Outfit'] text-xl" data-testid="top-countries-title">Top Countries</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="h-48 w-full" data-testid="top-countries-chart">
-            <ResponsiveContainer>
-              <BarChart data={countries}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="country" stroke="hsl(var(--muted-foreground))" tick={{ fontSize: 11 }} />
-                <YAxis stroke="hsl(var(--muted-foreground))" tick={{ fontSize: 11 }} />
-                <Tooltip
-                  contentStyle={{
-                    border: "1px solid hsl(var(--border))",
-                    background: "hsl(var(--card) / 0.95)",
-                    borderRadius: 8,
-                  }}
-                />
-                <Bar dataKey="opportunity_score" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+          <div className="space-y-2" data-testid="top-countries-chart">
+            {countries.map((country, index) => (
+              <div className="rounded-md border border-border/70 p-2" key={`${country.country}-bar-${index}`} data-testid={`top-country-bar-${index}`}>
+                <div className="flex items-center justify-between text-xs" data-testid={`top-country-bar-label-${index}`}>
+                  <span>{country.country}</span>
+                  <span className="font-['JetBrains_Mono']">{country.opportunity_score}/10</span>
+                </div>
+                <div className="mt-2 h-2 rounded bg-secondary" data-testid={`top-country-bar-track-${index}`}>
+                  <div
+                    className="h-full rounded bg-primary"
+                    style={{ width: `${Math.max(5, country.opportunity_score * 10)}%` }}
+                    data-testid={`top-country-bar-fill-${index}`}
+                  />
+                </div>
+              </div>
+            ))}
           </div>
           <ul className="space-y-2" data-testid="top-countries-list">
             {countries.map((country, index) => (

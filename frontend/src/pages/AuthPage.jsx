@@ -20,9 +20,9 @@ export default function AuthPage() {
     setSubmitting(true);
 
     try {
-      const user = mode === "login" ? await login(email, password) : await register(email, password);
+      await (mode === "login" ? login(email, password) : register(email, password));
       toast.success(mode === "login" ? "Login successful" : "Account created successfully");
-      navigate(user.contact_completed ? "/dashboard" : "/onboarding");
+      navigate("/dashboard");
     } catch (error) {
       toast.error(error?.response?.data?.detail || "Unable to continue. Please check your details.");
     } finally {

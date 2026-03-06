@@ -19,28 +19,33 @@ from emergentintegrations.llm.chat import LlmChat, UserMessage
 
 
 ROOT_DIR = Path(__file__).parent
-load_dotenv(ROOT_DIR / '.env')
+load_dotenv(ROOT_DIR / ".env")
+
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+)
+logger = logging.getLogger(__name__)
 
 # MongoDB connection
-mongo_url = os.environ['MONGO_URL']
+mongo_url = os.environ["MONGO_URL"]
 client = AsyncIOMotorClient(mongo_url)
-db = client[os.environ['DB_NAME']]
-jwt_secret_key = os.environ['JWT_SECRET_KEY']
-emergent_llm_key = os.environ['EMERGENT_LLM_KEY']
+db = client[os.environ["DB_NAME"]]
+jwt_secret_key = os.environ["JWT_SECRET_KEY"]
+emergent_llm_key = os.environ["EMERGENT_LLM_KEY"]
 
 JWT_ALGORITHM = "HS256"
 JWT_EXPIRY_HOURS = 24
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
+optional_oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login", auto_error=False)
 
-# Create the main app without a prefix
+# Create app and router
 app = FastAPI()
-
-# Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
 
-# Define models
 class StatusCheck(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
@@ -86,42 +91,22 @@ class AuthResponse(BaseModel):
     user: UserResponse
 
 
-class MarketDemand(BaseModel):
-    overview: str
-    demand_score: int = Field(ge=1, le=10)
-    key_trends: List[str]
-
-
-class TopCountry(BaseModel):
-    country: str
-    reason: str
-    opportunity_score: int = Field(ge=1, le=10)
-
-
-class ComplianceDoc(BaseModel):
-    document: str
-    description: str
-    issuing_authority: str
-
-
-class PricingRange(BaseModel):
-    suggested_min_usd: float
-    suggested_max_usd: float
-    notes: str
-
-
-class RiskInsight(BaseModel):
-    risk: str
-    severity: str
-    mitigation: str
-
-
-class ExportInsights(BaseModel):
-    market_demand: MarketDemand
-    top_countries: List[TopCountry]
-    compliance_docs: List[ComplianceDoc]
-    pricing_range: PricingRange
-    risks: List[RiskInsight]
+class DetailedExportReport(BaseModel):
+    product_overview: str
+    hs_code_classification: str
+    global_market_overview: str
+    top_importing_countries: str
+    major_importing_companies_buyers: str
+    key_exporting_countries: str
+    global_trade_data_trends: str
+    pricing_insights: str
+    regulatory_compliance_requirements: str
+    industries_driving_demand: str
+    market_entry_strategy_for_exporters: str
+    strategic_export_opportunity_analysis: str
+    challenges_risks: str
+    recommendations_for_exporters: str
+    how_altus_exports_can_help_you_access_these_markets: str
 
 
 class GenerateReportRequest(BaseModel):
@@ -130,10 +115,11 @@ class GenerateReportRequest(BaseModel):
 
 class ReportResponse(BaseModel):
     id: str
-    user_id: str
+    user_id: Optional[str] = None
     product_name: str
-    insights: ExportInsights
+    report: DetailedExportReport
     created_at: str
+    saved_to_history: bool
 
 
 class ReportSummary(BaseModel):
@@ -142,44 +128,26 @@ class ReportSummary(BaseModel):
     created_at: str
 
 
-LLM_SYSTEM_PROMPT = """
-You are an export intelligence analyst for global trade teams.
-Return only valid JSON. No markdown and no extra text.
+class LeadCaptureRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    designation: str = Field(min_length=2, max_length=120)
+    email: EmailStr
+    phone: str = Field(min_length=7, max_length=30)
+    company_name: str = Field(min_length=2, max_length=180)
+    website: str = Field(min_length=4, max_length=250)
+    message: str = Field(min_length=10, max_length=1200)
+    product_name: str = Field(min_length=2, max_length=200)
 
-JSON schema:
-{
-  "market_demand": {
-    "overview": "string",
-    "demand_score": 1,
-    "key_trends": ["string", "string"]
-  },
-  "top_countries": [
-    {
-      "country": "string",
-      "reason": "string",
-      "opportunity_score": 1
-    }
-  ],
-  "compliance_docs": [
-    {
-      "document": "string",
-      "description": "string",
-      "issuing_authority": "string"
-    }
-  ],
-  "pricing_range": {
-    "suggested_min_usd": 0,
-    "suggested_max_usd": 0,
-    "notes": "string"
-  },
-  "risks": [
-    {
-      "risk": "string",
-      "severity": "Low | Medium | High",
-      "mitigation": "string"
-    }
-  ]
-}
+
+class LeadCaptureResponse(BaseModel):
+    id: str
+    status: str
+    message: str
+
+
+LLM_SYSTEM_PROMPT = """
+You are a senior global trade strategist.
+Return only valid JSON with double quotes and no markdown.
 """.strip()
 
 
@@ -201,10 +169,26 @@ def _create_access_token(user_id: str, email: str) -> str:
 
 
 def _extract_json_from_text(text: str) -> dict:
-    match = re.search(r"\{[\s\S]*\}", text)
-    if not match:
-        raise ValueError("No JSON object found in LLM response")
-    return json.loads(match.group(0))
+    cleaned = text.strip()
+    if cleaned.startswith("```"):
+        cleaned = cleaned.replace("```json", "").replace("```", "").strip()
+
+    match = re.search(r"\{[\s\S]*\}", cleaned)
+    candidate = match.group(0) if match else cleaned
+
+    variants = [
+        candidate,
+        re.sub(r",\s*([}\]])", r"\1", candidate),
+        candidate.replace("\u201c", '"').replace("\u201d", '"'),
+    ]
+
+    for variant in variants:
+        try:
+            return json.loads(variant)
+        except json.JSONDecodeError:
+            continue
+
+    raise ValueError("No valid JSON object found in LLM response")
 
 
 def _serialize_user(user_doc: dict) -> UserResponse:
@@ -217,26 +201,7 @@ def _serialize_user(user_doc: dict) -> UserResponse:
     )
 
 
-async def _generate_export_insights(product_name: str, user_id: str) -> ExportInsights:
-    chat = LlmChat(
-        api_key=emergent_llm_key,
-        session_id=f"{user_id}-{uuid.uuid4()}",
-        system_message=LLM_SYSTEM_PROMPT,
-    ).with_model("openai", "gpt-5.2")
-
-    prompt = (
-        "Generate export intelligence for this product: "
-        f"{product_name}. Keep insights practical for businesses preparing exports. "
-        "Return only valid JSON exactly matching the schema."
-    )
-
-    response = await chat.send_message(UserMessage(text=prompt))
-    raw_text = response if isinstance(response, str) else getattr(response, "text", str(response))
-    insights_payload = _extract_json_from_text(raw_text)
-    return ExportInsights.model_validate(insights_payload)
-
-
-async def get_current_user(token: str = Depends(oauth2_scheme)) -> UserResponse:
+async def _decode_user_from_token(token: str, raise_on_error: bool = True) -> Optional[UserResponse]:
     unauthorized = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Invalid or expired token",
@@ -246,16 +211,69 @@ async def get_current_user(token: str = Depends(oauth2_scheme)) -> UserResponse:
         payload = jwt.decode(token, jwt_secret_key, algorithms=[JWT_ALGORITHM])
         user_id = payload.get("sub")
         if not user_id:
+            if raise_on_error:
+                raise unauthorized
+            return None
+    except JWTError:
+        if raise_on_error:
             raise unauthorized
-    except JWTError as exc:
-        raise unauthorized from exc
+        return None
 
     user_doc = await db.users.find_one({"id": user_id}, {"_id": 0, "password_hash": 0})
     if not user_doc:
-        raise unauthorized
+        if raise_on_error:
+            raise unauthorized
+        return None
     return _serialize_user(user_doc)
 
-# Add your routes to the router instead of directly to app
+
+async def _generate_detailed_report(product_name: str, session_owner: str) -> DetailedExportReport:
+    chat = LlmChat(
+        api_key=emergent_llm_key,
+        session_id=f"{session_owner}-{uuid.uuid4()}",
+        system_message=LLM_SYSTEM_PROMPT,
+    ).with_model("openai", "gpt-5.2").with_params(
+        max_tokens=1400,
+        timeout=45,
+    )
+
+    prompt = (
+        f"For {product_name} return JSON with keys "
+        "product_overview,hs_code_classification,global_market_overview,top_importing_countries,"
+        "major_importing_companies_buyers,key_exporting_countries,global_trade_data_trends,pricing_insights,"
+        "regulatory_compliance_requirements,industries_driving_demand,market_entry_strategy_for_exporters,"
+        "strategic_export_opportunity_analysis,challenges_risks,recommendations_for_exporters,"
+        "how_altus_exports_can_help_you_access_these_markets each string 50 words."
+    )
+
+    response = await chat.send_message(UserMessage(text=prompt))
+    raw_text = response if isinstance(response, str) else getattr(response, "text", str(response))
+    if not raw_text or not raw_text.strip():
+        logger.warning("Empty LLM response for product=%s session_owner=%s", product_name, session_owner)
+        raise ValueError("Empty response from GPT-5.2")
+
+    try:
+        report_payload = _extract_json_from_text(raw_text)
+    except ValueError as exc:
+        logger.warning("Raw LLM response snippet: %s", raw_text[:1200])
+        raise ValueError("No valid JSON from LLM") from exc
+
+    return DetailedExportReport.model_validate(report_payload)
+
+
+async def get_current_user(token: str = Depends(oauth2_scheme)) -> UserResponse:
+    user = await _decode_user_from_token(token, raise_on_error=True)
+    if not user:
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+    return user
+
+
+async def get_optional_user(token: Optional[str] = Depends(optional_oauth2_scheme)) -> Optional[UserResponse]:
+    if not token:
+        return None
+    return await _decode_user_from_token(token, raise_on_error=False)
+
+
 @api_router.get("/")
 async def root():
     return {"message": "Hello World"}
@@ -315,24 +333,37 @@ async def save_contact_details(payload: ContactDetails, current_user: UserRespon
 
 
 @api_router.post("/reports/generate", response_model=ReportResponse)
-async def generate_report(payload: GenerateReportRequest, current_user: UserResponse = Depends(get_current_user)):
+async def generate_report(
+    payload: GenerateReportRequest,
+    current_user: Optional[UserResponse] = Depends(get_optional_user),
+):
+    session_owner = current_user.id if current_user else "guest"
     try:
-        insights = await _generate_export_insights(payload.product_name.strip(), current_user.id)
+        report_content = await _generate_detailed_report(payload.product_name.strip(), session_owner)
     except ValueError as exc:
-        logger.warning("Invalid JSON structure returned from GPT-5.2", extra={"user_id": current_user.id})
+        logger.warning("Invalid JSON structure returned from GPT-5.2", extra={"session_owner": session_owner})
         raise HTTPException(status_code=502, detail="AI response format error. Please retry") from exc
     except Exception as exc:
-        logger.exception("Failed to generate report with GPT-5.2", exc_info=exc)
+        if "Budget has been exceeded" in str(exc):
+            raise HTTPException(
+                status_code=402,
+                detail="AI key budget exceeded. Please add balance to your universal key and try again.",
+            ) from exc
+        logger.exception("Failed to generate detailed export report", exc_info=exc)
         raise HTTPException(status_code=502, detail="Unable to generate report right now. Please try again") from exc
 
     report_doc = {
         "id": str(uuid.uuid4()),
-        "user_id": current_user.id,
+        "user_id": current_user.id if current_user else None,
         "product_name": payload.product_name.strip(),
-        "insights": insights.model_dump(),
+        "report": report_content.model_dump(),
         "created_at": datetime.now(timezone.utc).isoformat(),
+        "saved_to_history": bool(current_user),
     }
-    await db.reports.insert_one(report_doc.copy())
+
+    if current_user:
+        await db.reports.insert_one(report_doc.copy())
+
     return ReportResponse(**report_doc)
 
 
@@ -352,31 +383,50 @@ async def get_report_by_id(report_id: str, current_user: UserResponse = Depends(
         raise HTTPException(status_code=404, detail="Report not found")
     return ReportResponse(**report)
 
+
+@api_router.post("/leads", response_model=LeadCaptureResponse)
+async def capture_lead(payload: LeadCaptureRequest):
+    lead_doc = {
+        "id": str(uuid.uuid4()),
+        "name": payload.name,
+        "designation": payload.designation,
+        "email": str(payload.email),
+        "phone": payload.phone,
+        "company_name": payload.company_name,
+        "website": payload.website,
+        "message": payload.message,
+        "product_name": payload.product_name,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    await db.leads.insert_one(lead_doc.copy())
+    return LeadCaptureResponse(
+        id=lead_doc["id"],
+        status="received",
+        message="Thank you. Altus Exports team will contact you soon.",
+    )
+
+
 @api_router.post("/status", response_model=StatusCheck)
 async def create_status_check(input: StatusCheckCreate):
     status_dict = input.model_dump()
     status_obj = StatusCheck(**status_dict)
-    
-    # Convert to dict and serialize datetime to ISO string for MongoDB
+
     doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
+    doc["timestamp"] = doc["timestamp"].isoformat()
+
+    await db.status_checks.insert_one(doc)
     return status_obj
+
 
 @api_router.get("/status", response_model=List[StatusCheck])
 async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
     status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
-    
-    # Convert ISO string timestamps back to datetime objects
     for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
-    
+        if isinstance(check["timestamp"], str):
+            check["timestamp"] = datetime.fromisoformat(check["timestamp"])
     return status_checks
 
-# Include the router in the main app
+
 app.include_router(api_router)
 
 
@@ -384,6 +434,7 @@ async def _ensure_indexes():
     try:
         await db.users.create_index("email", unique=True)
         await db.reports.create_index([("user_id", 1), ("created_at", -1)])
+        await db.leads.create_index([("created_at", -1)])
     except Exception as exc:
         logger.warning("Index creation encountered a transient issue", exc_info=exc)
 
@@ -392,20 +443,15 @@ async def _ensure_indexes():
 async def startup_indexes():
     asyncio.create_task(_ensure_indexes())
 
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
-    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
+    allow_origins=os.environ.get("CORS_ORIGINS", "*").split(","),
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger(__name__)
 
 @app.on_event("shutdown")
 async def shutdown_db_client():

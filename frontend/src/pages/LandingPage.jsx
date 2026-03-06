@@ -8,15 +8,15 @@ export default function LandingPage() {
         <section className="stagger-in md:col-span-7" data-testid="landing-hero-copy">
           <p className="text-xs uppercase tracking-[0.2em] text-primary" data-testid="landing-kicker">Export Intelligence Platform</p>
           <h1 className="mt-4 font-['Outfit'] text-4xl font-bold leading-tight sm:text-5xl lg:text-6xl" data-testid="landing-headline">
-            Turn any product name into a complete export strategy dashboard.
+            Generate a detailed global export opportunity report from just one product name.
           </h1>
           <p className="mt-6 max-w-xl text-sm text-muted-foreground md:text-base" data-testid="landing-description">
-            Recommended app format: a web dashboard. Enter one product name and receive AI-generated market demand,
-            top destination countries, compliance requirements, pricing range, and risk analysis.
+            Guest-first workflow: no login needed to generate the report. Login is optional and helps you save report
+            history for future use.
           </p>
           <div className="mt-8 flex flex-wrap gap-3" data-testid="landing-cta-wrap">
             <Button asChild className="rounded-md" data-testid="landing-get-started-button">
-              <Link to="/auth" data-testid="landing-get-started-link">Get Started</Link>
+              <Link to="/dashboard" data-testid="landing-get-started-link">Generate Report</Link>
             </Button>
             <Button asChild variant="outline" className="rounded-md" data-testid="landing-login-button">
               <Link to="/auth" data-testid="landing-login-link">Login</Link>

@@ -1,52 +1,66 @@
-# PRD - Export Intelligence Dashboard
+# PRD - Altus Exports Global Export Opportunity Dashboard
 
 ## Original Problem Statement
-Create a web app where a user enters only a product name, backend AI generates export intelligence, and results are shown in a beautiful dashboard.
+Build a website app where users enter a product name and backend AI generates export intelligence shown in a beautiful dashboard.
 
-## Confirmed User Choices
-- Model: OpenAI GPT-5.2
-- Key: Emergent universal key
-- Required sections: market demand, top countries, compliance docs, pricing range, risks
-- Must include login + saved report history
-- Must include contact details capture (name, designation, email, phone, company name, website)
+## Updated User Requirements
+- Guest users must generate reports without creating login.
+- Login should remain optional; logged-in users can save report history.
+- Dashboard should be significantly improved with top menu tabs for report sections.
+- Report must include detailed sections:
+  1) Product Overview
+  2) HS Code Classification
+  3) Global Market Overview
+  4) Top Importing Countries (values + trends)
+  5) Major Importing Companies / Buyers
+  6) Key Exporting Countries
+  7) Global Trade Data & Trends
+  8) Pricing Insights
+  9) Regulatory & Compliance Requirements
+  10) Industries Driving Demand
+  11) Market Entry Strategy for Exporters
+  12) Strategic Export Opportunity Analysis
+  13) Challenges & Risks
+  14) Recommendations for Exporters
+  15) How Altus Exports Can Help You Access These Markets
+- Add lead-generation form and show official contact details:
+  - info@altusconnect.com
+  - +1 646 762 5015
+  - +91 99583 77053
 
 ## Architecture Decisions
-- Frontend: React + React Router + Tailwind + shadcn/ui + Sonner toasts
-- Backend: FastAPI + Motor (MongoDB) + JWT auth + bcrypt password hashing
-- AI Integration: emergentintegrations `LlmChat` using OpenAI GPT-5.2 server-side
-- Data model: users collection and reports collection keyed by app-level UUIDs (Mongo `_id` excluded in responses)
+- Frontend: React + Tailwind + shadcn/ui + Sonner + React Router
+- Backend: FastAPI + MongoDB (Motor) + JWT auth
+- AI: GPT-5.2 via emergentintegrations on backend
+- Guest-first generation endpoint with optional token-based save behavior
 
 ## Implemented
-- Auth APIs: register/login, JWT-protected profile endpoint
-- Contact profile API and onboarding UI form (all requested fields)
-- AI report generation API `/api/reports/generate` with structured JSON output
-- Saved reports list API and report detail API
-- Full frontend flow:
-  - Landing page (with app recommendation as web dashboard)
-  - Auth page (login/register)
-  - Contact onboarding page
-  - Dashboard with product input + generated insight widgets
-  - Saved reports panel + detail page
-- Added comprehensive `data-testid` attributes across interactive/critical UI elements
-- Fixed chart rendering warnings by switching to stable custom score bars
-- Added backend regression tests from testing iteration (`/app/backend/tests/test_export_app_api.py`)
+- Guest-first dashboard route (`/dashboard`) with no login barrier.
+- Optional auth modal on dashboard (login/register) for save-history capability.
+- Backend report generation supports both guest and logged-in users:
+  - Guest: generates report immediately (not saved)
+  - Logged-in: generates and saves report history
+- Redesigned dashboard with top tab navigation for sectioned report reading.
+- Report schema upgraded to 15 required sections.
+- Added lead capture backend endpoint (`/api/leads`) and integrated frontend forms.
+- Added official Altus contact information in dashboard sections and contact card.
+- Saved report history block for authenticated users.
+- Updated/expanded backend API tests for guest-first and new report structure.
 
 ## Prioritized Backlog
 ### P0
-- Add rate limiting and per-user generation quotas for abuse control
-- Add stronger JWT secret rotation strategy and environment hardening
+- Add retry/fallback logic for occasional LLM output irregularities.
+- Add caching for repeated product requests to improve speed/cost.
 
 ### P1
-- Add report filtering/search/sort and pagination for large report history
-- Export report as PDF and share link
-- Add richer analytics widgets (country comparison trends over time)
+- Export report to downloadable PDF/Doc format.
+- Add report comparison mode across multiple products.
 
 ### P2
-- Team workspaces (multi-user company accounts)
-- CRM/email follow-up integration for generated leads
-- Localization for multi-language exporter teams
+- Team workspaces with shared report libraries.
+- CRM integration (auto-push qualified lead submissions).
 
 ## Next Tasks
-1. Add report search + filters + pagination
-2. Add PDF export and branded report templates
-3. Add prompt presets by product category (agri, textile, chemicals, etc.)
+1. Add robust retry + output normalization guardrail for AI responses.
+2. Add PDF export and branded report templates for sales sharing.
+3. Add historical analytics (trend change between saved reports).

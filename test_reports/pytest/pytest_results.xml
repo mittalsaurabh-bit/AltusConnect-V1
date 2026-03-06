@@ -1,59 +1,21 @@
-<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="9" time="71.585" timestamp="2026-03-06T17:27:52.330479+00:00" hostname="agent-env-34d44799-171d-4090-b613-7513e4fa2c6a"><testcase classname="backend.tests.test_export_app_api" name="test_api_root_health" time="16.132"><failure message="requests.exceptions.ReadTimeout: HTTPSConnectionPool(host='ai-product-generator.preview.emergentagent.com', port=443): Read timed out. (read timeout=15)">/root/.venv/lib/python3.11/site-packages/urllib3/connectionpool.py:534: in _make_request
-    response = conn.getresponse()
-               ^^^^^^^^^^^^^^^^^^
-/root/.venv/lib/python3.11/site-packages/urllib3/connection.py:571: in getresponse
-    httplib_response = super().getresponse()
-                       ^^^^^^^^^^^^^^^^^^^^^
-/usr/local/lib/python3.11/http/client.py:1395: in getresponse
-    response.begin()
-/usr/local/lib/python3.11/http/client.py:325: in begin
-    version, status, reason = self._read_status()
-                              ^^^^^^^^^^^^^^^^^^^
-/usr/local/lib/python3.11/http/client.py:286: in _read_status
-    line = str(self.fp.readline(_MAXLINE + 1), "iso-8859-1")
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-/usr/local/lib/python3.11/socket.py:718: in readinto
-    return self._sock.recv_into(b)
-           ^^^^^^^^^^^^^^^^^^^^^^^
-/usr/local/lib/python3.11/ssl.py:1314: in recv_into
-    return self.read(nbytes, buffer)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^
-/usr/local/lib/python3.11/ssl.py:1166: in read
-    return self._sslobj.read(len, buffer)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-E   TimeoutError: The read operation timed out
-
-The above exception was the direct cause of the following exception:
-/root/.venv/lib/python3.11/site-packages/requests/adapters.py:644: in send
-    resp = conn.urlopen(
-/root/.venv/lib/python3.11/site-packages/urllib3/connectionpool.py:841: in urlopen
-    retries = retries.increment(
-/root/.venv/lib/python3.11/site-packages/urllib3/util/retry.py:490: in increment
-    raise reraise(type(error), error, _stacktrace)
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-/root/.venv/lib/python3.11/site-packages/urllib3/util/util.py:39: in reraise
-    raise value
-/root/.venv/lib/python3.11/site-packages/urllib3/connectionpool.py:787: in urlopen
-    response = self._make_request(
-/root/.venv/lib/python3.11/site-packages/urllib3/connectionpool.py:536: in _make_request
-    self._raise_timeout(err=e, url=url, timeout_value=read_timeout)
-/root/.venv/lib/python3.11/site-packages/urllib3/connectionpool.py:367: in _raise_timeout
-    raise ReadTimeoutError(
-E   urllib3.exceptions.ReadTimeoutError: HTTPSConnectionPool(host='ai-product-generator.preview.emergentagent.com', port=443): Read timed out. (read timeout=15)
-
-During handling of the above exception, another exception occurred:
-backend/tests/test_export_app_api.py:92: in test_api_root_health
-    response = api_client.get(f"{API_BASE}/", timeout=15)
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-/root/.venv/lib/python3.11/site-packages/requests/sessions.py:602: in get
-    return self.request("GET", url, **kwargs)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-/root/.venv/lib/python3.11/site-packages/requests/sessions.py:589: in request
-    resp = self.send(prep, **send_kwargs)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-/root/.venv/lib/python3.11/site-packages/requests/sessions.py:703: in send
-    r = adapter.send(request, **kwargs)
-        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-/root/.venv/lib/python3.11/site-packages/requests/adapters.py:690: in send
-    raise ReadTimeout(e, request=request)
-E   requests.exceptions.ReadTimeout: HTTPSConnectionPool(host='ai-product-generator.preview.emergentagent.com', port=443): Read timed out. (read timeout=15)</failure></testcase><testcase classname="backend.tests.test_export_app_api" name="test_register_and_return_user_payload" time="15.897" /><testcase classname="backend.tests.test_export_app_api" name="test_login_with_registered_credentials" time="7.408" /><testcase classname="backend.tests.test_export_app_api" name="test_me_requires_token" time="0.066" /><testcase classname="backend.tests.test_export_app_api" name="test_get_profile_with_token" time="0.063" /><testcase classname="backend.tests.test_export_app_api" name="test_save_contact_profile_and_verify_persistence" time="0.129" /><testcase classname="backend.tests.test_export_app_api" name="test_generate_report_returns_required_sections" time="31.359" /><testcase classname="backend.tests.test_export_app_api" name="test_list_reports_contains_generated_report" time="0.209" /><testcase classname="backend.tests.test_export_app_api" name="test_get_report_detail_returns_generated_report" time="0.067" /></testsuite></testsuites>
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="3" failures="2" skipped="0" tests="13" time="227.586" timestamp="2026-03-06T18:20:49.627584+00:00" hostname="agent-env-34d44799-171d-4090-b613-7513e4fa2c6a"><testcase classname="backend.tests.test_export_app_api" name="test_api_root_health" time="0.173" /><testcase classname="backend.tests.test_export_app_api" name="test_register_and_return_user_payload" time="0.324" /><testcase classname="backend.tests.test_export_app_api" name="test_login_with_registered_credentials" time="0.300" /><testcase classname="backend.tests.test_export_app_api" name="test_me_requires_token" time="0.086" /><testcase classname="backend.tests.test_export_app_api" name="test_get_profile_with_token" time="0.065" /><testcase classname="backend.tests.test_export_app_api" name="test_save_contact_profile_and_verify_persistence" time="0.152" /><testcase classname="backend.tests.test_export_app_api" name="test_generate_report_returns_required_sections" time="30.306"><error message="failed on setup with &quot;AssertionError: {&quot;detail&quot;:&quot;AI response format error. Please retry&quot;}&#10;assert 502 == 200&#10; +  where 502 = &lt;Response [502]&gt;.status_code&quot;">backend/tests/test_export_app_api.py:66: in generated_report
+    assert response.status_code == 200, response.text
+E   AssertionError: {"detail":"AI response format error. Please retry"}
+E   assert 502 == 200
+E    +  where 502 = &lt;Response [502]&gt;.status_code</error></testcase><testcase classname="backend.tests.test_export_app_api" name="test_list_reports_contains_generated_report" time="0.000"><error message="failed on setup with &quot;AssertionError: {&quot;detail&quot;:&quot;AI response format error. Please retry&quot;}&#10;assert 502 == 200&#10; +  where 502 = &lt;Response [502]&gt;.status_code&quot;">backend/tests/test_export_app_api.py:66: in generated_report
+    assert response.status_code == 200, response.text
+E   AssertionError: {"detail":"AI response format error. Please retry"}
+E   assert 502 == 200
+E    +  where 502 = &lt;Response [502]&gt;.status_code</error></testcase><testcase classname="backend.tests.test_export_app_api" name="test_get_report_detail_returns_generated_report" time="0.000"><error message="failed on setup with &quot;AssertionError: {&quot;detail&quot;:&quot;AI response format error. Please retry&quot;}&#10;assert 502 == 200&#10; +  where 502 = &lt;Response [502]&gt;.status_code&quot;">backend/tests/test_export_app_api.py:66: in generated_report
+    assert response.status_code == 200, response.text
+E   AssertionError: {"detail":"AI response format error. Please retry"}
+E   assert 502 == 200
+E    +  where 502 = &lt;Response [502]&gt;.status_code</error></testcase><testcase classname="backend.tests.test_guest_first_dashboard_api" name="test_guest_can_access_generate_report_endpoint_without_auth" time="98.911"><failure message="AssertionError: {&quot;detail&quot;:&quot;AI response format error. Please retry&quot;}&#10;assert 502 == 200&#10; +  where 502 = &lt;Response [502]&gt;.status_code">backend/tests/test_guest_first_dashboard_api.py:75: in test_guest_can_access_generate_report_endpoint_without_auth
+    assert response.status_code == 200, response.text
+E   AssertionError: {"detail":"AI response format error. Please retry"}
+E   assert 502 == 200
+E    +  where 502 = &lt;Response [502]&gt;.status_code</failure></testcase><testcase classname="backend.tests.test_guest_first_dashboard_api" name="test_reports_history_requires_authentication" time="0.062" /><testcase classname="backend.tests.test_guest_first_dashboard_api" name="test_authenticated_report_saved_to_history" time="96.999"><failure message="AssertionError: {&quot;detail&quot;:&quot;AI response format error. Please retry&quot;}&#10;assert 502 == 200&#10; +  where 502 = &lt;Response [502]&gt;.status_code">backend/tests/test_guest_first_dashboard_api.py:102: in test_authenticated_report_saved_to_history
+    assert response.status_code == 200, response.text
+E   AssertionError: {"detail":"AI response format error. Please retry"}
+E   assert 502 == 200
+E    +  where 502 = &lt;Response [502]&gt;.status_code</failure></testcase><testcase classname="backend.tests.test_guest_first_dashboard_api" name="test_lead_capture_submission_with_official_contact_flow" time="0.119" /></testsuite></testsuites>

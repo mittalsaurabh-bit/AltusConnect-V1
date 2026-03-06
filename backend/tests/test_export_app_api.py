@@ -70,19 +70,37 @@ def generated_report(api_client, auth_headers):
     assert isinstance(report.get("id"), str) and len(report["id"]) > 5
     assert isinstance(report.get("user_id"), str) and len(report["user_id"]) > 5
     assert isinstance(report.get("created_at"), str)
+    assert report.get("saved_to_history") is True
 
-    insights = report.get("insights", {})
-    required_sections = ["market_demand", "top_countries", "compliance_docs", "pricing_range", "risks"]
+    report_sections = report.get("report", {})
+    required_sections = [
+        "product_overview",
+        "hs_code_classification",
+        "global_market_overview",
+        "top_importing_countries",
+        "major_importing_companies_buyers",
+        "key_exporting_countries",
+        "global_trade_data_trends",
+        "pricing_insights",
+        "regulatory_compliance_requirements",
+        "industries_driving_demand",
+        "market_entry_strategy_for_exporters",
+        "strategic_export_opportunity_analysis",
+        "challenges_risks",
+        "recommendations_for_exporters",
+        "how_altus_exports_can_help_you_access_these_markets",
+    ]
     for section in required_sections:
-        assert section in insights, f"Missing insights section: {section}"
+        assert section in report_sections, f"Missing report section: {section}"
 
-    assert "overview" in insights["market_demand"]
-    assert "demand_score" in insights["market_demand"]
-    assert isinstance(insights["top_countries"], list)
-    assert isinstance(insights["compliance_docs"], list)
-    assert "suggested_min_usd" in insights["pricing_range"]
-    assert "suggested_max_usd" in insights["pricing_range"]
-    assert isinstance(insights["risks"], list)
+    assert isinstance(report_sections["top_importing_countries"], str)
+    assert isinstance(report_sections["major_importing_companies_buyers"], str)
+    assert isinstance(report_sections["key_exporting_countries"], str)
+    assert isinstance(report_sections["regulatory_compliance_requirements"], str)
+    assert isinstance(report_sections["industries_driving_demand"], str)
+    assert isinstance(report_sections["market_entry_strategy_for_exporters"], str)
+    assert isinstance(report_sections["challenges_risks"], str)
+    assert isinstance(report_sections["recommendations_for_exporters"], str)
 
     return report
 
@@ -156,10 +174,16 @@ def test_save_contact_profile_and_verify_persistence(api_client, auth_headers):
 
 
 def test_generate_report_returns_required_sections(generated_report):
-    insights = generated_report["insights"]
+    report_sections = generated_report["report"]
     assert all(
-        key in insights
-        for key in ["market_demand", "top_countries", "compliance_docs", "pricing_range", "risks"]
+        key in report_sections
+        for key in [
+            "product_overview",
+            "top_importing_countries",
+            "major_importing_companies_buyers",
+            "regulatory_compliance_requirements",
+            "how_altus_exports_can_help_you_access_these_markets",
+        ]
     )
 
 
@@ -181,4 +205,4 @@ def test_get_report_detail_returns_generated_report(api_client, auth_headers, ge
     data = response.json()
     assert data["id"] == generated_report["id"]
     assert data["product_name"] == generated_report["product_name"]
-    assert "market_demand" in data["insights"]
+    assert "product_overview" in data["report"]

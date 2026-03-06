@@ -8,7 +8,6 @@ import LandingPage from "@/pages/LandingPage";
 import AuthPage from "@/pages/AuthPage";
 import OnboardingPage from "@/pages/OnboardingPage";
 import DashboardPage from "@/pages/DashboardPage";
-import ReportDetailPage from "@/pages/ReportDetailPage";
 
 function App() {
   return (
@@ -18,27 +17,12 @@ function App() {
           <Routes>
             <Route path="/" element={<LandingPage />} />
             <Route path="/auth" element={<AuthPage />} />
+            <Route path="/dashboard" element={<DashboardPage />} />
             <Route
               path="/onboarding"
               element={
                 <ProtectedRoute>
                   <OnboardingPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/dashboard"
-              element={
-                <ProtectedRoute requireContact>
-                  <DashboardPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/reports/:reportId"
-              element={
-                <ProtectedRoute requireContact>
-                  <ReportDetailPage />
                 </ProtectedRoute>
               }
             />

@@ -106,7 +106,8 @@ class DetailedExportReport(BaseModel):
     strategic_export_opportunity_analysis: str
     challenges_risks: str
     recommendations_for_exporters: str
-    how_altus_exports_can_help_you_access_these_markets: str
+    how_altus_connect_can_help_you_access_these_markets: str = ""
+    how_altus_exports_can_help_you_access_these_markets: Optional[str] = None
 
 
 class GenerateReportRequest(BaseModel):
@@ -243,7 +244,7 @@ async def _generate_detailed_report(product_name: str, session_owner: str) -> De
         "major_importing_companies_buyers,key_exporting_countries,global_trade_data_trends,pricing_insights,"
         "regulatory_compliance_requirements,industries_driving_demand,market_entry_strategy_for_exporters,"
         "strategic_export_opportunity_analysis,challenges_risks,recommendations_for_exporters,"
-        "how_altus_exports_can_help_you_access_these_markets each string 50 words."
+        "how_altus_connect_can_help_you_access_these_markets each string 50 words."
     )
 
     response = await chat.send_message(UserMessage(text=prompt))
@@ -257,6 +258,14 @@ async def _generate_detailed_report(product_name: str, session_owner: str) -> De
     except ValueError as exc:
         logger.warning("Raw LLM response snippet: %s", raw_text[:1200])
         raise ValueError("No valid JSON from LLM") from exc
+
+    if (
+        "how_altus_connect_can_help_you_access_these_markets" not in report_payload
+        and "how_altus_exports_can_help_you_access_these_markets" in report_payload
+    ):
+        report_payload["how_altus_connect_can_help_you_access_these_markets"] = report_payload[
+            "how_altus_exports_can_help_you_access_these_markets"
+        ]
 
     return DetailedExportReport.model_validate(report_payload)
 
@@ -402,7 +411,7 @@ async def capture_lead(payload: LeadCaptureRequest):
     return LeadCaptureResponse(
         id=lead_doc["id"],
         status="received",
-        message="Thank you. Altus Exports team will contact you soon.",
+        message="Thank you. Altus Connect team will contact you soon.",
     )
 
 

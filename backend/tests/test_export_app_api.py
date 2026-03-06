@@ -88,7 +88,7 @@ def generated_report(api_client, auth_headers):
         "strategic_export_opportunity_analysis",
         "challenges_risks",
         "recommendations_for_exporters",
-        "how_altus_exports_can_help_you_access_these_markets",
+        "how_altus_connect_can_help_you_access_these_markets",
     ]
     for section in required_sections:
         assert section in report_sections, f"Missing report section: {section}"
@@ -182,7 +182,7 @@ def test_generate_report_returns_required_sections(generated_report):
             "top_importing_countries",
             "major_importing_companies_buyers",
             "regulatory_compliance_requirements",
-            "how_altus_exports_can_help_you_access_these_markets",
+            "how_altus_connect_can_help_you_access_these_markets",
         ]
     )
 

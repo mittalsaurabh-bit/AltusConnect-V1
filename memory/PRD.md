@@ -1,7 +1,7 @@
-# PRD - Photo Placement Adjustment
+# PRD - Final Image + Footer Line Update
 
 ## Implemented
-- Removed top hero photo near product input.
-- Restored top product block to input-only layout.
-- Added stock global map/trade-routes style photo next to contact form.
-- Preserved updated copy, labels, and CTA behavior.
+- Replaced contact-side image with user-provided attached image (`/contact-trade-map.jpg`).
+- Updated final footer line text to:
+  "Turning global trade data into actionable export opportunities for manufacturers and exporters."
+- Verified visually that updated image and line are correctly rendered.

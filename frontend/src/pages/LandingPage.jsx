@@ -178,7 +178,7 @@ export default function LandingPage() {
 
             <div className="overflow-hidden rounded-lg border border-border/70" data-testid="landing-contact-photo-wrap">
               <img
-                src="https://images.unsplash.com/photo-1570106413982-7f2897b8d0c5?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NTJ8MHwxfHNlYXJjaHwyfHxnbG9iYWwlMjB0cmFkZSUyMHJvdXRlcyUyMG1hcCUyMGxvZ2lzdGljc3xlbnwwfHx8fDE3NzI4MjU0NDd8MA&ixlib=rb-4.1.0&q=85"
+                src="/contact-trade-map.jpg"
                 alt="Global map with trade connections"
                 className="h-full min-h-[360px] w-full object-cover object-center"
                 data-testid="landing-contact-photo"
@@ -207,7 +207,7 @@ export default function LandingPage() {
           </div>
 
           <div className="mt-4 border-t border-border/70 pt-3 text-center text-xs text-muted-foreground" data-testid="landing-footer-tagline-line">
-            Enabling exporters with data-backed opportunity mapping and market access strategy.
+            Turning global trade data into actionable export opportunities for manufacturers and exporters.
           </div>
         </div>
       </footer>

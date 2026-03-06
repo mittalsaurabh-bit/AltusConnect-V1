@@ -169,10 +169,7 @@ export default function DashboardPage() {
         <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between gap-4 px-4 py-4 md:px-6" data-testid="dashboard-top-menu-inner">
           <div className="flex items-center gap-3" data-testid="dashboard-branding">
             <img src="/altus-connect-logo.png" alt="Altus Connect logo" className="h-10 w-auto rounded-md" data-testid="dashboard-logo-image" />
-            <div>
-              <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground" data-testid="dashboard-brand-label">Altus Connect</p>
-              <h1 className="font-['Outfit'] text-2xl font-semibold" data-testid="dashboard-main-heading">Global Export Opportunity Dashboard</h1>
-            </div>
+            <h1 className="font-['Outfit'] text-2xl font-semibold" data-testid="dashboard-main-heading">Global Export Opportunity Dashboard</h1>
           </div>
 
           <div className="flex flex-wrap items-center gap-2" data-testid="dashboard-auth-actions">

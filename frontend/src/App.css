@@ -1,34 +1,40 @@
-.App-logo {
-    height: 40vmin;
+.trade-root {
+    position: relative;
+    background:
+        radial-gradient(circle at 92% 8%, rgba(79, 70, 229, 0.08), transparent 45%),
+        radial-gradient(circle at 12% 88%, rgba(14, 165, 233, 0.07), transparent 42%),
+        hsl(var(--background));
+    color: hsl(var(--foreground));
+    overflow: hidden;
+}
+
+.trade-root::before {
+    content: "";
+    position: absolute;
+    inset: 0;
     pointer-events: none;
+    opacity: 0.04;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='1'%3E%3Ccircle cx='2' cy='2' r='2'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
 }
 
-@media (prefers-reduced-motion: no-preference) {
-    .App-logo {
-        animation: App-logo-spin infinite 20s linear;
-    }
+.glass-panel {
+    backdrop-filter: blur(16px);
+    background: hsl(var(--card) / 0.72);
 }
 
-.App-header {
-    background-color: #0f0f10;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    font-size: calc(10px + 2vmin);
-    color: white;
+.stagger-in {
+    opacity: 0;
+    transform: translateY(18px);
+    animation: fade-slide-up 0.5s cubic-bezier(0.2, 0.6, 0.2, 1) forwards;
 }
 
-.App-link {
-    color: #61dafb;
-}
-
-@keyframes App-logo-spin {
+@keyframes fade-slide-up {
     from {
-        transform: rotate(0deg);
+        opacity: 0;
+        transform: translateY(18px);
     }
     to {
-        transform: rotate(360deg);
+        opacity: 1;
+        transform: translateY(0);
     }
 }

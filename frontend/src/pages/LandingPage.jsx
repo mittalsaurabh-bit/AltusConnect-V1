@@ -40,20 +40,20 @@ export default function LandingPage() {
             Generate a detailed global export opportunity report from just one product name.
           </h1>
           <p className="max-w-3xl text-sm text-muted-foreground md:text-base" data-testid="landing-description">
-            Guest-first workflow: no login needed to generate the report. Login is optional and helps you save report
-            history for future use.
+            Get product-specific market, trade, pricing, compliance, and strategy insights in minutes.
           </p>
 
           <form className="glass-panel mt-8 w-full rounded-xl border border-border/70 p-5" onSubmit={handleStart} data-testid="landing-product-form">
+            <p className="mb-2 text-sm font-medium" data-testid="landing-product-input-label">Enter Product Name</p>
             <Input
               value={productName}
               onChange={(event) => setProductName(event.target.value)}
               placeholder="Enter product name (e.g., Organic Honey, Black Pepper)"
               required
-              className="h-12 w-full"
+              className="h-14 w-full border-primary/50 text-base font-medium md:text-lg"
               data-testid="landing-product-input"
             />
-            <Button type="submit" className="mt-3 h-12 w-full px-6" data-testid="landing-generate-button">
+            <Button type="submit" className="mt-3 h-12 w-full px-6 md:w-1/2 md:self-center" data-testid="landing-generate-button">
               Generate Detailed Report
             </Button>
           </form>
@@ -80,6 +80,19 @@ export default function LandingPage() {
           </div>
         </section>
       </main>
+
+      <footer className="mt-8 border-t border-border/70 bg-background/70" data-testid="landing-footer">
+        <div className="mx-auto grid w-full max-w-7xl gap-4 px-6 py-6 text-sm md:px-12" data-testid="landing-footer-content">
+          <p className="font-semibold" data-testid="landing-footer-company">Altus Edge LLP</p>
+          <p className="whitespace-pre-line text-muted-foreground" data-testid="landing-footer-address">
+            Plot 6, Tajpur Mod, Goyla Gaon
+            {"\n"}Najafgarh, New Delhi 110071, INDIA
+          </p>
+          <p data-testid="landing-footer-email">Email: info@altusconnect.com</p>
+          <p data-testid="landing-footer-phone-us">Phone (US): +1 646 762 5015</p>
+          <p data-testid="landing-footer-phone-in">Phone (India): +91 99583 77053</p>
+        </div>
+      </footer>
     </div>
   );
 }

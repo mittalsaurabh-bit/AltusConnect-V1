@@ -1,30 +1,19 @@
-# PRD - Altus Connect Export Opportunity Platform
+# PRD - Altus Connect Home Page Refinement
 
-## Latest User Changes
-- Remove extra top text branding; show logo only.
-- Remove home-page photo.
-- Product input must be on Home only (full-width input, button below).
-- Show Register alongside Login.
-- Improve Home page design quality.
+## Latest Requested Changes
+- Remove guest-flow sentence from home.
+- Make product input more prominent.
+- Make Generate button half width vs input and place under input.
+- Add Register alongside Login.
+- Add footer with company details.
 
-## What was implemented now
-- Landing page rebuilt:
-  - Logo-only top-left branding
-  - Login + Register buttons side-by-side
-  - Full-width product input with button below
-  - Removed hero photo section
-  - Added stronger value-section cards for a better home UX
-- Dashboard updated:
-  - No product input field (generation only triggered from Home query)
-  - Auto-generates report from Home product input
-  - Logo kept in top bar, brand text removed
-- Auth page now supports `?mode=login|register` for direct Login/Register routing.
-- Verified end-to-end: Home input -> Dashboard auto report -> tabbed sections working.
-
-## Backlog
-### P0
-- Add optional loading skeleton states on dashboard tabs for smoother transitions.
-### P1
-- PDF export with brand styling.
-### P2
-- CRM/lead scoring automation.
+## Implemented
+- Removed the guest-flow sentence and replaced it with concise value messaging.
+- Product input styling upgraded (larger height, stronger emphasis) and button moved below at ~50% width.
+- Login + Register both shown in home top bar.
+- Added footer with:
+  - Altus Edge LLP
+  - Plot 6, Tajpur Mod, Goyla Gaon, Najafgarh, New Delhi 110071, INDIA
+  - info@altusconnect.com
+  - +1 646 762 5015 / +91 99583 77053
+- Verified home loads correctly and updated layout works.

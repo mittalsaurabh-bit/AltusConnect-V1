@@ -1,5 +1,11 @@
-# PRD - CTA Spacing Polish
+# PRD - Home Content + Layout Refinement
 
-- Tightened vertical spacing around the home CTA block.
-- Kept half-width centered button under prominent input.
-- Verified visual refinement on desktop viewport.
+## Implemented in this iteration
+- Updated hero headline text to: "Generate global export opportunities instantly"
+- Updated subheading to requested wording about market/importing countries/pricing/compliance/buyers/outreach strategy.
+- Changed input label to: "Enter Your Product Name"
+- Reworked product block to half-and-half layout (left: form, right: photo)
+- Added footer enhancement line below address/contact block
+
+## Status
+- Home page reflects all requested copy and layout updates.

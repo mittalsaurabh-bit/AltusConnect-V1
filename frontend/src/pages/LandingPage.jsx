@@ -88,26 +88,39 @@ export default function LandingPage() {
         <section className="stagger-in space-y-5" data-testid="landing-hero-copy">
           <p className="text-xs uppercase tracking-[0.2em] text-primary" data-testid="landing-kicker">Export Intelligence Platform</p>
           <h1 className="mt-4 font-['Outfit'] text-4xl font-bold leading-tight sm:text-5xl lg:text-6xl" data-testid="landing-headline">
-            Generate a detailed global export opportunity report from just one product name.
+            Generate global export opportunities instantly
           </h1>
           <p className="max-w-3xl text-sm text-muted-foreground md:text-base" data-testid="landing-description">
-            Get product-specific market, trade, pricing, compliance, and strategy insights in minutes.
+            Get product-specific market, importing countries, pricing, compliance, buyers information and outreach strategy in minutes.
           </p>
 
           <form className="glass-panel mt-6 w-full rounded-xl border border-border/70 p-4" onSubmit={handleStart} data-testid="landing-product-form">
-            <p className="mb-2 text-sm font-medium" data-testid="landing-product-input-label">Enter Product Name</p>
-            <Input
-              value={productName}
-              onChange={(event) => setProductName(event.target.value)}
-              placeholder="Enter product name (e.g., Organic Honey, Black Pepper)"
-              required
-              className="h-14 w-full border-primary/50 text-base font-medium md:text-lg"
-              data-testid="landing-product-input"
-            />
-            <div className="mt-2 flex justify-center" data-testid="landing-generate-button-wrap">
-              <Button type="submit" className="h-12 w-full px-6 md:w-1/2" data-testid="landing-generate-button">
-                Show me Export Opportunities
-              </Button>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-center" data-testid="landing-product-grid">
+              <div data-testid="landing-product-left-panel">
+                <p className="mb-2 text-sm font-medium" data-testid="landing-product-input-label">Enter Your Product Name</p>
+                <Input
+                  value={productName}
+                  onChange={(event) => setProductName(event.target.value)}
+                  placeholder="Enter product name (e.g., Organic Honey, Black Pepper)"
+                  required
+                  className="h-14 w-full border-primary/50 text-base font-medium md:text-lg"
+                  data-testid="landing-product-input"
+                />
+                <div className="mt-2 flex justify-center" data-testid="landing-generate-button-wrap">
+                  <Button type="submit" className="h-12 w-full px-6 md:w-2/3" data-testid="landing-generate-button">
+                    Show me Export Opportunities
+                  </Button>
+                </div>
+              </div>
+
+              <div className="overflow-hidden rounded-lg border border-border/70" data-testid="landing-product-right-photo-wrap">
+                <img
+                  src="https://images.unsplash.com/photo-1520121401995-928cd50d4e27?auto=format&fit=crop&w=1400&q=80"
+                  alt="Global trade containers"
+                  className="h-56 w-full object-cover object-center"
+                  data-testid="landing-product-right-photo"
+                />
+              </div>
             </div>
           </form>
         </section>
@@ -176,19 +189,25 @@ export default function LandingPage() {
       </main>
 
       <footer className="mt-8 border-t border-border/70 bg-background/70" data-testid="landing-footer">
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-6 py-6 text-sm md:flex-row md:items-start md:justify-between md:px-12" data-testid="landing-footer-content">
-          <div data-testid="landing-footer-left">
-            <p className="font-semibold" data-testid="landing-footer-company">Altus Edge LLP</p>
-            <p className="mt-2 whitespace-pre-line text-muted-foreground" data-testid="landing-footer-address">
-              Plot 6, Tajpur Mod, Goyla Gaon
-              {"\n"}Najafgarh, New Delhi 110071, INDIA
-            </p>
+        <div className="mx-auto w-full max-w-7xl px-6 py-6 text-sm md:px-12" data-testid="landing-footer-content">
+          <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between" data-testid="landing-footer-main-row">
+            <div data-testid="landing-footer-left">
+              <p className="font-semibold" data-testid="landing-footer-company">Altus Edge LLP</p>
+              <p className="mt-2 whitespace-pre-line text-muted-foreground" data-testid="landing-footer-address">
+                Plot 6, Tajpur Mod, Goyla Gaon
+                {"\n"}Najafgarh, New Delhi 110071, INDIA
+              </p>
+            </div>
+
+            <div className="md:text-right" data-testid="landing-footer-right">
+              <p data-testid="landing-footer-email">Email: info@altusconnect.com</p>
+              <p className="mt-1" data-testid="landing-footer-phone-us">Phone (US): +1 646 762 5015</p>
+              <p className="mt-1" data-testid="landing-footer-phone-in">Phone (India): +91 99583 77053</p>
+            </div>
           </div>
 
-          <div className="md:text-right" data-testid="landing-footer-right">
-            <p data-testid="landing-footer-email">Email: info@altusconnect.com</p>
-            <p className="mt-1" data-testid="landing-footer-phone-us">Phone (US): +1 646 762 5015</p>
-            <p className="mt-1" data-testid="landing-footer-phone-in">Phone (India): +91 99583 77053</p>
+          <div className="mt-4 border-t border-border/70 pt-3 text-center text-xs text-muted-foreground" data-testid="landing-footer-tagline-line">
+            Enabling exporters with data-backed opportunity mapping and market access strategy.
           </div>
         </div>
       </footer>

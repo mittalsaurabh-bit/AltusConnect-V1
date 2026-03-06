@@ -1,162 +1,163 @@
 {
-  "identity": {
-    "persona": "E1: The Anti-AI Designer",
-    "archetype": "The Performance Pro (Elite Trade Intelligence)",
-    "mission": "Transform export data into a high-precision, tactical command center. No fluff, just signal.",
-    "vibe": "Tactical, Dense, High-Contrast, swiss-influenced futurism."
+  "brand_identity": {
+    "name": "Altus Exports",
+    "core_values": ["Global Authority", "Data Precision", "Strategic Growth", "Trust"],
+    "archetype": "The Commander (Structure, Strategy, Global View)",
+    "emotional_tone": "Professional, Empowering, Clear, High-Value"
   },
   "typography": {
-    "font_family": {
-      "headings": "Outfit, sans-serif",
-      "body": "DM Sans, sans-serif",
-      "mono": "JetBrains Mono, monospace"
-    },
+    "primary_font": "Outfit",
+    "secondary_font": "DM Sans",
+    "mono_font": "JetBrains Mono",
     "scale": {
-      "h1": "text-5xl md:text-7xl font-bold tracking-tight leading-none",
-      "h2": "text-3xl md:text-5xl font-semibold tracking-tight",
-      "h3": "text-2xl md:text-3xl font-medium",
-      "body": "text-base md:text-lg leading-relaxed text-slate-600 dark:text-slate-300",
-      "small": "text-sm font-medium tracking-wide uppercase text-slate-500"
-    },
-    "installation": "Import from Google Fonts: https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;500;700&family=JetBrains+Mono:wght@400;500&family=Outfit:wght@300;400;600;800&display=swap"
+      "h1": "text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight",
+      "h2": "text-3xl md:text-4xl font-semibold tracking-tight",
+      "h3": "text-2xl font-semibold tracking-normal",
+      "h4": "text-xl font-medium tracking-normal",
+      "body_lg": "text-lg leading-relaxed",
+      "body_base": "text-base leading-relaxed text-slate-600 dark:text-slate-300",
+      "caption": "text-sm text-slate-500 uppercase tracking-wider font-medium"
+    }
   },
   "colors": {
-    "theme_strategy": "Smart Toggle (Default: Dark for Dashboard, Light for Marketing)",
     "palette": {
-      "light": {
-        "background": "0 0% 100%",
-        "foreground": "222.2 84% 4.9%",
-        "card": "0 0% 100%",
-        "card_foreground": "222.2 84% 4.9%",
-        "popover": "0 0% 100%",
-        "popover_foreground": "222.2 84% 4.9%",
-        "primary": "221.2 83.2% 53.3%",
-        "primary_foreground": "210 40% 98%",
-        "secondary": "210 40% 96.1%",
-        "secondary_foreground": "222.2 47.4% 11.2%",
-        "muted": "210 40% 96.1%",
-        "muted_foreground": "215.4 16.3% 46.9%",
-        "accent": "210 40% 96.1%",
-        "accent_foreground": "222.2 47.4% 11.2%",
-        "destructive": "0 84.2% 60.2%",
-        "destructive_foreground": "210 40% 98%",
-        "border": "214.3 31.8% 91.4%",
-        "input": "214.3 31.8% 91.4%",
-        "ring": "221.2 83.2% 53.3%"
+      "primary": {
+        "DEFAULT": "#0F172A",
+        "foreground": "#F8FAFC",
+        "hover": "#1E293B"
       },
-      "dark": {
-        "background": "222.2 84% 4.9%",
-        "foreground": "210 40% 98%",
-        "card": "222.2 84% 4.9%",
-        "card_foreground": "210 40% 98%",
-        "popover": "222.2 84% 4.9%",
-        "popover_foreground": "210 40% 98%",
-        "primary": "217.2 91.2% 59.8%",
-        "primary_foreground": "222.2 47.4% 11.2%",
-        "secondary": "217.2 32.6% 17.5%",
-        "secondary_foreground": "210 40% 98%",
-        "muted": "217.2 32.6% 17.5%",
-        "muted_foreground": "215 20.2% 65.1%",
-        "accent": "217.2 32.6% 17.5%",
-        "accent_foreground": "210 40% 98%",
-        "destructive": "0 62.8% 30.6%",
-        "destructive_foreground": "210 40% 98%",
-        "border": "217.2 32.6% 17.5%",
-        "input": "217.2 32.6% 17.5%",
-        "ring": "212.7 26.8% 83.9%"
-      }
+      "secondary": {
+        "DEFAULT": "#0EA5E9",
+        "foreground": "#F0F9FF"
+      },
+      "accent": {
+        "DEFAULT": "#F59E0B",
+        "foreground": "#FFFBEB"
+      },
+      "background": "#F8FAFC",
+      "surface": "#FFFFFF",
+      "surface_subtle": "#F1F5F9",
+      "border": "#E2E8F0"
     },
-    "semantic": {
-      "success": "text-emerald-500 dark:text-emerald-400",
-      "warning": "text-amber-500 dark:text-amber-400",
-      "danger": "text-rose-500 dark:text-rose-400",
-      "info": "text-sky-500 dark:text-sky-400"
+    "gradients": {
+      "hero": "bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900",
+      "accent_glow": "bg-gradient-to-r from-sky-400/20 to-blue-500/20",
+      "card_surface": "bg-white/80 backdrop-blur-sm border border-slate-200/60 shadow-sm hover:shadow-md transition-all duration-300"
     }
   },
-  "layout_strategies": {
-    "marketing": {
-      "grid_type": "The Tetris Grid",
-      "container": "max-w-7xl mx-auto px-6 md:px-12",
-      "spacing": "gap-8 md:gap-12",
-      "features": [
-        "Asymmetrical Hero: 8 cols for headline + 4 cols for 3D/Image element",
-        "Feature Grid: Mixed spans (col-span-4, col-span-8, col-span-6)",
-        "Negative Space: Use empty grid cells for breathing room"
-      ]
+  "layout_strategy": {
+    "container": {
+      "max_width": "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8",
+      "dashboard_width": "max-w-[1600px] mx-auto px-4 md:px-6"
     },
-    "dashboard": {
-      "grid_type": "The Bento Density Grid",
-      "container": "w-full p-4 md:p-6 lg:p-8",
-      "spacing": "gap-4 md:gap-6",
-      "features": [
-        "Sidebar: Fixed width (250px) or Collapsible Icons",
-        "Main Area: fluid grid-cols-1 md:grid-cols-3 lg:grid-cols-4",
-        "Widget Logic: Height must be uniform. Use h-full.",
-        "Mobile: Stack everything to col-span-1"
-      ]
+    "spacing": {
+      "section_gap": "py-16 md:py-24",
+      "card_padding": "p-6 md:p-8",
+      "element_gap": "gap-6 md:gap-8"
+    },
+    "grid_systems": {
+      "dashboard_main": "grid grid-cols-12 gap-6",
+      "bento_metrics": "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4",
+      "report_cards": "grid grid-cols-1 lg:grid-cols-2 gap-8"
     }
   },
-  "component_rules": {
+  "components": {
     "buttons": {
-      "style": "Sharp or Slight Round (rounded-md)",
-      "animation": "hover:scale-[1.02] active:scale-[0.98] transition-all duration-200",
-      "shadow": "shadow-sm hover:shadow-md",
-      "primary_class": "bg-primary text-primary-foreground hover:bg-primary/90 font-semibold tracking-wide"
+      "primary": "bg-slate-900 text-white hover:bg-slate-800 shadow-lg shadow-slate-900/20 rounded-lg px-6 py-3 font-medium transition-all hover:-translate-y-0.5 active:translate-y-0",
+      "secondary": "bg-white text-slate-900 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 shadow-sm rounded-lg px-6 py-3 font-medium transition-all",
+      "accent": "bg-sky-600 text-white hover:bg-sky-500 shadow-lg shadow-sky-500/25 rounded-lg px-6 py-3 font-medium hover:-translate-y-0.5"
     },
     "cards": {
-      "style": "Flat with Border (No Shadow default)",
-      "class": "border border-border bg-card text-card-foreground p-6 rounded-lg hover:border-primary/50 transition-colors duration-300",
-      "glass": "backdrop-blur-xl bg-background/70 border-white/10"
+      "base": "bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden",
+      "interactive": "bg-white rounded-xl border border-slate-200 shadow-sm hover:shadow-md hover:border-sky-200 transition-all duration-300 cursor-pointer group",
+      "highlight": "bg-slate-900 text-white rounded-xl shadow-xl border border-slate-800"
     },
     "inputs": {
-      "style": "High Contrast Border",
-      "class": "h-12 border-2 border-border focus-visible:ring-0 focus-visible:border-primary bg-background/50",
-      "label": "text-xs uppercase font-bold text-muted-foreground mb-2 block"
+      "search_hero": "h-14 md:h-16 text-lg px-6 rounded-xl border-2 border-slate-200 focus:border-sky-500 focus:ring-4 focus:ring-sky-500/10 transition-all shadow-sm w-full"
+    },
+    "navigation": {
+      "top_bar": "sticky top-0 z-50 w-full border-b border-slate-200 bg-white/80 backdrop-blur-md",
+      "report_tabs": "flex overflow-x-auto gap-2 p-1 bg-slate-100/50 rounded-lg border border-slate-200/60 sticky top-[70px] z-40 backdrop-blur-md mx-4 md:mx-auto max-w-fit shadow-sm"
     }
   },
-  "visual_enhancers": {
-    "gradients": "NO FULL SCREEN GRADIENTS. Use subtle radial gradients (top-right, bottom-left) at 5-10% opacity.",
-    "textures": "Add a faint noise overlay to the background (opacity 0.03) to reduce digital flatness.",
-    "borders": "Use 'Tracing Beam' effect for active states or AI processing indicators.",
-    "shadows": "Colored shadows: shadow-indigo-500/20 for primary elements."
+  "report_structure": {
+    "tabs": [
+      {
+        "id": "overview",
+        "label": "Market Overview",
+        "sections": ["Product Overview", "Global Market Overview", "HS Code Classification"]
+      },
+      {
+        "id": "trade_data",
+        "label": "Global Trade Data",
+        "sections": ["Global Trade Data & Trends", "Top Importing Countries", "Top Exporting Countries"]
+      },
+      {
+        "id": "buyers",
+        "label": "Buyers & Competitors",
+        "sections": ["Major Importing Companies/Buyers", "Key Exporting Countries", "Pricing Insights"]
+      },
+      {
+        "id": "compliance",
+        "label": "Compliance & Risks",
+        "sections": ["Regulatory & Compliance Requirements", "Challenges & Risks"]
+      },
+      {
+        "id": "strategy",
+        "label": "Strategy & Opportunity",
+        "sections": ["Market Entry Strategy", "Strategic Export Opportunity Analysis", "Industries Driving Demand"]
+      },
+      {
+        "id": "altus_plan",
+        "label": "Altus Action Plan",
+        "sections": ["Recommendations for Exporters", "How Altus Exports Can Help"]
+      }
+    ]
   },
-  "image_assets": {
-    "hero_background": {
-      "url": "https://images.unsplash.com/photo-1769144256207-bc4bb75b29db?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzNDR8MHwxfHNlYXJjaHwxfHxnbG9iYWwlMjBsb2dpc3RpY3MlMjBjb250YWluZXIlMjBzaGlwJTIwYWVyaWFsfGVufDB8fHx8MTc3MjgwODgxNXww&ixlib=rb-4.1.0&q=85",
-      "alt": "Global logistics container ship at port",
-      "usage": "Hero section background with overlay or side visual"
+  "assets": {
+    "images": {
+      "hero_bg": "https://images.unsplash.com/photo-1765206257996-9b4a5d886a2c?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2MzR8MHwxfHNlYXJjaHwyfHxnbG9iYWwlMjBjb250YWluZXIlMjBzaGlwJTIwbG9naXN0aWNzJTIwcG9ydHxlbnwwfHx8fDE3NzI4MTkyNDB8MA&ixlib=rb-4.1.0&q=85",
+      "contact_bg": "https://images.unsplash.com/photo-1752159684779-0639174cdfac?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1MDZ8MHwxfHNlYXJjaHwzfHxjb3Jwb3JhdGUlMjBleGVjdXRpdmVzJTIwc2hha2luZyUyMGhhbmRzJTIwbWVldGluZ3xlbnwwfHx8fDE3NzI4MTkyNDh8MA&ixlib=rb-4.1.0&q=85",
+      "placeholder_chart": "https://images.unsplash.com/photo-1551288049-bebda4e38f71?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80"
     },
-    "team_collaboration": {
-      "url": "https://images.pexels.com/photos/5945799/pexels-photo-5945799.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
-      "alt": "Diverse team analyzing export data",
-      "usage": "About section or 'Contact Us' context"
-    },
-    "clean_logistics": {
-      "url": "https://images.unsplash.com/photo-1724597500306-a4cbb7d1324e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzNDR8MHwxfHNlYXJjaHwzfHxnbG9iYWwlMjBsb2dpc3RpY3MlMjBjb250YWluZXIlMjBzaGlwJTIwYWVyaWFsfGVufDB8fHx8MTc3MjgwODgxNXww&ixlib=rb-4.1.0&q=85",
-      "alt": "Minimalist aerial ocean cargo view",
-      "usage": "Login page background or subtle texture"
+    "icons": {
+      "library": "lucide-react",
+      "usage": {
+        "market": "Globe",
+        "trade": "Container",
+        "buyers": "Users",
+        "strategy": "TrendingUp",
+        "compliance": "ShieldCheck",
+        "altus": "Zap"
+      }
     }
   },
-  "motion_guidelines": {
-    "page_transition": "Fade in + Slide Up (y: 20 -> 0, opacity: 0 -> 1) duration: 0.4s",
-    "hover_effects": "Lift (y: -2px) + Glow",
-    "loading_state": "Pulse or Shimmer (skeleton), NOT spinner for main content",
-    "data_entry": "Staggered entrance for form fields (delay: index * 0.05s)"
+  "instructions_to_main_agent": {
+    "general": [
+      "Implement a guest-first flow. Users land, enter product/HS code, and see the report immediately.",
+      "Add a 'Save Report' button in the top right that triggers the optional Login/Signup modal.",
+      "Ensure the Dashboard is not just a list of links, but a rich interface with the Tabbed Report View as the main feature.",
+      "The 'How Altus Exports Can Help' section must be a high-conversion lead magnet with the official contact details and a form.",
+      "Use 'sonner' for all toast notifications.",
+      "Keep the 'Altus Connect' branding visible but not intrusive."
+    ],
+    "dashboard_tabs": [
+      "The report is long (15+ sections). Do NOT render it as one massive scrollable page.",
+      "Use a client-side tab system (Tabs component from Shadcn) to switch views instantly.",
+      "Maintain state of the report data across tab switches.",
+      "Add a 'Download PDF' button (can be a mock action for now) in the header."
+    ],
+    "contact_info": {
+      "email": "info@altusconnect.com",
+      "phone_us": "+1 646 762 5015",
+      "phone_in": "+91 99583 77053"
+    }
   },
   "universal_guidelines": [
-    "Do not use gradients for dark colors.",
-    "Avoid generic centered layouts; use asymmetry.",
-    "Use glass-morphism with backdrop filters (12-24px blur).",
-    "Do not apply universal transitions like transition: all.",
-    "Do not center align the app container.",
-    "Use pill-shaped or sharp buttons with interaction animations.",
-    "NEVER use AI assistant Emoji characters.",
-    "Add micro-animations for every interaction.",
-    "Use generous spacing (p-8, p-12).",
-    "Add subtle grain textures and noise overlays.",
-    "Components MUST use named exports.",
-    "Pages MUST use default exports.",
-    "Use sonner for toasts.",
-    "All interactive elements MUST include data-testid attribute."
+    "Do not use generic centered layouts. Use asymmetrical grids.",
+    "Use 2-3x more padding than standard Tailwind defaults.",
+    "Micro-interactions on every button and card (hover lift, border glow).",
+    "No gradients on text unless it's a very large headline.",
+    "Use 'Outfit' font for all Headings and 'DM Sans' for body text."
   ]
 }

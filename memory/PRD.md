@@ -1,19 +1,22 @@
-# PRD - Altus Connect Home Page Refinement
+# PRD - Home Page Final UI Iteration
 
-## Latest Requested Changes
-- Remove guest-flow sentence from home.
-- Make product input more prominent.
-- Make Generate button half width vs input and place under input.
-- Add Register alongside Login.
-- Add footer with company details.
+## User-Requested Updates
+- Button text changed to: "Show me Export Opportunities"
+- Generate button centered and half width of input
+- Add contact form above footer with fields:
+  - Name (required)
+  - Company
+  - Email (required)
+  - Phone Number (required)
+  - Products you want to export (required)
+  - Message
+- Redesign footer alignment:
+  - Address on left
+  - Email/phone on right
 
 ## Implemented
-- Removed the guest-flow sentence and replaced it with concise value messaging.
-- Product input styling upgraded (larger height, stronger emphasis) and button moved below at ~50% width.
-- Login + Register both shown in home top bar.
-- Added footer with:
-  - Altus Edge LLP
-  - Plot 6, Tajpur Mod, Goyla Gaon, Najafgarh, New Delhi 110071, INDIA
-  - info@altusconnect.com
-  - +1 646 762 5015 / +91 99583 77053
-- Verified home loads correctly and updated layout works.
+- Updated CTA button text and centered half-width layout under prominent full-width product input.
+- Added fully working home-page contact form integrated with backend lead API.
+- Added required validations exactly as requested for name/email/phone/products.
+- Redesigned footer into two-column aligned layout (left: company/address, right: email/phones).
+- Verified via browser automation and successful form submission toast.

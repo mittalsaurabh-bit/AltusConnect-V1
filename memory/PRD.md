@@ -1,11 +1,7 @@
-# PRD - Home Content + Layout Refinement
+# PRD - Photo Placement Adjustment
 
-## Implemented in this iteration
-- Updated hero headline text to: "Generate global export opportunities instantly"
-- Updated subheading to requested wording about market/importing countries/pricing/compliance/buyers/outreach strategy.
-- Changed input label to: "Enter Your Product Name"
-- Reworked product block to half-and-half layout (left: form, right: photo)
-- Added footer enhancement line below address/contact block
-
-## Status
-- Home page reflects all requested copy and layout updates.
+## Implemented
+- Removed top hero photo near product input.
+- Restored top product block to input-only layout.
+- Added stock global map/trade-routes style photo next to contact form.
+- Preserved updated copy, labels, and CTA behavior.

@@ -85,7 +85,7 @@ export default function LandingPage() {
       </header>
 
       <main className="mx-auto min-h-screen w-full max-w-7xl space-y-8 px-6 py-10 md:px-12" data-testid="landing-main">
-        <section className="stagger-in space-y-6" data-testid="landing-hero-copy">
+        <section className="stagger-in space-y-5" data-testid="landing-hero-copy">
           <p className="text-xs uppercase tracking-[0.2em] text-primary" data-testid="landing-kicker">Export Intelligence Platform</p>
           <h1 className="mt-4 font-['Outfit'] text-4xl font-bold leading-tight sm:text-5xl lg:text-6xl" data-testid="landing-headline">
             Generate a detailed global export opportunity report from just one product name.
@@ -94,7 +94,7 @@ export default function LandingPage() {
             Get product-specific market, trade, pricing, compliance, and strategy insights in minutes.
           </p>
 
-          <form className="glass-panel mt-8 w-full rounded-xl border border-border/70 p-5" onSubmit={handleStart} data-testid="landing-product-form">
+          <form className="glass-panel mt-6 w-full rounded-xl border border-border/70 p-4" onSubmit={handleStart} data-testid="landing-product-form">
             <p className="mb-2 text-sm font-medium" data-testid="landing-product-input-label">Enter Product Name</p>
             <Input
               value={productName}
@@ -104,7 +104,7 @@ export default function LandingPage() {
               className="h-14 w-full border-primary/50 text-base font-medium md:text-lg"
               data-testid="landing-product-input"
             />
-            <div className="mt-3 flex justify-center" data-testid="landing-generate-button-wrap">
+            <div className="mt-2 flex justify-center" data-testid="landing-generate-button-wrap">
               <Button type="submit" className="h-12 w-full px-6 md:w-1/2" data-testid="landing-generate-button">
                 Show me Export Opportunities
               </Button>

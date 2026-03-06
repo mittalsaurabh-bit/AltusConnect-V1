@@ -1,7 +1,5 @@
-# PRD - Home CTA Alignment Update
+# PRD - CTA Spacing Polish
 
-## Latest Update
-- Center-aligned the "Show me Export Opportunities" button under the product input.
-
-## Verification
-- Confirmed visually via screenshot that CTA is centered and half-width.
+- Tightened vertical spacing around the home CTA block.
+- Kept half-width centered button under prominent input.
+- Verified visual refinement on desktop viewport.

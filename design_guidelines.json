@@ -1,0 +1,162 @@
+{
+  "identity": {
+    "persona": "E1: The Anti-AI Designer",
+    "archetype": "The Performance Pro (Elite Trade Intelligence)",
+    "mission": "Transform export data into a high-precision, tactical command center. No fluff, just signal.",
+    "vibe": "Tactical, Dense, High-Contrast, swiss-influenced futurism."
+  },
+  "typography": {
+    "font_family": {
+      "headings": "Outfit, sans-serif",
+      "body": "DM Sans, sans-serif",
+      "mono": "JetBrains Mono, monospace"
+    },
+    "scale": {
+      "h1": "text-5xl md:text-7xl font-bold tracking-tight leading-none",
+      "h2": "text-3xl md:text-5xl font-semibold tracking-tight",
+      "h3": "text-2xl md:text-3xl font-medium",
+      "body": "text-base md:text-lg leading-relaxed text-slate-600 dark:text-slate-300",
+      "small": "text-sm font-medium tracking-wide uppercase text-slate-500"
+    },
+    "installation": "Import from Google Fonts: https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;500;700&family=JetBrains+Mono:wght@400;500&family=Outfit:wght@300;400;600;800&display=swap"
+  },
+  "colors": {
+    "theme_strategy": "Smart Toggle (Default: Dark for Dashboard, Light for Marketing)",
+    "palette": {
+      "light": {
+        "background": "0 0% 100%",
+        "foreground": "222.2 84% 4.9%",
+        "card": "0 0% 100%",
+        "card_foreground": "222.2 84% 4.9%",
+        "popover": "0 0% 100%",
+        "popover_foreground": "222.2 84% 4.9%",
+        "primary": "221.2 83.2% 53.3%",
+        "primary_foreground": "210 40% 98%",
+        "secondary": "210 40% 96.1%",
+        "secondary_foreground": "222.2 47.4% 11.2%",
+        "muted": "210 40% 96.1%",
+        "muted_foreground": "215.4 16.3% 46.9%",
+        "accent": "210 40% 96.1%",
+        "accent_foreground": "222.2 47.4% 11.2%",
+        "destructive": "0 84.2% 60.2%",
+        "destructive_foreground": "210 40% 98%",
+        "border": "214.3 31.8% 91.4%",
+        "input": "214.3 31.8% 91.4%",
+        "ring": "221.2 83.2% 53.3%"
+      },
+      "dark": {
+        "background": "222.2 84% 4.9%",
+        "foreground": "210 40% 98%",
+        "card": "222.2 84% 4.9%",
+        "card_foreground": "210 40% 98%",
+        "popover": "222.2 84% 4.9%",
+        "popover_foreground": "210 40% 98%",
+        "primary": "217.2 91.2% 59.8%",
+        "primary_foreground": "222.2 47.4% 11.2%",
+        "secondary": "217.2 32.6% 17.5%",
+        "secondary_foreground": "210 40% 98%",
+        "muted": "217.2 32.6% 17.5%",
+        "muted_foreground": "215 20.2% 65.1%",
+        "accent": "217.2 32.6% 17.5%",
+        "accent_foreground": "210 40% 98%",
+        "destructive": "0 62.8% 30.6%",
+        "destructive_foreground": "210 40% 98%",
+        "border": "217.2 32.6% 17.5%",
+        "input": "217.2 32.6% 17.5%",
+        "ring": "212.7 26.8% 83.9%"
+      }
+    },
+    "semantic": {
+      "success": "text-emerald-500 dark:text-emerald-400",
+      "warning": "text-amber-500 dark:text-amber-400",
+      "danger": "text-rose-500 dark:text-rose-400",
+      "info": "text-sky-500 dark:text-sky-400"
+    }
+  },
+  "layout_strategies": {
+    "marketing": {
+      "grid_type": "The Tetris Grid",
+      "container": "max-w-7xl mx-auto px-6 md:px-12",
+      "spacing": "gap-8 md:gap-12",
+      "features": [
+        "Asymmetrical Hero: 8 cols for headline + 4 cols for 3D/Image element",
+        "Feature Grid: Mixed spans (col-span-4, col-span-8, col-span-6)",
+        "Negative Space: Use empty grid cells for breathing room"
+      ]
+    },
+    "dashboard": {
+      "grid_type": "The Bento Density Grid",
+      "container": "w-full p-4 md:p-6 lg:p-8",
+      "spacing": "gap-4 md:gap-6",
+      "features": [
+        "Sidebar: Fixed width (250px) or Collapsible Icons",
+        "Main Area: fluid grid-cols-1 md:grid-cols-3 lg:grid-cols-4",
+        "Widget Logic: Height must be uniform. Use h-full.",
+        "Mobile: Stack everything to col-span-1"
+      ]
+    }
+  },
+  "component_rules": {
+    "buttons": {
+      "style": "Sharp or Slight Round (rounded-md)",
+      "animation": "hover:scale-[1.02] active:scale-[0.98] transition-all duration-200",
+      "shadow": "shadow-sm hover:shadow-md",
+      "primary_class": "bg-primary text-primary-foreground hover:bg-primary/90 font-semibold tracking-wide"
+    },
+    "cards": {
+      "style": "Flat with Border (No Shadow default)",
+      "class": "border border-border bg-card text-card-foreground p-6 rounded-lg hover:border-primary/50 transition-colors duration-300",
+      "glass": "backdrop-blur-xl bg-background/70 border-white/10"
+    },
+    "inputs": {
+      "style": "High Contrast Border",
+      "class": "h-12 border-2 border-border focus-visible:ring-0 focus-visible:border-primary bg-background/50",
+      "label": "text-xs uppercase font-bold text-muted-foreground mb-2 block"
+    }
+  },
+  "visual_enhancers": {
+    "gradients": "NO FULL SCREEN GRADIENTS. Use subtle radial gradients (top-right, bottom-left) at 5-10% opacity.",
+    "textures": "Add a faint noise overlay to the background (opacity 0.03) to reduce digital flatness.",
+    "borders": "Use 'Tracing Beam' effect for active states or AI processing indicators.",
+    "shadows": "Colored shadows: shadow-indigo-500/20 for primary elements."
+  },
+  "image_assets": {
+    "hero_background": {
+      "url": "https://images.unsplash.com/photo-1769144256207-bc4bb75b29db?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzNDR8MHwxfHNlYXJjaHwxfHxnbG9iYWwlMjBsb2dpc3RpY3MlMjBjb250YWluZXIlMjBzaGlwJTIwYWVyaWFsfGVufDB8fHx8MTc3MjgwODgxNXww&ixlib=rb-4.1.0&q=85",
+      "alt": "Global logistics container ship at port",
+      "usage": "Hero section background with overlay or side visual"
+    },
+    "team_collaboration": {
+      "url": "https://images.pexels.com/photos/5945799/pexels-photo-5945799.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "alt": "Diverse team analyzing export data",
+      "usage": "About section or 'Contact Us' context"
+    },
+    "clean_logistics": {
+      "url": "https://images.unsplash.com/photo-1724597500306-a4cbb7d1324e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzNDR8MHwxfHNlYXJjaHwzfHxnbG9iYWwlMjBsb2dpc3RpY3MlMjBjb250YWluZXIlMjBzaGlwJTIwYWVyaWFsfGVufDB8fHx8MTc3MjgwODgxNXww&ixlib=rb-4.1.0&q=85",
+      "alt": "Minimalist aerial ocean cargo view",
+      "usage": "Login page background or subtle texture"
+    }
+  },
+  "motion_guidelines": {
+    "page_transition": "Fade in + Slide Up (y: 20 -> 0, opacity: 0 -> 1) duration: 0.4s",
+    "hover_effects": "Lift (y: -2px) + Glow",
+    "loading_state": "Pulse or Shimmer (skeleton), NOT spinner for main content",
+    "data_entry": "Staggered entrance for form fields (delay: index * 0.05s)"
+  },
+  "universal_guidelines": [
+    "Do not use gradients for dark colors.",
+    "Avoid generic centered layouts; use asymmetry.",
+    "Use glass-morphism with backdrop filters (12-24px blur).",
+    "Do not apply universal transitions like transition: all.",
+    "Do not center align the app container.",
+    "Use pill-shaped or sharp buttons with interaction animations.",
+    "NEVER use AI assistant Emoji characters.",
+    "Add micro-animations for every interaction.",
+    "Use generous spacing (p-8, p-12).",
+    "Add subtle grain textures and noise overlays.",
+    "Components MUST use named exports.",
+    "Pages MUST use default exports.",
+    "Use sonner for toasts.",
+    "All interactive elements MUST include data-testid attribute."
+  ]
+}

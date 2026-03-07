@@ -24,24 +24,25 @@ import { useAuth } from "@/context/AuthContext";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { generateExportReportPDF } from "@/utils/generatePDF";
 
+// Restructured sidebar sections
 const SIDEBAR_SECTIONS = [
-  { id: "executive_summary", label: "Executive Summary" },
-  { id: "product_overview", label: "Product Overview" },
-  { id: "major_applications", label: "Major Applications" },
-  { id: "global_market_size", label: "Global Market Size" },
-  { id: "import_trends_last_5_years", label: "Import Trends (Last 5 Years)" },
-  { id: "top_importing_countries", label: "Top Importing Countries" },
-  { id: "buyer_industries", label: "Buyer Industries" },
-  { id: "top_exporting_countries", label: "Top Exporting Countries" },
-  { id: "pricing_analysis_estimated_export_prices", label: "Pricing Analysis (Estimated Export Prices)" },
-  { id: "export_opportunities", label: "Export Opportunities" },
-  { id: "barriers_for_manufacturers", label: "Barriers for Manufacturers" },
-  { id: "certifications_required", label: "Certifications Required" },
-  { id: "key_trade_shows", label: "Key Trade Shows" },
-  { id: "indian_government_and_institutional_support", label: "Indian Government & Institutional Support" },
-  { id: "export_readiness_requirements", label: "Export Readiness Requirements" },
-  { id: "role_of_altus_exports", label: "Role of Altus Exports" },
-  { id: "buyer_conversion_strategy", label: "Buyer Conversion Strategy" },
+  { id: "executive_summary", label: "Executive Summary", category: null },
+  { id: "product_overview", label: "Product Overview", category: null },
+  { id: "global_market_size", label: "Global Market Size", category: null },
+  { id: "import_intelligence", label: "Import Intelligence", category: "header" },
+  { id: "import_trends_last_5_years", label: "Import Trends (Last 5 Years)", category: "import_intelligence" },
+  { id: "top_importing_countries", label: "Top Importing Countries", category: "import_intelligence" },
+  { id: "export_opportunities_section", label: "Export Opportunities", category: "header" },
+  { id: "top_exporting_countries", label: "Top Exporting Countries", category: "export_opportunities" },
+  { id: "export_opportunities", label: "Export Opportunities", category: "export_opportunities" },
+  { id: "pricing_analysis_estimated_export_prices", label: "Pricing Analysis", category: null },
+  { id: "export_readiness", label: "Export Readiness", category: "header" },
+  { id: "certifications_required", label: "Certifications Required", category: "export_readiness" },
+  { id: "barriers_for_manufacturers", label: "Barriers for Manufacturers", category: "export_readiness" },
+  { id: "indian_government_and_institutional_support", label: "Government Support", category: "export_readiness" },
+  { id: "key_trade_shows", label: "Key Trade Shows", category: null },
+  { id: "role_of_altus_exports", label: "Role of Altus Exports", category: null },
+  { id: "buyer_conversion_strategy", label: "Buyer Conversion Strategy", category: null },
 ];
 
 const PIE_COLORS = ["#2563eb", "#38bdf8", "#14b8a6", "#f59e0b", "#f97316"];
@@ -268,21 +269,36 @@ export default function DashboardPage() {
                 <CardTitle className="text-lg" data-testid="left-menu-title">{productLabel}</CardTitle>
               </CardHeader>
               <CardContent className="flex-1 overflow-y-auto space-y-1 pb-2" data-testid="left-menu-items">
-                {SIDEBAR_SECTIONS.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => handleSectionSelect(item.id)}
-                    className={`w-full rounded-md px-3 py-2 text-left text-sm transition-colors ${
-                      activeSection === item.id
-                        ? "bg-blue-100 text-blue-700"
-                        : "text-slate-700 hover:bg-slate-100"
-                    }`}
-                    data-testid={`left-menu-item-${item.id}`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
+                {SIDEBAR_SECTIONS.map((item) => {
+                  // Skip header items in iteration - they're rendered separately
+                  if (item.category === "header") {
+                    return (
+                      <div key={item.id} className="pt-3 pb-1">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 px-3">{item.label}</p>
+                      </div>
+                    );
+                  }
+                  
+                  const isSubItem = item.category && item.category !== "header";
+                  
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleSectionSelect(item.id)}
+                      className={`w-full rounded-md py-2 text-left text-sm transition-colors ${
+                        isSubItem ? "pl-6 pr-3" : "px-3"
+                      } ${
+                        activeSection === item.id
+                          ? "bg-blue-100 text-blue-700"
+                          : "text-slate-700 hover:bg-slate-100"
+                      }`}
+                      data-testid={`left-menu-item-${item.id}`}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
               </CardContent>
               <div className="border-t border-slate-200 p-4 space-y-2 bg-white" data-testid="left-menu-search-section">
                 <form className="space-y-2" onSubmit={handleSidebarSearch} data-testid="left-menu-search-form">
@@ -379,10 +395,6 @@ export default function DashboardPage() {
                         <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
                         {report.buyer_industries?.length || 5} Buyer Industries
                       </span>
-                      <span className="inline-flex items-center gap-1 bg-white/20 rounded-full px-3 py-1">
-                        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                        ${report.pricing_analysis_estimated_export_prices?.avg_price_usd_per_ton || "N/A"}/ton avg
-                      </span>
                     </div>
                   </div>
                 </div>
@@ -417,32 +429,75 @@ export default function DashboardPage() {
                       </tbody>
                     </table>
                   </div>
-                </SectionCard>
 
-                <SectionCard activeSection={activeSection} id="major_applications" title="Major Applications">
-                  <div className="overflow-x-auto" data-testid="major-applications-table-wrap">
-                    <table className="w-full text-left text-sm" data-testid="major-applications-table">
-                      <thead className="border-b border-slate-200 text-slate-600">
-                        <tr>
-                          <th className="py-2">Application / End-Use Industry</th>
-                          <th className="py-2">How the Product Is Used</th>
-                          <th className="py-2">Required Properties</th>
-                          <th className="py-2">Typical Buyer Type</th>
-                          <th className="py-2">Key Markets</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {report.major_applications.map((item, index) => (
-                          <tr key={`${item.application_end_use_industry}-${index}`} className="border-b border-slate-100" data-testid={`major-application-row-${index}`}>
-                            <td className="py-2">{item.application_end_use_industry}</td>
-                            <td className="py-2">{item.how_the_product_is_used}</td>
-                            <td className="py-2">{item.required_properties}</td>
-                            <td className="py-2">{item.typical_buyer_type}</td>
-                            <td className="py-2">{item.key_markets}</td>
+                  {/* Major Applications Section */}
+                  <div className="mt-8" data-testid="major-applications-section">
+                    <h3 className="text-lg font-semibold text-slate-800 mb-3">Major Applications</h3>
+                    <div className="overflow-x-auto" data-testid="major-applications-table-wrap">
+                      <table className="w-full text-left text-sm" data-testid="major-applications-table">
+                        <thead className="border-b border-slate-200 text-slate-600">
+                          <tr>
+                            <th className="py-2">Application / End-Use Industry</th>
+                            <th className="py-2">How the Product Is Used</th>
+                            <th className="py-2">Required Properties</th>
+                            <th className="py-2">Typical Buyer Type</th>
+                            <th className="py-2">Key Markets</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody>
+                          {report.major_applications.map((item, index) => (
+                            <tr key={`${item.application_end_use_industry}-${index}`} className="border-b border-slate-100" data-testid={`major-application-row-${index}`}>
+                              <td className="py-2">{item.application_end_use_industry}</td>
+                              <td className="py-2">{item.how_the_product_is_used}</td>
+                              <td className="py-2">{item.required_properties}</td>
+                              <td className="py-2">{item.typical_buyer_type}</td>
+                              <td className="py-2">{item.key_markets}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  {/* Buyer Industries Section */}
+                  <div className="mt-8" data-testid="buyer-industries-section">
+                    <h3 className="text-lg font-semibold text-slate-800 mb-3">Buyer Industries</h3>
+                    <p className="mb-3 text-slate-700" data-testid="buyer-industries-intro">
+                      Buyer demand for {productLabel} is distributed across multiple industries, allowing diversified market-entry strategies.
+                    </p>
+                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2" data-testid="buyer-industries-split-layout">
+                      <div className="overflow-x-auto" data-testid="buyer-industries-table-wrap">
+                        <table className="w-full text-left text-sm" data-testid="buyer-industries-table">
+                          <thead className="border-b border-slate-200 text-slate-600">
+                            <tr>
+                              <th className="py-2">Industry</th>
+                              <th className="py-2">Share</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {report.buyer_industries.map((row, index) => (
+                              <tr key={`${row.industry}-${index}`} className="border-b border-slate-100" data-testid={`buyer-industry-row-${index}`}>
+                                <td className="py-2">{row.industry}</td>
+                                <td className="py-2">{row.share_percent}%</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                      <div className="h-72" data-testid="buyer-industries-chart-wrap">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <PieChart>
+                            <Pie data={report.buyer_industries} dataKey="share_percent" nameKey="industry" cx="50%" cy="50%" outerRadius={90} label={(entry) => `${entry.industry}`}>
+                              {report.buyer_industries.map((entry, index) => (
+                                <Cell key={`pie-cell-${entry.industry}-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+                              ))}
+                            </Pie>
+                            <Tooltip formatter={(value) => `${value}%`} />
+                            <Legend />
+                          </PieChart>
+                        </ResponsiveContainer>
+                      </div>
+                    </div>
                   </div>
                 </SectionCard>
 
@@ -525,6 +580,7 @@ export default function DashboardPage() {
                         <tr>
                           <th className="py-2">Country</th>
                           <th className="py-2">Import Value</th>
+                          <th className="py-2">Share %</th>
                           <th className="py-2">Growth %</th>
                         </tr>
                       </thead>
@@ -533,6 +589,7 @@ export default function DashboardPage() {
                           <tr key={`${row.country}-${index}`} className="border-b border-slate-100" data-testid={`top-import-country-row-${index}`}>
                             <td className="py-2">{row.country}</td>
                             <td className="py-2">{formatBillions(row.import_value_usd_billion)}</td>
+                            <td className="py-2">{row.share_percent}%</td>
                             <td className="py-2">{row.growth_percent}%</td>
                           </tr>
                         ))}
@@ -542,50 +599,6 @@ export default function DashboardPage() {
                   <p className="mt-3 text-sm text-slate-700" data-testid="top-importing-opportunity-note">
                     Opportunity insight: prioritize high-score countries for immediate outreach while nurturing secondary markets through distributor partnerships.
                     This sequencing improves conversion and de-risks early expansion.
-                  </p>
-                </SectionCard>
-
-                <SectionCard activeSection={activeSection} id="buyer_industries" title="Buyer Industries">
-                  <p className="mb-3 text-slate-700" data-testid="buyer-industries-intro">
-                    Buyer demand for {productLabel} is distributed across multiple industries, allowing diversified market-entry strategies.
-                  </p>
-                  <div className="grid grid-cols-1 gap-4 lg:grid-cols-2" data-testid="buyer-industries-split-layout">
-                    <div className="overflow-x-auto" data-testid="buyer-industries-table-wrap">
-                      <table className="w-full text-left text-sm" data-testid="buyer-industries-table">
-                        <thead className="border-b border-slate-200 text-slate-600">
-                          <tr>
-                            <th className="py-2">Industry</th>
-                            <th className="py-2">Share</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {report.buyer_industries.map((row, index) => (
-                            <tr key={`${row.industry}-${index}`} className="border-b border-slate-100" data-testid={`buyer-industry-row-${index}`}>
-                              <td className="py-2">{row.industry}</td>
-                              <td className="py-2">{row.share_percent}%</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-
-                    <div className="h-72" data-testid="buyer-industries-pie-wrap">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <PieChart>
-                          <Pie data={report.buyer_industries} dataKey="share_percent" nameKey="industry" outerRadius={110}>
-                            {report.buyer_industries.map((entry, index) => (
-                              <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
-                            ))}
-                          </Pie>
-                          <Tooltip formatter={(value) => `${value}%`} />
-                          <Legend />
-                        </PieChart>
-                      </ResponsiveContainer>
-                    </div>
-                  </div>
-                  <p className="mt-3 text-sm text-slate-700" data-testid="buyer-industries-opportunity-note">
-                    Opportunity insight: align product positioning by buyer segment (industrial, retail, and specialty) to improve pricing power.
-                    Segment-specific messaging and specification sheets can significantly improve response rates.
                   </p>
                 </SectionCard>
 
@@ -875,22 +888,53 @@ export default function DashboardPage() {
 
             {report && (
               <section className="mt-6 rounded-xl border border-slate-200 bg-gradient-to-r from-blue-50 to-slate-50 p-5" data-testid="dashboard-download-section">
-                <div className="flex flex-col items-center justify-center gap-3 md:flex-row md:justify-between">
-                  <div>
-                    <h3 className="text-lg font-semibold text-slate-900" data-testid="download-section-title">Download Complete Report</h3>
-                    <p className="text-sm text-slate-600">Get a professionally formatted PDF with cover page, table of contents, and all sections.</p>
+                <div className="flex flex-col gap-4">
+                  <div className="flex flex-col items-center justify-center gap-3 md:flex-row md:justify-between">
+                    <div>
+                      <h3 className="text-lg font-semibold text-slate-900" data-testid="download-section-title">Download & Share Report</h3>
+                      <p className="text-sm text-slate-600">Get a professionally formatted PDF or share this report via link or email.</p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        onClick={() => {
+                          generateExportReportPDF(reportData, productLabel);
+                          toast.success("PDF downloaded successfully!");
+                        }}
+                        className="gap-2"
+                        data-testid="download-pdf-button"
+                      >
+                        <Download className="h-4 w-4" />
+                        Download PDF
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          const shareUrl = `${window.location.origin}/dashboard?product=${encodeURIComponent(productLabel)}`;
+                          navigator.clipboard.writeText(shareUrl);
+                          toast.success("Report link copied to clipboard!");
+                        }}
+                        className="gap-2"
+                        data-testid="share-link-button"
+                      >
+                        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" /></svg>
+                        Copy Link
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          const shareUrl = `${window.location.origin}/dashboard?product=${encodeURIComponent(productLabel)}`;
+                          const subject = `Export Opportunity Report: ${productLabel}`;
+                          const body = `Check out this Global Export Opportunity Report for ${productLabel}:\n\n${shareUrl}\n\nGenerated by Altus Connect - Export Intelligence Platform`;
+                          window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+                        }}
+                        className="gap-2"
+                        data-testid="share-email-button"
+                      >
+                        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
+                        Share via Email
+                      </Button>
+                    </div>
                   </div>
-                  <Button
-                    onClick={() => {
-                      generateExportReportPDF(reportData, productLabel);
-                      toast.success("PDF downloaded successfully!");
-                    }}
-                    className="gap-2"
-                    data-testid="download-pdf-button"
-                  >
-                    <Download className="h-4 w-4" />
-                    Download as PDF
-                  </Button>
                 </div>
               </section>
             )}

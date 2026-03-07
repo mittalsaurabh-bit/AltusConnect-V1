@@ -102,6 +102,7 @@ class CountryImportStat(BaseModel):
     country: str
     import_value_usd_billion: float
     growth_percent: float
+    share_percent: float
 
 
 class IndustryShare(BaseModel):
@@ -329,21 +330,40 @@ async def _generate_detailed_report(product_name: str, session_owner: str) -> De
     exporter_pool = ["India", "Vietnam", "Brazil", "China", "Indonesia", "Turkey", "Thailand"]
     industry_pool = ["Food Processing", "Retail", "Hospitality", "Nutraceuticals", "E-commerce"]
 
+    # Generate import data with proper share calculation
+    selected_importers = rng.sample(importer_pool, 5)
+    raw_import_values = [rng.uniform(2.5, 12.0) for _ in range(5)]
+    total_import = sum(raw_import_values)
+    
     top_importing = []
-    for country in rng.sample(importer_pool, 5):
+    for country, raw_value in zip(selected_importers, raw_import_values):
+        share_percent = round((raw_value / total_import) * 100, 1)
         top_importing.append({
             "country": country,
-            "import_value_usd_billion": round(rng.uniform(2.5, 12.0), 2),
+            "import_value_usd_billion": round(raw_value, 2),
             "growth_percent": round(rng.uniform(2.0, 14.0), 1),
+            "share_percent": share_percent,
         })
+    
+    # Sort by value descending
+    top_importing.sort(key=lambda x: x["import_value_usd_billion"], reverse=True)
 
+    # Generate export data with proper share calculation  
+    selected_exporters = rng.sample(exporter_pool, 5)
+    raw_export_values = [rng.uniform(2.0, 11.0) for _ in range(5)]
+    total_export = sum(raw_export_values)
+    
     top_exporting = []
-    for country in rng.sample(exporter_pool, 5):
+    for country, raw_value in zip(selected_exporters, raw_export_values):
+        share_percent = round((raw_value / total_export) * 100, 1)
         top_exporting.append({
             "country": country,
-            "export_value_usd_billion": round(rng.uniform(2.0, 11.0), 2),
-            "share_percent": round(rng.uniform(7.0, 28.0), 1),
+            "export_value_usd_billion": round(raw_value, 2),
+            "share_percent": share_percent,
         })
+    
+    # Sort by value descending
+    top_exporting.sort(key=lambda x: x["export_value_usd_billion"], reverse=True)
 
     raw_shares = [rng.uniform(10, 30) for _ in range(5)]
     share_total = sum(raw_shares)

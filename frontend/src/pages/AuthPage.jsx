@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -40,7 +40,12 @@ export default function AuthPage() {
 
   return (
     <div className="trade-root flex min-h-screen items-center justify-center px-6 py-10" data-testid="auth-page">
-      <Card className="glass-panel w-full max-w-md border-border/80" data-testid="auth-card">
+      <div className="w-full max-w-md space-y-4" data-testid="auth-page-wrap">
+        <Link to="/" className="inline-block" data-testid="auth-logo-home-link">
+          <img src="/altus-connect-logo.png" alt="Altus Connect logo" className="h-10 w-auto" data-testid="auth-logo-image" />
+        </Link>
+
+        <Card className="glass-panel w-full max-w-md border-border/80" data-testid="auth-card">
         <CardHeader className="space-y-4">
           <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground" data-testid="auth-kicker">Secure Access</p>
           <CardTitle className="font-['Outfit'] text-3xl" data-testid="auth-title">{mode === "login" ? "Login" : "Create account"}</CardTitle>
@@ -94,6 +99,7 @@ export default function AuthPage() {
           </form>
         </CardContent>
       </Card>
+      </div>
     </div>
   );
 }

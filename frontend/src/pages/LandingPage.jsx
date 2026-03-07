@@ -71,7 +71,9 @@ export default function LandingPage() {
     <div className="trade-root" data-testid="landing-page">
       <header className="mx-auto flex w-full max-w-7xl items-center justify-between px-6 pt-6 md:px-12" data-testid="landing-top-bar">
         <div className="flex items-center gap-3" data-testid="landing-logo-wrap">
-          <img src="/altus-connect-logo.png" alt="Altus Connect logo" className="h-10 w-auto rounded-md" data-testid="landing-logo-image" />
+          <Link to="/" data-testid="landing-logo-home-link">
+            <img src="/altus-connect-logo.png" alt="Altus Connect logo" className="h-10 w-auto rounded-md" data-testid="landing-logo-image" />
+          </Link>
         </div>
 
         <div className="flex items-center gap-2" data-testid="landing-auth-buttons-wrap">

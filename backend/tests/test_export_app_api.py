@@ -74,33 +74,32 @@ def generated_report(api_client, auth_headers):
 
     report_sections = report.get("report", {})
     required_sections = [
+        "executive_summary",
         "product_overview",
-        "hs_code_classification",
-        "global_market_overview",
+        "major_applications",
+        "global_market_size",
+        "import_trends_last_5_years",
         "top_importing_countries",
-        "major_importing_companies_buyers",
-        "key_exporting_countries",
-        "global_trade_data_trends",
-        "pricing_insights",
-        "regulatory_compliance_requirements",
-        "industries_driving_demand",
-        "market_entry_strategy_for_exporters",
-        "strategic_export_opportunity_analysis",
-        "challenges_risks",
-        "recommendations_for_exporters",
-        "how_altus_connect_can_help_you_access_these_markets",
+        "buyer_industries",
+        "top_exporting_countries",
+        "pricing_analysis_estimated_export_prices",
+        "export_opportunities",
+        "barriers_for_manufacturers",
+        "certifications_required",
+        "key_trade_shows",
+        "indian_government_and_institutional_support",
+        "export_readiness_requirements",
+        "role_of_altus_exports",
+        "buyer_conversion_strategy",
     ]
     for section in required_sections:
         assert section in report_sections, f"Missing report section: {section}"
 
-    assert isinstance(report_sections["top_importing_countries"], str)
-    assert isinstance(report_sections["major_importing_companies_buyers"], str)
-    assert isinstance(report_sections["key_exporting_countries"], str)
-    assert isinstance(report_sections["regulatory_compliance_requirements"], str)
-    assert isinstance(report_sections["industries_driving_demand"], str)
-    assert isinstance(report_sections["market_entry_strategy_for_exporters"], str)
-    assert isinstance(report_sections["challenges_risks"], str)
-    assert isinstance(report_sections["recommendations_for_exporters"], str)
+    assert isinstance(report_sections["import_trends_last_5_years"], list)
+    assert isinstance(report_sections["top_importing_countries"], list)
+    assert isinstance(report_sections["buyer_industries"], list)
+    assert isinstance(report_sections["top_exporting_countries"], list)
+    assert isinstance(report_sections["pricing_analysis_estimated_export_prices"], dict)
 
     return report
 
@@ -178,11 +177,14 @@ def test_generate_report_returns_required_sections(generated_report):
     assert all(
         key in report_sections
         for key in [
+            "executive_summary",
             "product_overview",
+            "import_trends_last_5_years",
             "top_importing_countries",
-            "major_importing_companies_buyers",
-            "regulatory_compliance_requirements",
-            "how_altus_connect_can_help_you_access_these_markets",
+            "buyer_industries",
+            "pricing_analysis_estimated_export_prices",
+            "role_of_altus_exports",
+            "buyer_conversion_strategy",
         ]
     )
 

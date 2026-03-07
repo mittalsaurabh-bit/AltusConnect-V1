@@ -12,6 +12,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -21,6 +22,7 @@ import { toast } from "@/components/ui/sonner";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { AuthModal } from "@/components/auth/AuthModal";
+import { generateExportReportPDF } from "@/utils/generatePDF";
 
 const SIDEBAR_SECTIONS = [
   { id: "executive_summary", label: "Executive Summary" },
@@ -261,14 +263,11 @@ export default function DashboardPage() {
       <main className="mx-auto max-w-[1700px] p-4 md:p-6" data-testid="dashboard-main-layout">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[280px_1fr]" data-testid="dashboard-grid">
           <aside className="space-y-4" data-testid="dashboard-left-menu">
-            <Card className="bg-white border border-slate-200 lg:sticky lg:top-20" data-testid="left-menu-card">
-              <CardHeader>
+            <Card className="bg-white border border-slate-200 lg:sticky lg:top-20 flex flex-col max-h-[85vh]" data-testid="left-menu-card">
+              <CardHeader className="pb-2">
                 <CardTitle className="text-lg" data-testid="left-menu-title">{productLabel}</CardTitle>
-                <p className="text-xs text-slate-500" data-testid="left-menu-current-product">
-                  {queryProduct ? `Current product: ${queryProduct}` : "Current product: Not selected"}
-                </p>
               </CardHeader>
-              <CardContent className="space-y-1 max-h-[70vh] overflow-y-auto" data-testid="left-menu-items">
+              <CardContent className="flex-1 overflow-y-auto space-y-1 pb-2" data-testid="left-menu-items">
                 {SIDEBAR_SECTIONS.map((item) => (
                   <button
                     key={item.id}
@@ -284,25 +283,24 @@ export default function DashboardPage() {
                     {item.label}
                   </button>
                 ))}
-
-                <div className="mt-4 space-y-2 border-t border-slate-200 bg-white pt-3 sticky bottom-0" data-testid="left-menu-search-section">
-                  <form className="space-y-2" onSubmit={handleSidebarSearch} data-testid="left-menu-search-form">
-                    <Label className="text-xs text-slate-600" data-testid="left-menu-search-label">Search Another Product</Label>
-                    <Input
-                      value={sidebarProductInput}
-                      onChange={(event) => setSidebarProductInput(event.target.value)}
-                      placeholder="Enter product name"
-                      data-testid="left-menu-search-input"
-                    />
-                    <Button type="submit" variant="outline" className="w-full" data-testid="left-menu-search-button">
-                      Search Another Product
-                    </Button>
-                  </form>
-                  <Button asChild variant="ghost" className="w-full text-slate-600" data-testid="left-menu-go-home-button">
-                    <Link to="/">Go to Home</Link>
-                  </Button>
-                </div>
               </CardContent>
+              <div className="border-t border-slate-200 p-4 space-y-2 bg-white" data-testid="left-menu-search-section">
+                <form className="space-y-2" onSubmit={handleSidebarSearch} data-testid="left-menu-search-form">
+                  <Label className="text-xs text-slate-600" data-testid="left-menu-search-label">Search Another Product</Label>
+                  <Input
+                    value={sidebarProductInput}
+                    onChange={(event) => setSidebarProductInput(event.target.value)}
+                    placeholder="Enter product name"
+                    data-testid="left-menu-search-input"
+                  />
+                  <Button type="submit" variant="outline" className="w-full" data-testid="left-menu-search-button">
+                    Search Another Product
+                  </Button>
+                </form>
+                <Button asChild variant="ghost" className="w-full text-slate-600" data-testid="left-menu-go-home-button">
+                  <Link to="/">Go to Home</Link>
+                </Button>
+              </div>
             </Card>
           </aside>
 
@@ -820,6 +818,28 @@ export default function DashboardPage() {
                   Please enter a product on Home page to generate the full export dashboard report.
                 </CardContent>
               </Card>
+            )}
+
+            {report && (
+              <section className="mt-6 rounded-xl border border-slate-200 bg-gradient-to-r from-blue-50 to-slate-50 p-5" data-testid="dashboard-download-section">
+                <div className="flex flex-col items-center justify-center gap-3 md:flex-row md:justify-between">
+                  <div>
+                    <h3 className="text-lg font-semibold text-slate-900" data-testid="download-section-title">Download Complete Report</h3>
+                    <p className="text-sm text-slate-600">Get a professionally formatted PDF with cover page, table of contents, and all sections.</p>
+                  </div>
+                  <Button
+                    onClick={() => {
+                      generateExportReportPDF(reportData, productLabel);
+                      toast.success("PDF downloaded successfully!");
+                    }}
+                    className="gap-2"
+                    data-testid="download-pdf-button"
+                  >
+                    <Download className="h-4 w-4" />
+                    Download as PDF
+                  </Button>
+                </div>
+              </section>
             )}
 
             <section className="mt-6 rounded-xl border border-slate-200 bg-white p-5" data-testid="dashboard-static-contact-section">

@@ -82,8 +82,12 @@ Create a web application called "Altus Connect" that allows users to enter a pro
 - **leads**: {id, name, designation, email, phone, company_name, website, message, product_name, created_at}
 
 ## Backlog / Future Enhancements
-- P2: Download report as PDF
-- P2: Share report via link
-- P2: Email report to user
+- P2: Share report via link/email
 - P3: Multiple language support
 - P3: Compare multiple products side-by-side
+
+## Recently Completed (March 7, 2026)
+- PDF Download feature with cover page, table of contents, and all sections
+- Footer on all PDF pages with Altus Connect contact info
+- Fixed sidebar layout - "Search Another Product" no longer overlaps with menu items
+- Removed redundant "Current product" text from sidebar

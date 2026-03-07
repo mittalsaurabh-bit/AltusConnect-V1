@@ -377,6 +377,53 @@ class LeadCaptureResponse(BaseModel):
     message: str
 
 
+# Progressive Report Generation Models
+class SectionStatus(BaseModel):
+    section_id: str
+    section_name: str
+    status: str  # pending, generating, completed, failed, retrying
+    data: Optional[dict] = None
+    error: Optional[str] = None
+    retry_count: int = 0
+
+
+class ReportSessionResponse(BaseModel):
+    session_id: str
+    product_name: str
+    sections: List[SectionStatus]
+    created_at: str
+
+
+class GenerateSectionRequest(BaseModel):
+    session_id: str
+    section_id: str
+
+
+class SectionResponse(BaseModel):
+    session_id: str
+    section_id: str
+    section_name: str
+    status: str
+    data: Optional[dict] = None
+    error: Optional[str] = None
+
+
+# In-memory storage for report sessions (for progressive generation)
+report_sessions = {}
+
+# Section definitions for progressive generation
+REPORT_SECTIONS = [
+    {"id": "product_basics", "name": "Product Overview", "order": 1},
+    {"id": "trade_data", "name": "Trade Intelligence", "order": 2},
+    {"id": "market_analysis", "name": "Market Analysis", "order": 3},
+    {"id": "demand_intelligence", "name": "Global Demand Intelligence", "order": 4},
+    {"id": "competitive_landscape", "name": "Competitive Landscape", "order": 5},
+    {"id": "export_opportunities", "name": "Export Opportunities", "order": 6},
+    {"id": "certifications", "name": "Certifications & Compliance", "order": 7},
+    {"id": "trade_shows", "name": "Key Trade Shows", "order": 8},
+]
+
+
 LLM_SYSTEM_PROMPT = """You are a senior global trade analyst specializing in export market intelligence.
 Return only valid JSON with double quotes and no markdown.
 All data must be realistic and specific to the product being analyzed.
@@ -1323,6 +1370,530 @@ async def generate_report(
         await db.reports.insert_one(report_doc.copy())
 
     return ReportResponse(**report_doc)
+
+
+# ==================== PROGRESSIVE REPORT GENERATION ====================
+
+@api_router.post("/reports/start-session", response_model=ReportSessionResponse)
+async def start_report_session(payload: GenerateReportRequest):
+    """Start a new progressive report generation session."""
+    session_id = str(uuid.uuid4())
+    product_name = payload.product_name.strip()
+    
+    # Initialize session with all sections in pending state
+    sections = [
+        SectionStatus(
+            section_id=sec["id"],
+            section_name=sec["name"],
+            status="pending",
+            data=None,
+            error=None,
+            retry_count=0
+        )
+        for sec in REPORT_SECTIONS
+    ]
+    
+    # Create seed for consistent random generation
+    seed = int(hashlib.sha256(product_name.lower().encode()).hexdigest()[:8], 16)
+    
+    report_sessions[session_id] = {
+        "product_name": product_name,
+        "sections": {sec.section_id: sec.model_dump() for sec in sections},
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "seed": seed,
+        "accumulated_data": {},  # Store data from previous sections for building report
+    }
+    
+    logger.info(f"Started report session {session_id} for product: {product_name}")
+    
+    return ReportSessionResponse(
+        session_id=session_id,
+        product_name=product_name,
+        sections=sections,
+        created_at=report_sessions[session_id]["created_at"]
+    )
+
+
+@api_router.get("/reports/session/{session_id}", response_model=ReportSessionResponse)
+async def get_report_session(session_id: str):
+    """Get current status of all sections in a report session."""
+    if session_id not in report_sessions:
+        raise HTTPException(status_code=404, detail="Session not found")
+    
+    session = report_sessions[session_id]
+    sections = [SectionStatus(**sec) for sec in session["sections"].values()]
+    sections.sort(key=lambda x: next((s["order"] for s in REPORT_SECTIONS if s["id"] == x.section_id), 99))
+    
+    return ReportSessionResponse(
+        session_id=session_id,
+        product_name=session["product_name"],
+        sections=sections,
+        created_at=session["created_at"]
+    )
+
+
+@api_router.post("/reports/generate-section", response_model=SectionResponse)
+async def generate_section(payload: GenerateSectionRequest):
+    """Generate a specific section of the report with auto-retry."""
+    session_id = payload.session_id
+    section_id = payload.section_id
+    
+    if session_id not in report_sessions:
+        raise HTTPException(status_code=404, detail="Session not found")
+    
+    session = report_sessions[session_id]
+    if section_id not in session["sections"]:
+        raise HTTPException(status_code=404, detail="Section not found")
+    
+    product_name = session["product_name"]
+    seed = session["seed"]
+    rng = random.Random(seed)
+    base_session_id = f"progressive-{session_id}"
+    
+    # Update status to generating
+    session["sections"][section_id]["status"] = "generating"
+    
+    max_retries = 2
+    retry_count = session["sections"][section_id].get("retry_count", 0)
+    
+    try:
+        section_data = None
+        section_name = next((s["name"] for s in REPORT_SECTIONS if s["id"] == section_id), section_id)
+        
+        # Generate section based on section_id
+        if section_id == "product_basics":
+            section_data = await _generate_product_basics_section(product_name, base_session_id, rng)
+            session["accumulated_data"]["product_basics"] = section_data
+            
+        elif section_id == "trade_data":
+            section_data = await _generate_trade_data_section(product_name, base_session_id, rng)
+            session["accumulated_data"]["trade_data"] = section_data
+            
+        elif section_id == "market_analysis":
+            section_data = await _generate_market_analysis_section(product_name, base_session_id, rng)
+            session["accumulated_data"]["market_analysis"] = section_data
+            
+        elif section_id == "demand_intelligence":
+            trade_data = session["accumulated_data"].get("trade_data", {})
+            section_data = _build_demand_intelligence_section(product_name, trade_data, rng)
+            session["accumulated_data"]["demand_intelligence"] = section_data
+            
+        elif section_id == "competitive_landscape":
+            trade_data = session["accumulated_data"].get("trade_data", {})
+            section_data = _build_competitive_landscape_section(product_name, trade_data, rng)
+            session["accumulated_data"]["competitive_landscape"] = section_data
+            
+        elif section_id == "export_opportunities":
+            trade_data = session["accumulated_data"].get("trade_data", {})
+            section_data = _build_export_opportunities_section(product_name, trade_data, rng)
+            session["accumulated_data"]["export_opportunities"] = section_data
+            
+        elif section_id == "certifications":
+            market_data = session["accumulated_data"].get("market_analysis", {})
+            section_data = _build_certifications_section(product_name, market_data)
+            session["accumulated_data"]["certifications"] = section_data
+            
+        elif section_id == "trade_shows":
+            market_data = session["accumulated_data"].get("market_analysis", {})
+            section_data = _build_trade_shows_section(product_name, market_data)
+            session["accumulated_data"]["trade_shows"] = section_data
+        
+        # Mark as completed
+        session["sections"][section_id]["status"] = "completed"
+        session["sections"][section_id]["data"] = section_data
+        session["sections"][section_id]["error"] = None
+        
+        logger.info(f"Section {section_id} completed for session {session_id}")
+        
+        return SectionResponse(
+            session_id=session_id,
+            section_id=section_id,
+            section_name=section_name,
+            status="completed",
+            data=section_data
+        )
+        
+    except Exception as exc:
+        error_msg = str(exc)[:200]
+        logger.warning(f"Section {section_id} failed for session {session_id}: {error_msg}")
+        
+        # Check if we should retry
+        if retry_count < max_retries:
+            session["sections"][section_id]["status"] = "retrying"
+            session["sections"][section_id]["retry_count"] = retry_count + 1
+            session["sections"][section_id]["error"] = f"Retrying... ({retry_count + 1}/{max_retries})"
+            
+            # Attempt retry
+            try:
+                await asyncio.sleep(1)  # Brief pause before retry
+                return await generate_section(payload)
+            except Exception as retry_exc:
+                error_msg = str(retry_exc)[:200]
+        
+        # Mark as failed after retries exhausted
+        session["sections"][section_id]["status"] = "failed"
+        session["sections"][section_id]["error"] = error_msg
+        
+        return SectionResponse(
+            session_id=session_id,
+            section_id=section_id,
+            section_name=next((s["name"] for s in REPORT_SECTIONS if s["id"] == section_id), section_id),
+            status="failed",
+            error=error_msg
+        )
+
+
+# Section-specific generation functions
+async def _generate_product_basics_section(product_name: str, session_id: str, rng) -> dict:
+    """Generate Product Overview section with LLM."""
+    llm_data = await _get_product_basics(product_name, f"{session_id}-basics")
+    
+    hs_code = str(llm_data.get("hs_code", "000000"))
+    hs_chapter = str(llm_data.get("hs_chapter", hs_code[:2]))
+    hs_heading = str(llm_data.get("hs_heading", hs_code[:4]))
+    
+    variants = llm_data.get("variants", [])
+    if not isinstance(variants, list) or len(variants) < 2:
+        variants = [
+            {"variant": f"Standard {product_name}", "application": "General industrial use"},
+            {"variant": f"Premium {product_name}", "application": "Food and retail markets"},
+            {"variant": f"Export Grade {product_name}", "application": "International trade"},
+        ]
+    
+    return {
+        "executive_summary": llm_data.get("executive_summary", f"{product_name} presents significant global export potential."),
+        "product_description": llm_data.get("product_description", f"{product_name} is a globally traded commodity."),
+        "hs_code_primary": hs_code,
+        "hs_code_hierarchy": [
+            {"level": "Chapter", "code": hs_chapter, "description": llm_data.get("hs_chapter_desc", f"{product_name} Products")},
+            {"level": "Heading", "code": hs_heading, "description": llm_data.get("hs_heading_desc", f"{product_name} and Derivatives")},
+            {"level": "Subheading", "code": hs_code, "description": product_name},
+        ],
+        "physical_form": llm_data.get("physical_form", rng.choice(["Powder", "Granules", "Solid"])),
+        "color": llm_data.get("color", rng.choice(["White", "Brown", "Natural"])),
+        "source": llm_data.get("source", rng.choice(["Agricultural", "Industrial"])),
+        "chemical_formula": llm_data.get("chemical_formula"),
+        "variants": variants[:4],
+    }
+
+
+async def _generate_trade_data_section(product_name: str, session_id: str, rng) -> dict:
+    """Generate Trade Intelligence section with LLM."""
+    llm_data = await _get_trade_data(product_name, f"{session_id}-trade")
+    
+    # Process importing countries
+    llm_importers = llm_data.get("top_importing_countries", [])
+    if isinstance(llm_importers, list) and len(llm_importers) >= 3:
+        raw_values = [float(c.get("import_value_billion", rng.uniform(1, 5))) for c in llm_importers[:5]]
+        total = sum(raw_values)
+        top_importing = []
+        for i, c in enumerate(llm_importers[:5]):
+            value = raw_values[i]
+            share = round((value / total) * 100, 1) if total > 0 else 20.0
+            top_importing.append({
+                "country": c.get("country", f"Country {i+1}"),
+                "import_value_usd_billion": round(value, 2),
+                "growth_percent": round(float(c.get("growth_percent", rng.uniform(3, 12))), 1),
+                "share_percent": share,
+            })
+        top_importing.sort(key=lambda x: x["import_value_usd_billion"], reverse=True)
+    else:
+        raise ValueError("Unable to get importing countries data")
+    
+    # Process exporting countries
+    llm_exporters = llm_data.get("top_exporting_countries", [])
+    if isinstance(llm_exporters, list) and len(llm_exporters) >= 3:
+        raw_values = [float(c.get("export_value_billion", rng.uniform(1, 5))) for c in llm_exporters[:5]]
+        total = sum(raw_values)
+        top_exporting = []
+        for i, c in enumerate(llm_exporters[:5]):
+            value = raw_values[i]
+            share = round((value / total) * 100, 1) if total > 0 else 20.0
+            top_exporting.append({
+                "country": c.get("country", f"Country {i+1}"),
+                "export_value_usd_billion": round(value, 2),
+                "share_percent": share,
+            })
+        top_exporting.sort(key=lambda x: x["export_value_usd_billion"], reverse=True)
+    else:
+        raise ValueError("Unable to get exporting countries data")
+    
+    # Process buyer industries
+    llm_industries = llm_data.get("buyer_industries", [])
+    if isinstance(llm_industries, list) and len(llm_industries) >= 3:
+        raw_shares = [float(c.get("share_percent", rng.uniform(10, 30))) for c in llm_industries[:5]]
+        total = sum(raw_shares)
+        buyer_industries = [
+            {"industry": c.get("industry", f"Industry {i+1}"), "share_percent": round((raw_shares[i] / total) * 100, 1)}
+            for i, c in enumerate(llm_industries[:5])
+        ]
+    else:
+        buyer_industries = [
+            {"industry": f"{product_name} Processing", "share_percent": 35.0},
+            {"industry": "Manufacturing", "share_percent": 25.0},
+            {"industry": "Retail & Distribution", "share_percent": 20.0},
+            {"industry": "Industrial", "share_percent": 12.0},
+            {"industry": "Other", "share_percent": 8.0},
+        ]
+    
+    # Pricing
+    avg_price = float(llm_data.get("avg_price_per_ton", rng.uniform(1000, 3000)))
+    
+    return {
+        "top_importing_countries": top_importing,
+        "top_exporting_countries": top_exporting,
+        "buyer_industries": buyer_industries,
+        "global_market_value_billion": float(llm_data.get("global_market_value_billion", sum(c["import_value_usd_billion"] for c in top_importing) * 2.2)),
+        "market_cagr_percent": float(llm_data.get("market_cagr_percent", rng.uniform(4, 8))),
+        "avg_price_per_ton": round(avg_price, 0),
+        "min_price_per_ton": round(float(llm_data.get("min_price_per_ton", avg_price * 0.7)), 0),
+        "max_price_per_ton": round(float(llm_data.get("max_price_per_ton", avg_price * 1.4)), 0),
+        "total_import_value": round(sum(c["import_value_usd_billion"] for c in top_importing), 2),
+        "total_export_value": round(sum(c["export_value_usd_billion"] for c in top_exporting), 2),
+    }
+
+
+async def _generate_market_analysis_section(product_name: str, session_id: str, rng) -> dict:
+    """Generate Market Analysis section with LLM."""
+    llm_data = await _get_market_analysis(product_name, f"{session_id}-analysis")
+    
+    return {
+        "barriers": llm_data.get("barriers", f"{product_name} manufacturers face quality and compliance challenges."),
+        "govt_support": llm_data.get("govt_support", f"Indian {product_name} exporters can leverage export schemes."),
+        "readiness": llm_data.get("readiness", f"To export {product_name}: production capacity, documentation, packaging."),
+        "certifications": llm_data.get("certifications", []),
+        "trade_shows": llm_data.get("trade_shows", []),
+        "applications": llm_data.get("applications", []),
+    }
+
+
+def _build_demand_intelligence_section(product_name: str, trade_data: dict, rng) -> dict:
+    """Build Global Demand Intelligence from trade data."""
+    total_import = trade_data.get("total_import_value", 10.0)
+    avg_price = trade_data.get("avg_price_per_ton", 1500)
+    market_cagr = trade_data.get("market_cagr_percent", 5.0)
+    
+    # 10-year import trend
+    base_value = total_import * 0.55
+    import_trend = []
+    for year_offset in range(10):
+        year = 2015 + year_offset
+        growth_factor = 1 + (year_offset * 0.065)
+        value = round(base_value * growth_factor * rng.uniform(0.95, 1.05), 2)
+        import_trend.append({"year": str(year), "import_value_usd_billion": value})
+    
+    # Seasonal demand
+    months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    base_monthly = total_import * 1000 / 12
+    seasonal_demand = []
+    for i, month in enumerate(months):
+        factor = 1.0 + 0.3 * math.sin((i - 2) * math.pi / 6)
+        volume = round(base_monthly * factor * rng.uniform(0.9, 1.1), 1)
+        intensity = "Peak" if factor > 1.2 else "High" if factor > 1.0 else "Medium" if factor > 0.85 else "Low"
+        seasonal_demand.append({"month": month, "volume": volume, "intensity": intensity})
+    
+    # Fastest growing markets
+    fastest_growing = [
+        {"country": "Vietnam", "growth_percent": round(rng.uniform(35, 50), 0), "import_value_million": round(rng.uniform(250, 450), 0)},
+        {"country": "Mexico", "growth_percent": round(rng.uniform(30, 45), 0), "import_value_million": round(rng.uniform(350, 550), 0)},
+        {"country": "Poland", "growth_percent": round(rng.uniform(28, 40), 0), "import_value_million": round(rng.uniform(220, 380), 0)},
+    ]
+    
+    # Import dependency
+    import_dependency = [
+        {"country": "UAE", "dependency_percent": rng.randint(95, 100), "domestic_production": "None"},
+        {"country": "Singapore", "dependency_percent": rng.randint(90, 98), "domestic_production": "None"},
+        {"country": "Germany", "dependency_percent": rng.randint(70, 88), "domestic_production": "Low"},
+        {"country": "Japan", "dependency_percent": rng.randint(60, 75), "domestic_production": "Low"},
+    ]
+    
+    return {
+        "global_import_value_billion": round(total_import, 2),
+        "global_import_volume_million_tons": round(total_import * rng.uniform(3.5, 5.5), 1),
+        "average_import_price_per_ton": round(avg_price, 0),
+        "importing_countries_count": rng.randint(145, 185),
+        "import_growth_5_year_percent": round(rng.uniform(18, 32), 0),
+        "import_cagr_percent": round(market_cagr, 1),
+        "import_trend_10_years": import_trend,
+        "fastest_growing_markets": fastest_growing,
+        "seasonal_demand": seasonal_demand,
+        "import_dependency": import_dependency,
+        "demand_score": round(rng.uniform(7.5, 9.5), 1),
+    }
+
+
+def _build_competitive_landscape_section(product_name: str, trade_data: dict, rng) -> dict:
+    """Build Competitive Landscape from trade data."""
+    total_export = trade_data.get("total_export_value", 10.0)
+    avg_price = trade_data.get("avg_price_per_ton", 1500)
+    top_exporting = trade_data.get("top_exporting_countries", [])
+    
+    # 10-year export trend
+    base_value = total_export * 0.5
+    export_trend = []
+    for year_offset in range(10):
+        year = 2015 + year_offset
+        growth_factor = 1 + (year_offset * 0.058)
+        value = round(base_value * growth_factor * rng.uniform(0.92, 1.08), 2)
+        export_trend.append({"year": str(year), "export_value_usd_billion": value})
+    
+    # Market share distribution
+    market_share = [{"segment": c["country"], "share": c["share_percent"]} for c in top_exporting[:4]]
+    others = max(0, 100 - sum(m["share"] for m in market_share))
+    market_share.append({"segment": "Others", "share": round(others, 1)})
+    
+    # Price competitiveness
+    price_tiers = [
+        {"country": "Germany", "avg_price": round(avg_price * 1.35, 0), "tier": "Premium"},
+        {"country": "Japan", "avg_price": round(avg_price * 1.25, 0), "tier": "Premium"},
+        {"country": "USA", "avg_price": round(avg_price * 1.15, 0), "tier": "Competitive"},
+        {"country": "Brazil", "avg_price": round(avg_price * 0.95, 0), "tier": "Competitive"},
+        {"country": "China", "avg_price": round(avg_price * 0.78, 0), "tier": "Budget"},
+        {"country": "India", "avg_price": round(avg_price * 0.72, 0), "tier": "Budget"},
+    ]
+    
+    # Supply gaps
+    supply_gaps = [
+        {"country": "UAE", "demand_million": round(rng.uniform(350, 500), 0), "gap": "High Opportunity", "score": 9},
+        {"country": "Singapore", "demand_million": round(rng.uniform(280, 420), 0), "gap": "High Opportunity", "score": 9},
+        {"country": "Vietnam", "demand_million": round(rng.uniform(250, 380), 0), "gap": "High Opportunity", "score": 8},
+        {"country": "Mexico", "demand_million": round(rng.uniform(350, 480), 0), "gap": "Medium Opportunity", "score": 7},
+    ]
+    
+    top3_share = sum(c["share_percent"] for c in top_exporting[:3]) if len(top_exporting) >= 3 else 50
+    
+    return {
+        "global_export_value_billion": round(total_export, 2),
+        "exporting_countries_count": rng.randint(75, 120),
+        "top_exporter": top_exporting[0]["country"] if top_exporting else "Unknown",
+        "export_trend_10_years": export_trend,
+        "market_share_distribution": market_share,
+        "price_competitiveness": price_tiers,
+        "supply_gaps": supply_gaps,
+        "supply_concentration_top3": round(top3_share, 1),
+        "competition_level": "High" if top3_share > 55 else "Medium",
+        "competition_score": round(rng.uniform(6.0, 8.5), 1),
+    }
+
+
+def _build_export_opportunities_section(product_name: str, trade_data: dict, rng) -> dict:
+    """Build Export Opportunities from trade data."""
+    top_importing = trade_data.get("top_importing_countries", [])
+    
+    logistics_scores = {"United States": 6.5, "Germany": 7.2, "China": 8.0, "UAE": 8.7, "Japan": 7.3}
+    
+    opportunities = []
+    for row in top_importing:
+        demand = round(min(10, max(4.5, (row["import_value_usd_billion"] / 1.6) + (row["growth_percent"] / 3.5))), 1)
+        competition = round(rng.uniform(5.5, 8.8), 1)
+        logistics = logistics_scores.get(row["country"], 6.8)
+        overall = round((0.5 * demand) + (0.3 * competition) + (0.2 * logistics), 1)
+        
+        opportunities.append({
+            "country": row["country"],
+            "demand_score": demand,
+            "competition_score": competition,
+            "logistics_score": logistics,
+            "overall_score": overall,
+            "buyer_segments": "Distributors, Private Label, Industrial",
+            "order_size": "1-2 x 20ft containers",
+            "tip": "Start with pilot shipment and anchor distributor.",
+        })
+    
+    opportunities.sort(key=lambda x: x["overall_score"], reverse=True)
+    
+    ranking = [
+        {"rank": i+1, "country": opp["country"], "score": opp["overall_score"], "industries": "Food, Retail, Industrial"}
+        for i, opp in enumerate(opportunities)
+    ]
+    
+    return {
+        "opportunities": opportunities,
+        "country_ranking": ranking,
+        "methodology": "Demand (50%) + Competition (30%) + Logistics (20%)",
+    }
+
+
+def _build_certifications_section(product_name: str, market_data: dict) -> dict:
+    """Build Certifications section."""
+    llm_certs = market_data.get("certifications", [])
+    
+    if isinstance(llm_certs, list) and len(llm_certs) >= 2:
+        certifications = [
+            {
+                "name": c.get("name", "Standard"),
+                "markets": c.get("markets", "Global"),
+                "reason": c.get("reason", "Compliance"),
+            }
+            for c in llm_certs[:6]
+        ]
+    else:
+        certifications = [
+            {"name": "ISO 9001", "markets": "Global", "reason": "Quality management"},
+            {"name": "FDA Registration", "markets": "USA", "reason": "US import clearance"},
+            {"name": "CE Marking", "markets": "EU", "reason": "EU market access"},
+            {"name": "FSSAI", "markets": "India", "reason": "Food safety compliance"},
+            {"name": "BIS", "markets": "India Export", "reason": "Indian standards"},
+        ]
+    
+    barriers = market_data.get("barriers", f"{product_name} exporters face quality and documentation challenges.")
+    govt_support = market_data.get("govt_support", "Export promotion schemes, ECGC insurance available.")
+    readiness = market_data.get("readiness", "Production capacity, certifications, packaging needed.")
+    
+    return {
+        "certifications": certifications,
+        "barriers": barriers,
+        "govt_support": govt_support,
+        "export_readiness": readiness,
+    }
+
+
+def _build_trade_shows_section(product_name: str, market_data: dict) -> dict:
+    """Build Trade Shows section."""
+    llm_shows = market_data.get("trade_shows", [])
+    
+    if isinstance(llm_shows, list) and len(llm_shows) >= 2:
+        trade_shows = [
+            {
+                "name": s.get("name", f"{product_name} Expo"),
+                "location": s.get("location", "International"),
+                "month": s.get("month", "TBD"),
+            }
+            for s in llm_shows[:8]
+        ]
+    else:
+        trade_shows = [
+            {"name": f"{product_name} International Expo", "location": "Dubai, UAE", "month": "February"},
+            {"name": f"Global {product_name} Summit", "location": "Frankfurt, Germany", "month": "May"},
+            {"name": f"{product_name} Asia Connect", "location": "Singapore", "month": "September"},
+            {"name": f"Americas {product_name} Fair", "location": "Chicago, USA", "month": "October"},
+            {"name": f"India {product_name} Expo", "location": "Mumbai, India", "month": "January"},
+        ]
+    
+    # Applications
+    llm_apps = market_data.get("applications", [])
+    if isinstance(llm_apps, list) and len(llm_apps) >= 2:
+        applications = [
+            {
+                "industry": a.get("industry", "General"),
+                "use": a.get("use", "Various applications"),
+                "buyers": a.get("buyers", "Industrial buyers"),
+            }
+            for a in llm_apps[:5]
+        ]
+    else:
+        applications = [
+            {"industry": "Food Processing", "use": f"{product_name} as ingredient", "buyers": "Food manufacturers"},
+            {"industry": "Retail", "use": "Consumer products", "buyers": "Retail chains"},
+            {"industry": "Industrial", "use": "Manufacturing inputs", "buyers": "Industrial buyers"},
+        ]
+    
+    return {
+        "trade_shows": trade_shows,
+        "applications": applications,
+        "altus_role": f"Altus Connect helps {product_name} exporters with market intelligence and buyer discovery.",
+        "conversion_strategy": "Segmented outreach, pilot shipments, quality certifications.",
+    }
 
 
 @api_router.get("/reports", response_model=List[ReportSummary])

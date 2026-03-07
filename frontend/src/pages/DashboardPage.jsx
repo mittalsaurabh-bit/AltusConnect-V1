@@ -12,7 +12,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Download, Loader2 } from "lucide-react";
+import { Download, Loader2, Check, X, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -84,6 +84,12 @@ export default function DashboardPage() {
   const [activeSection, setActiveSection] = useState("executive_summary");
   const [sidebarProductInput, setSidebarProductInput] = useState("");
 
+  // Progressive generation state
+  const [sessionId, setSessionId] = useState(null);
+  const [sectionStatuses, setSectionStatuses] = useState({});
+  const [progressiveData, setProgressiveData] = useState({});
+  const [currentGeneratingSection, setCurrentGeneratingSection] = useState(null);
+
   const [submittingLead, setSubmittingLead] = useState(false);
   const [leadForm, setLeadForm] = useState({
     name: "",
@@ -97,6 +103,18 @@ export default function DashboardPage() {
 
   const report = reportData?.report;
   const productLabel = generating ? queryProduct : (reportData?.product_name || queryProduct || "the product");
+
+  // Section order for progressive generation
+  const SECTION_ORDER = [
+    { id: "product_basics", name: "Product Overview", displayId: "product_overview" },
+    { id: "trade_data", name: "Trade Intelligence", displayId: "trade_data" },
+    { id: "market_analysis", name: "Market Analysis", displayId: "market_analysis" },
+    { id: "demand_intelligence", name: "Global Demand Intelligence", displayId: "global_demand_intelligence" },
+    { id: "competitive_landscape", name: "Competitive Landscape", displayId: "competitive_landscape" },
+    { id: "export_opportunities", name: "Export Opportunities", displayId: "export_opportunities" },
+    { id: "certifications", name: "Certifications & Compliance", displayId: "certifications_required" },
+    { id: "trade_shows", name: "Key Trade Shows", displayId: "key_trade_shows" },
+  ];
 
   const executivePoints = [
     `Prioritize the top two destination markets by overall opportunity score for ${productLabel}.`,
@@ -169,19 +187,248 @@ export default function DashboardPage() {
   const generateReportForProduct = async (targetProduct) => {
     if (!targetProduct) return;
     setGenerating(true);
+    setProgressiveData({});
+    setSectionStatuses({});
+    setSessionId(null);
+    
+    // Local storage for section data (since state updates are async)
+    const collectedData = {};
+    
     try {
-      const response = await api.post("/reports/generate", { product_name: targetProduct });
-      setReportData(response.data);
-      setActiveSection("executive_summary");
-      if (response.data.saved_to_history) {
-        await loadSavedReports();
+      // Step 1: Start a new session
+      const sessionResponse = await api.post("/reports/start-session", { product_name: targetProduct });
+      const newSessionId = sessionResponse.data.session_id;
+      setSessionId(newSessionId);
+      
+      // Initialize section statuses
+      const initialStatuses = {};
+      SECTION_ORDER.forEach(sec => {
+        initialStatuses[sec.id] = { status: "pending", name: sec.name };
+      });
+      setSectionStatuses(initialStatuses);
+      
+      // Step 2: Generate sections one by one
+      for (const section of SECTION_ORDER) {
+        setCurrentGeneratingSection(section.id);
+        setSectionStatuses(prev => ({
+          ...prev,
+          [section.id]: { ...prev[section.id], status: "generating" }
+        }));
+        
+        try {
+          const sectionResponse = await api.post("/reports/generate-section", {
+            session_id: newSessionId,
+            section_id: section.id
+          });
+          
+          // Update status to completed with green checkmark
+          setSectionStatuses(prev => ({
+            ...prev,
+            [section.id]: { ...prev[section.id], status: "completed" }
+          }));
+          
+          // Store the section data locally AND in state
+          collectedData[section.id] = sectionResponse.data.data;
+          setProgressiveData(prev => ({
+            ...prev,
+            [section.id]: sectionResponse.data.data
+          }));
+          
+          toast.success(`✓ ${section.name} completed`);
+          
+        } catch (sectionError) {
+          console.error(`Section ${section.id} failed:`, sectionError);
+          setSectionStatuses(prev => ({
+            ...prev,
+            [section.id]: { 
+              ...prev[section.id], 
+              status: "failed",
+              error: sectionError?.response?.data?.error || "Failed to generate"
+            }
+          }));
+          // Continue with next section even if one fails
+        }
       }
-      toast.success("Report generated successfully");
+      
+      // Step 3: Build full report from collected data (not state)
+      const fullReportData = buildFullReportFromSections(targetProduct, collectedData);
+      setReportData({
+        id: newSessionId,
+        product_name: targetProduct,
+        report: fullReportData,
+        created_at: new Date().toISOString(),
+        saved_to_history: false
+      });
+      
+      setActiveSection("executive_summary");
+      toast.success("Report generation complete!");
+      
     } catch (error) {
-      toast.error(error?.response?.data?.detail || "Unable to generate report");
+      toast.error(error?.response?.data?.detail || "Unable to start report generation");
     } finally {
       setGenerating(false);
+      setCurrentGeneratingSection(null);
     }
+  };
+
+  // Build full report structure from progressive section data
+  const buildFullReportFromSections = (productName, data = {}) => {
+    const basics = data.product_basics || {};
+    const trade = data.trade_data || {};
+    const market = data.market_analysis || {};
+    const demand = data.demand_intelligence || {};
+    const competitive = data.competitive_landscape || {};
+    const opportunities = data.export_opportunities || {};
+    const certs = data.certifications || {};
+    const shows = data.trade_shows || {};
+    
+    return {
+      executive_summary: basics.executive_summary || `${productName} presents significant global export potential.`,
+      product_overview: basics.product_description || `${productName} is a globally traded commodity.`,
+      product_overview_data: {
+        hs_code_primary: basics.hs_code_primary || "000000",
+        hs_code_alternate: [],
+        hs_code_hierarchy: basics.hs_code_hierarchy || [],
+        product_description: basics.product_description || "",
+        chemical_formula: basics.chemical_formula,
+        physical_form: basics.physical_form || "Solid",
+        color: basics.color || "Natural",
+        source: basics.source || "Agricultural",
+        variants: basics.variants || [],
+        global_market_size: {
+          market_value_billion: trade.global_market_value_billion || 10,
+          cagr_percent: trade.market_cagr_percent || 5,
+          forecast_2030_billion: (trade.global_market_value_billion || 10) * 1.3,
+          market_trend: demand.import_trend_10_years?.slice(0, 5) || [],
+        },
+        global_trade_volume: {
+          global_export_value_billion: trade.total_export_value || 10,
+          global_import_value_billion: trade.total_import_value || 10,
+          average_price_per_ton: trade.avg_price_per_ton || 1500,
+          trade_growth_rate: trade.market_cagr_percent || 5,
+        },
+        top_producing_countries: trade.top_exporting_countries?.map(c => ({
+          country: c.country,
+          production_share: c.share_percent
+        })) || [],
+        export_standards: [
+          { market: "USA", standard: "FDA Compliance", authority: "US FDA" },
+          { market: "EU", standard: "CE / REACH", authority: "European Commission" },
+          { market: "Global", standard: "ISO 9001", authority: "ISO" },
+        ],
+        export_opportunity_score: Math.round(demand.demand_score || 8),
+        demand_level: "High",
+        market_growth: "Growing",
+        competition_level: competitive.competition_level || "Medium",
+        entry_barriers: "Low-Medium",
+      },
+      global_demand_intelligence: {
+        global_import_value_billion: demand.global_import_value_billion || trade.total_import_value || 10,
+        global_import_volume_million_tons: demand.global_import_volume_million_tons || 50,
+        average_import_price_per_ton: demand.average_import_price_per_ton || trade.avg_price_per_ton || 1500,
+        importing_countries_count: demand.importing_countries_count || 150,
+        import_growth_5_year_percent: demand.import_growth_5_year_percent || 25,
+        import_cagr_percent: demand.import_cagr_percent || trade.market_cagr_percent || 5,
+        import_trend_10_years: demand.import_trend_10_years || [],
+        fastest_growing_markets: demand.fastest_growing_markets || [],
+        seasonal_demand: demand.seasonal_demand || [],
+        import_dependency: demand.import_dependency || [],
+        demand_score_global: 4,
+        demand_score_growth: 3,
+        demand_score_dependency: 4,
+        demand_score_stability: 3,
+        overall_demand_score: demand.demand_score || 8,
+      },
+      competitive_landscape: {
+        global_export_value_billion: competitive.global_export_value_billion || trade.total_export_value || 10,
+        exporting_countries_count: competitive.exporting_countries_count || 100,
+        top_exporter: competitive.top_exporter || trade.top_exporting_countries?.[0]?.country || "Unknown",
+        top_5_exporters_share: competitive.supply_concentration_top3 ? competitive.supply_concentration_top3 + 15 : 75,
+        export_trend_10_years: competitive.export_trend_10_years || [],
+        market_share_distribution: competitive.market_share_distribution || [],
+        buyer_supplier_gaps: competitive.supply_gaps?.map(g => ({
+          country: g.country,
+          import_demand_million: g.demand_million,
+          domestic_supply: "Low",
+          supply_gap: g.gap,
+          opportunity_score: g.score
+        })) || [],
+        price_competitiveness: competitive.price_competitiveness?.map(p => ({
+          country: p.country,
+          avg_export_price_per_ton: p.avg_price,
+          price_tier: p.tier
+        })) || [],
+        competitive_positioning: [],
+        supply_concentration_top3: competitive.supply_concentration_top3 || 60,
+        supply_concentration_top5: (competitive.supply_concentration_top3 || 60) + 15,
+        supply_concentration_top10: (competitive.supply_concentration_top3 || 60) + 25,
+        competition_score_exporters: "High",
+        competition_score_concentration: competitive.competition_level || "Medium",
+        competition_score_price: "Medium",
+        overall_competition_score: competitive.competition_score || 7,
+        competition_level: competitive.competition_level || "Medium",
+      },
+      major_applications: shows.applications?.map(a => ({
+        application_end_use_industry: a.industry,
+        how_the_product_is_used: a.use,
+        required_properties: "Quality, Consistency",
+        typical_buyer_type: a.buyers,
+        key_markets: "USA, EU, UAE"
+      })) || [],
+      global_market_size: `The global ${productName} market is valued at $${trade.global_market_value_billion || 10}B.`,
+      import_trends_last_5_years: demand.import_trend_10_years?.slice(-5) || [],
+      top_importing_countries: trade.top_importing_countries || [],
+      buyer_industries: trade.buyer_industries || [],
+      top_exporting_countries: trade.top_exporting_countries || [],
+      pricing_analysis_estimated_export_prices: {
+        min_price_usd_per_ton: trade.min_price_per_ton || 1000,
+        max_price_usd_per_ton: trade.max_price_per_ton || 2000,
+        avg_price_usd_per_ton: trade.avg_price_per_ton || 1500,
+        notes: `${productName} pricing varies by grade and destination.`
+      },
+      export_opportunities: opportunities.opportunities?.map(o => ({
+        target_country: o.country,
+        opportunity: "Strong import demand with growth potential.",
+        buyer_segments: o.buyer_segments,
+        import_dependency: "High",
+        typical_order_size: o.order_size,
+        frequency: "Monthly",
+        demand_score: o.demand_score,
+        competition_score: o.competition_score,
+        logistics_score: o.logistics_score,
+        overall_score: o.overall_score,
+        market_entry_tip: o.tip
+      })) || [],
+      country_ranking: opportunities.country_ranking?.map(r => ({
+        rank: r.rank,
+        country: r.country,
+        score: r.score,
+        key_industries: r.industries,
+        why_attractive: "Strong demand and buyer ecosystem."
+      })) || [],
+      scoring_methodology_explanation: opportunities.methodology || "Demand (50%) + Competition (30%) + Logistics (20%)",
+      barriers_for_manufacturers: certs.barriers || `${productName} exporters face compliance challenges.`,
+      certifications_required: certs.certifications?.map(c => ({
+        certification: c.name,
+        required_in: c.markets,
+        industry: `${productName} Industry`,
+        why_required: c.reason,
+        how_to_obtain: "Third-party certification"
+      })) || [],
+      key_trade_shows: shows.trade_shows?.map(s => ({
+        trade_show: s.name,
+        industry: `${productName} Trade`,
+        location: s.location,
+        month: s.month,
+        organizer: "Industry Association",
+        website: "https://example.com",
+        importance: `Key event for ${productName} buyers.`
+      })) || [],
+      indian_government_and_institutional_support: certs.govt_support || "Export schemes and ECGC available.",
+      export_readiness_requirements: certs.export_readiness || "Production, certifications, packaging.",
+      role_of_altus_exports: shows.altus_role || `Altus Connect helps ${productName} exporters.`,
+      buyer_conversion_strategy: shows.conversion_strategy || "Quality certifications and pilot shipments.",
+    };
   };
 
   useEffect(() => {
@@ -362,14 +609,91 @@ export default function DashboardPage() {
 
             {generating && (
               <Card className="bg-white border border-slate-200" data-testid="dashboard-generating-status-card">
-                <CardContent className="p-8 flex flex-col items-center justify-center gap-4" data-testid="dashboard-generating-status-text">
-                  <Loader2 className="h-10 w-10 text-blue-600 animate-spin" />
-                  <div className="text-center">
+                <CardContent className="p-8" data-testid="dashboard-generating-status-text">
+                  <div className="text-center mb-6">
                     <p className="text-lg font-semibold text-slate-800">Generating report for {queryProduct || "selected product"}</p>
-                    <p className="text-sm text-slate-500 mt-1">Analyzing global trade data and market opportunities...</p>
+                    <p className="text-sm text-slate-500 mt-1">Building your personalized export intelligence report...</p>
                   </div>
-                  <div className="w-full max-w-md bg-slate-100 rounded-full h-2 overflow-hidden">
-                    <div className="bg-blue-600 h-full rounded-full animate-pulse" style={{ width: "70%" }}></div>
+                  
+                  {/* Progressive Section Status */}
+                  <div className="space-y-3 max-w-md mx-auto">
+                    {SECTION_ORDER.map((section) => {
+                      const status = sectionStatuses[section.id]?.status || "pending";
+                      const isCompleted = status === "completed";
+                      const isGenerating = status === "generating";
+                      const isFailed = status === "failed";
+                      const isRetrying = status === "retrying";
+                      
+                      return (
+                        <div 
+                          key={section.id}
+                          className={`flex items-center gap-3 p-3 rounded-lg transition-all ${
+                            isCompleted ? "bg-green-50 border border-green-200" :
+                            isGenerating ? "bg-blue-50 border border-blue-200" :
+                            isFailed ? "bg-red-50 border border-red-200" :
+                            isRetrying ? "bg-yellow-50 border border-yellow-200" :
+                            "bg-slate-50 border border-slate-200"
+                          }`}
+                          data-testid={`section-progress-${section.id}`}
+                        >
+                          {/* Status Icon */}
+                          <div className="flex-shrink-0 w-6 h-6 flex items-center justify-center">
+                            {isCompleted && (
+                              <svg className="w-6 h-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                              </svg>
+                            )}
+                            {isGenerating && (
+                              <Loader2 className="w-5 h-5 text-blue-600 animate-spin" />
+                            )}
+                            {isFailed && (
+                              <svg className="w-6 h-6 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                              </svg>
+                            )}
+                            {isRetrying && (
+                              <Loader2 className="w-5 h-5 text-yellow-600 animate-spin" />
+                            )}
+                            {status === "pending" && (
+                              <div className="w-4 h-4 rounded-full border-2 border-slate-300"></div>
+                            )}
+                          </div>
+                          
+                          {/* Section Name */}
+                          <span className={`flex-1 text-sm font-medium ${
+                            isCompleted ? "text-green-700" :
+                            isGenerating ? "text-blue-700" :
+                            isFailed ? "text-red-700" :
+                            isRetrying ? "text-yellow-700" :
+                            "text-slate-500"
+                          }`}>
+                            {section.name}
+                          </span>
+                          
+                          {/* Status Text */}
+                          <span className={`text-xs ${
+                            isCompleted ? "text-green-600" :
+                            isGenerating ? "text-blue-600" :
+                            isFailed ? "text-red-600" :
+                            isRetrying ? "text-yellow-600" :
+                            "text-slate-400"
+                          }`}>
+                            {isCompleted && "✓ Done"}
+                            {isGenerating && "Generating..."}
+                            {isFailed && "Failed"}
+                            {isRetrying && "Retrying..."}
+                            {status === "pending" && "Pending"}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  
+                  {/* Overall Progress */}
+                  <div className="mt-6 text-center">
+                    <p className="text-sm text-slate-600">
+                      {Object.values(sectionStatuses).filter(s => s.status === "completed").length} of {SECTION_ORDER.length} sections completed
+                    </p>
                   </div>
                 </CardContent>
               </Card>

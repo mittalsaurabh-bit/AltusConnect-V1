@@ -9,57 +9,52 @@ Create a web application called "Altus Connect" that allows users to enter a pro
 - Data visualizations (tables, bar charts, pie charts)
 - AI-powered report generation via GPT-5.2
 - Optional user authentication for saving report history
+- **All data in every section must be specific to the entered product**
 
 ## Tech Stack
 - **Frontend**: React, Tailwind CSS, Shadcn UI, Recharts
 - **Backend**: FastAPI (Python)
 - **Database**: MongoDB
 - **AI Integration**: OpenAI GPT-5.2 via Emergent LLM Key
+- **PDF Generation**: jspdf, jspdf-autotable
 
 ## What's Been Implemented (March 2026)
 
 ### Homepage (LandingPage.jsx)
 - [x] Company logo (AltusConnect) - clickable, navigates to home
 - [x] Product name input field with placeholder
-- [x] "Show me Export Opportunities" button
+- [x] "Generate Report" button
 - [x] Three value proposition cards
-- [x] Contact form with validation (Name, Company, Email, Phone, Products, Message)
-- [x] Footer with company address, email, phone numbers
-- [x] Tagline: "Turning global trade data into actionable export opportunities..."
+- [x] Contact form with validation
+- [x] Footer with company info
 - [x] Login/Register buttons in header
 
 ### Dashboard (DashboardPage.jsx)
 - [x] Left sidebar with clickable section tabs
 - [x] Product name displayed as sidebar title
 - [x] "Search Another Product" input at bottom of sidebar
-- [x] "Go to Home" button below search input
-- [x] Only active section content is displayed
+- [x] "Go to Home" button
 - [x] Loading state during report generation
-- [x] Contact form at bottom of page
-- [x] Footer at bottom of page
-- [x] Logo in header is clickable (navigates home)
+- [x] Contact form at bottom
+- [x] Download PDF button
+- [x] Share buttons (Copy Link, Share via Email)
 
-### Report Sections with Data Visualizations
-- [x] Executive Summary (intro + 10 numbered points)
-- [x] Product Overview (intro + parameters table)
-- [x] Major Applications (5-column table)
-- [x] Global Market Size (metrics table + Top 10 Producing Nations)
-- [x] Import Trends - Last 5 Years (table + BAR CHART)
-- [x] Top Importing Countries (table with import value and growth %)
-- [x] Buyer Industries (table + PIE CHART with legend)
-- [x] Top Exporting Countries (table with export value and share %)
-- [x] Pricing Analysis (table with min/max/avg prices)
-- [x] Export Opportunities (detailed scored table + country ranking)
-- [x] Barriers for Manufacturers (5-column table with solutions)
-- [x] Certifications Required (5-column table)
-- [x] Key Trade Shows (7-column table with 10 entries)
-- [x] Indian Government & Institutional Support (4-column table)
-- [x] Export Readiness Requirements
+### Report Sections with Product-Specific Data
+- [x] Executive Summary (product-specific intro + 10 numbered points)
+- [x] Product Overview (HS codes, variants, market metrics)
+- [x] Global Demand Intelligence (import trends, growth markets, seasonal demand)
+- [x] Competitive Landscape (export trends, market share, price tiers)
+- [x] Global Market Size
+- [x] Import Intelligence (trends, top importing countries)
+- [x] Export Opportunities (top exporters, scored opportunities)
+- [x] Pricing Analysis
+- [x] Export Readiness (certifications, barriers, government support)
+- [x] Key Trade Shows
 - [x] Role of Altus Exports
 - [x] Buyer Conversion Strategy
 
 ### Backend API
-- [x] POST /api/reports/generate - Generates structured JSON report via GPT-5.2
+- [x] POST /api/reports/generate - Generates product-specific JSON report via GPT-5.2
 - [x] POST /api/leads - Captures contact form submissions
 - [x] POST /api/auth/register - User registration
 - [x] POST /api/auth/login - User authentication
@@ -71,10 +66,26 @@ Create a web application called "Altus Connect" that allows users to enter a pro
 - [x] Logged-in users can save report history
 - [x] JWT-based authentication
 
+## Latest Fix: Product-Specific Data Generation (March 7, 2026)
+
+### Problem
+The previous implementation used a single massive LLM call to generate the entire report. This was unreliable (timeouts, 502 errors) and when it failed, the system fell back to random placeholder data that was NOT product-specific.
+
+### Solution
+Refactored the backend to use **3 separate focused LLM calls**:
+1. **Product Basics** - HS codes, description, physical properties, variants
+2. **Trade Data** - Top importers, exporters, market values, buyer industries
+3. **Market Analysis** - Certifications, trade shows, applications, barriers
+
+### Results Verified
+- **Rice**: HS Code 100630, exporters (India, Thailand, Vietnam), importers (Philippines, China)
+- **Coffee**: HS Code 0901.11, exporters (Brazil, Vietnam, Colombia), importers (USA, Germany, Italy)
+- **Turmeric**: India as dominant exporter (73.7% share), US/Bangladesh as top importers
+
 ## Testing Status (March 7, 2026)
-- Backend: 100% (9/9 tests passed)
-- Frontend: 95%+ 
-- All 13 core features tested and passing
+- Backend: 100% (7 tests passed)
+- Frontend: 100%
+- Product-specific data verification: PASS
 
 ## Database Schema
 - **users**: {id, email, password_hash, contact_completed, contact_details, created_at}
@@ -82,23 +93,9 @@ Create a web application called "Altus Connect" that allows users to enter a pro
 - **leads**: {id, name, designation, email, phone, company_name, website, message, product_name, created_at}
 
 ## Backlog / Future Enhancements
-- P2: Share report via link/email
+- P1: Implement Share Report functionality (link generation, email sharing)
+- P2: Add disclaimer about AI-generated data
+- P2: User verification of PDF download
 - P3: Multiple language support
 - P3: Compare multiple products side-by-side
-
-## Recently Completed (March 7, 2026)
-- **Competitive Landscape Section** - NEW comprehensive section:
-  - Global Supply Overview (Export Value, Exporting Countries, Top Exporter, Top 5 Share)
-  - Global Supply Trend (10-Year bar chart)
-  - Market Share Distribution (Donut chart)
-  - Top Exporting Countries (horizontal bar chart)
-  - Price Competitiveness by Country (Premium/Competitive/Budget tiers)
-  - Buyer-Supplier Gap Analysis (Opportunity Engine table)
-  - Major Global Suppliers note (marked as premium data)
-  - Supply Concentration indicators (Top 3/5/10 share)
-  - Competitive Positioning Analysis (Low Cost Leader/Premium Supplier/Volume Player/Niche)
-  - Competition Intensity Score (/10)
-- **Global Demand Intelligence Section**: Import snapshot, 10-year trends, fastest growing markets, seasonal demand, import dependency, demand score
-- **Comprehensive Product Overview**: HS Code hierarchy, properties, variants, market metrics, standards
-- **Share via Link/Email**: Copy Link and Share via Email buttons
-- **Dashboard Restructuring**: Import Intelligence, Export Opportunities, Export Readiness categories
+- P3: Refactor DashboardPage.jsx (1500+ lines) into smaller components

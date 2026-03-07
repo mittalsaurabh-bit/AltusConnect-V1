@@ -352,6 +352,41 @@ export default function DashboardPage() {
 
             {report ? (
               <div className="space-y-4" data-testid="report-sections-wrap">
+                {/* Hero Header Section */}
+                <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-blue-600 to-blue-800 p-6 text-white" data-testid="report-hero-header">
+                  <div className="absolute inset-0 opacity-10">
+                    <svg className="h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+                      <defs>
+                        <pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse">
+                          <path d="M 10 0 L 0 0 0 10" fill="none" stroke="white" strokeWidth="0.5"/>
+                        </pattern>
+                      </defs>
+                      <rect width="100" height="100" fill="url(#grid)" />
+                    </svg>
+                  </div>
+                  <div className="relative">
+                    <p className="text-blue-200 text-sm font-medium tracking-wide uppercase">Export Intelligence Report</p>
+                    <h1 className="mt-2 text-3xl font-bold md:text-4xl" data-testid="report-hero-product-name">
+                      {productLabel}
+                    </h1>
+                    <p className="mt-2 text-blue-100 text-lg">Global Export Opportunity Dashboard</p>
+                    <div className="mt-4 flex flex-wrap gap-4 text-sm">
+                      <span className="inline-flex items-center gap-1 bg-white/20 rounded-full px-3 py-1">
+                        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                        {report.top_importing_countries?.length || 5} Target Markets
+                      </span>
+                      <span className="inline-flex items-center gap-1 bg-white/20 rounded-full px-3 py-1">
+                        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
+                        {report.buyer_industries?.length || 5} Buyer Industries
+                      </span>
+                      <span className="inline-flex items-center gap-1 bg-white/20 rounded-full px-3 py-1">
+                        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                        ${report.pricing_analysis_estimated_export_prices?.avg_price_usd_per_ton || "N/A"}/ton avg
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
                 <SectionCard activeSection={activeSection} id="executive_summary" title="Executive Summary">
                   <p className="text-slate-700" data-testid="executive-summary-text">
                     {executiveIntro}
@@ -441,7 +476,7 @@ export default function DashboardPage() {
 
                 <SectionCard activeSection={activeSection} id="import_trends_last_5_years" title="Import Trends (Last 5 Years)">
                   <p className="mb-3 text-slate-700" data-testid="import-trends-intro">
-                    Import demand has shown stable growth with periodic acceleration in higher-value destination markets.
+                    Global import demand for {productLabel} has shown stable growth over the past five years, with acceleration in higher-value destination markets.
                   </p>
                   <div className="grid grid-cols-1 gap-4 lg:grid-cols-2" data-testid="import-trends-split-layout">
                     <div className="overflow-x-auto" data-testid="import-trends-table-wrap">
@@ -482,7 +517,7 @@ export default function DashboardPage() {
 
                 <SectionCard activeSection={activeSection} id="top_importing_countries" title="Top Importing Countries">
                   <p className="mb-3 text-slate-700" data-testid="top-importing-intro">
-                    The following markets combine strong import value with scalable buyer ecosystems for exporters.
+                    These markets represent the highest demand for {productLabel}, combining strong import value with scalable buyer ecosystems for exporters.
                   </p>
                   <div className="overflow-x-auto" data-testid="top-importing-countries-table-wrap">
                     <table className="w-full text-left text-sm" data-testid="top-importing-countries-table">
@@ -512,7 +547,7 @@ export default function DashboardPage() {
 
                 <SectionCard activeSection={activeSection} id="buyer_industries" title="Buyer Industries">
                   <p className="mb-3 text-slate-700" data-testid="buyer-industries-intro">
-                    Buyer demand is distributed across multiple industries, allowing diversified market-entry strategies.
+                    Buyer demand for {productLabel} is distributed across multiple industries, allowing diversified market-entry strategies.
                   </p>
                   <div className="grid grid-cols-1 gap-4 lg:grid-cols-2" data-testid="buyer-industries-split-layout">
                     <div className="overflow-x-auto" data-testid="buyer-industries-table-wrap">
@@ -585,6 +620,9 @@ export default function DashboardPage() {
                 </SectionCard>
 
                 <SectionCard activeSection={activeSection} id="pricing_analysis_estimated_export_prices" title="Pricing Analysis (Estimated Export Prices)">
+                  <p className="mb-3 text-slate-700" data-testid="pricing-analysis-intro">
+                    Export pricing for {productLabel} varies based on quality grade, order volume, certifications, and destination market requirements.
+                  </p>
                   <div className="overflow-x-auto" data-testid="pricing-analysis-table-wrap">
                     <table className="w-full text-left text-sm" data-testid="pricing-analysis-table">
                       <tbody>
@@ -598,6 +636,9 @@ export default function DashboardPage() {
                 </SectionCard>
 
                 <SectionCard activeSection={activeSection} id="export_opportunities" title="Export Opportunities">
+                  <p className="mb-3 text-slate-700" data-testid="export-opportunities-intro">
+                    These target markets offer the best export opportunities for {productLabel} based on demand, competition, and logistics factors.
+                  </p>
                   <div className="space-y-6" data-testid="export-opportunities-wrap">
                     <div className="overflow-x-auto" data-testid="export-opportunities-table-wrap">
                       <table className="w-full text-left text-sm" data-testid="export-opportunities-table">
@@ -672,7 +713,7 @@ export default function DashboardPage() {
                 </SectionCard>
                 <SectionCard activeSection={activeSection} id="barriers_for_manufacturers" title="Barriers for Manufacturers">
                   <p className="mb-3 text-slate-700" data-testid="barriers-intro">
-                    Manufacturers face recurring execution barriers while scaling into regulated and competitive import markets.
+                    {productLabel} manufacturers face these common challenges when scaling into regulated and competitive international markets.
                   </p>
                   <div className="overflow-x-auto" data-testid="barriers-table-wrap">
                     <table className="w-full text-left text-sm" data-testid="barriers-table">
@@ -711,7 +752,7 @@ export default function DashboardPage() {
 
                 <SectionCard activeSection={activeSection} id="certifications_required" title="Certifications Required">
                   <p className="mb-3 text-slate-700" data-testid="certifications-intro">
-                    Certification readiness is a key trust driver for institutional and retail import buyers.
+                    To export {productLabel} successfully, manufacturers must obtain industry-specific certifications that meet compliance requirements of target destination markets.
                   </p>
                   <div className="overflow-x-auto" data-testid="certifications-table-wrap">
                     <table className="w-full text-left text-sm" data-testid="certifications-table">
@@ -725,29 +766,26 @@ export default function DashboardPage() {
                         </tr>
                       </thead>
                       <tbody>
-                        {[
-                          ["ISO 22000", "EU, MENA, Asia", "Food", "Food safety management assurance", "Certification body audit + documented SOPs"],
-                          ["HACCP", "Global", "Food Processing", "Hazard control compliance", "Hazard analysis plan + third-party verification"],
-                          ["FSSAI + Export Lab Reports", "India-origin exports", "Food", "Regulatory clearance and quality assurance", "Licensed testing + periodic renewal"],
-                          ["Organic (if applicable)", "EU, USA", "Organic Retail", "Premium market access", "Accredited organic certifier process"],
-                          ["BRCGS / IFS", "UK / EU Retail", "Retail Supply", "Retailer compliance requirement", "Facility upgrade + certification audit"],
-                        ].map((row, index) => (
+                        {(Array.isArray(report.certifications_required) ? report.certifications_required : []).map((cert, index) => (
                           <tr key={`cert-row-${index}`} className="border-b border-slate-100" data-testid={`certification-row-${index}`}>
-                            <td className="py-2">{row[0]}</td>
-                            <td className="py-2">{row[1]}</td>
-                            <td className="py-2">{row[2]}</td>
-                            <td className="py-2">{row[3]}</td>
-                            <td className="py-2">{row[4]}</td>
+                            <td className="py-2">{cert.certification}</td>
+                            <td className="py-2">{cert.required_in}</td>
+                            <td className="py-2">{cert.industry}</td>
+                            <td className="py-2">{cert.why_required}</td>
+                            <td className="py-2">{cert.how_to_obtain}</td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
                   </div>
                   <p className="mt-3 text-sm text-slate-700" data-testid="certifications-opportunity-note">
-                    Opportunity insight: certification-compliant exporters unlock higher-value buyers, better contracts, and faster buyer conversion.
+                    Opportunity insight: {productLabel} exporters with proper certifications unlock higher-value buyers, better contracts, and faster buyer conversion.
                   </p>
                 </SectionCard>
                 <SectionCard activeSection={activeSection} id="key_trade_shows" title="Key Trade Shows">
+                  <p className="mb-3 text-slate-700" data-testid="key-trade-shows-intro">
+                    These trade shows are specifically relevant for {productLabel} exporters looking to connect with global buyers and industry partners.
+                  </p>
                   <div className="overflow-x-auto" data-testid="key-trade-shows-table-wrap">
                     <table className="w-full text-left text-sm" data-testid="key-trade-shows-table">
                       <thead className="border-b border-slate-200 text-slate-600">

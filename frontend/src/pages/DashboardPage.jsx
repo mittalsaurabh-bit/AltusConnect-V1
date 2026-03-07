@@ -39,11 +39,6 @@ const SIDEBAR_SECTIONS = [
   { id: "readiness_checklist", label: "Readiness Checklist", category: "export_readiness" },
   { id: "trade_development", label: "Trade Development Resources", category: null },
   { id: "market_entry_strategy", label: "Market Entry Strategy", category: null },
-  { id: "altus_connect_help", label: "How Altus Connect Helps", category: "header" },
-  { id: "market_opportunity_identification", label: "Market Opportunity", category: "altus_help" },
-  { id: "targeted_buyer_outreach", label: "Targeted Outreach", category: "altus_help" },
-  { id: "inquiry_lead_generation", label: "Inquiry & Leads", category: "altus_help" },
-  { id: "buyer_introductions", label: "Buyer Introductions", category: "altus_help" },
 ];
 
 const PIE_COLORS = ["#2563eb", "#38bdf8", "#14b8a6", "#f59e0b", "#f97316"];
@@ -519,17 +514,18 @@ export default function DashboardPage() {
       <main className="mx-auto max-w-[1700px] p-4 md:p-6" data-testid="dashboard-main-layout">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[280px_1fr]" data-testid="dashboard-grid">
           <aside className="space-y-4" data-testid="dashboard-left-menu">
-            <Card className="bg-white border border-slate-200 lg:sticky lg:top-20 flex flex-col max-h-[85vh]" data-testid="left-menu-card">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-lg" data-testid="left-menu-title">{productLabel}</CardTitle>
+            <Card className="bg-white border border-slate-200 shadow-sm lg:sticky lg:top-20 flex flex-col" style={{ maxHeight: 'calc(100vh - 120px)' }} data-testid="left-menu-card">
+              <CardHeader className="pb-3 border-b border-slate-100 bg-gradient-to-r from-blue-50 to-slate-50">
+                <CardTitle className="text-xl font-bold text-blue-800" data-testid="left-menu-title">{productLabel}</CardTitle>
+                <p className="text-xs text-slate-500 mt-1">Export Intelligence Report</p>
               </CardHeader>
-              <CardContent className="flex-1 overflow-y-auto space-y-1 pb-2" data-testid="left-menu-items">
+              <CardContent className="flex-1 overflow-y-auto py-3 px-2" data-testid="left-menu-items">
                 {SIDEBAR_SECTIONS.map((item) => {
                   // Skip header items in iteration - they're rendered separately
                   if (item.category === "header") {
                     return (
-                      <div key={item.id} className="pt-3 pb-1">
-                        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 px-3">{item.label}</p>
+                      <div key={item.id} className="pt-4 pb-2 px-2">
+                        <p className="text-xs font-bold uppercase tracking-wider text-slate-400">{item.label}</p>
                       </div>
                     );
                   }
@@ -541,12 +537,12 @@ export default function DashboardPage() {
                       key={item.id}
                       type="button"
                       onClick={() => handleSectionSelect(item.id)}
-                      className={`w-full rounded-md py-2 text-left text-sm transition-colors ${
+                      className={`w-full rounded-lg py-2.5 text-left text-sm font-medium transition-all duration-200 mb-1 ${
                         isSubItem ? "pl-6 pr-3" : "px-3"
                       } ${
                         activeSection === item.id
-                          ? "bg-blue-100 text-blue-700"
-                          : "text-slate-700 hover:bg-slate-100"
+                          ? "bg-blue-600 text-white shadow-md"
+                          : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                       }`}
                       data-testid={`left-menu-item-${item.id}`}
                     >
@@ -555,20 +551,21 @@ export default function DashboardPage() {
                   );
                 })}
               </CardContent>
-              <div className="border-t border-slate-200 p-4 space-y-2 bg-white" data-testid="left-menu-search-section">
+              <div className="border-t border-slate-200 p-4 space-y-3 bg-slate-50" data-testid="left-menu-search-section">
                 <form className="space-y-2" onSubmit={handleSidebarSearch} data-testid="left-menu-search-form">
-                  <Label className="text-xs text-slate-600" data-testid="left-menu-search-label">Search Another Product</Label>
+                  <Label className="text-xs font-semibold text-slate-600" data-testid="left-menu-search-label">Search Another Product</Label>
                   <Input
                     value={sidebarProductInput}
                     onChange={(event) => setSidebarProductInput(event.target.value)}
                     placeholder="Enter product name"
+                    className="bg-white"
                     data-testid="left-menu-search-input"
                   />
-                  <Button type="submit" variant="outline" className="w-full" data-testid="left-menu-search-button">
+                  <Button type="submit" variant="outline" className="w-full bg-white hover:bg-blue-50" data-testid="left-menu-search-button">
                     Search Another Product
                   </Button>
                 </form>
-                <Button asChild variant="ghost" className="w-full text-slate-600" data-testid="left-menu-go-home-button">
+                <Button asChild variant="ghost" className="w-full text-slate-500 hover:text-slate-700" data-testid="left-menu-go-home-button">
                   <Link to="/">Go to Home</Link>
                 </Button>
               </div>
@@ -2083,183 +2080,6 @@ export default function DashboardPage() {
 
                 {/* ==================== END MARKET ENTRY STRATEGY ==================== */}
 
-                {/* ==================== HOW ALTUS CONNECT HELPS SECTION ==================== */}
-
-                <SectionCard activeSection={activeSection} id="market_opportunity_identification" title="Market Opportunity Identification">
-                  <p className="mb-4 text-slate-700">
-                    Based on the global trade analysis for <span className="font-semibold text-blue-700">{productLabel}</span>, several international markets show strong demand and active import activity.
-                    <span className="font-medium"> Altus Connect helps exporters turn these insights into actionable opportunities.</span>
-                  </p>
-                  
-                  <div className="overflow-x-auto mb-6">
-                    <table className="w-full text-left text-sm">
-                      <thead className="border-b border-slate-200 bg-blue-50 text-blue-800">
-                        <tr>
-                          <th className="py-3 px-4">Service</th>
-                          <th className="py-3 px-4">What Altus Connect Does</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {[
-                          ["Demand Analysis", `Identify countries actively importing ${productLabel}`],
-                          ["Opportunity Mapping", "Identify markets with supply gaps and unmet demand"],
-                          ["Market Prioritization", "Recommend the best countries to target first"],
-                          ["Competitive Intelligence", "Analyze competitor positioning in target markets"],
-                        ].map((row, index) => (
-                          <tr key={`opp-${index}`} className="border-b border-slate-100 hover:bg-blue-50">
-                            <td className="py-3 px-4 font-medium">{row[0]}</td>
-                            <td className="py-3 px-4">{row[1]}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                  
-                  <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                    <p className="text-sm text-blue-800">
-                      <span className="font-semibold">Key Benefit:</span> Instead of approaching markets randomly, Altus Connect helps {productLabel} exporters focus on countries where demand already exists.
-                    </p>
-                  </div>
-                </SectionCard>
-
-                <SectionCard activeSection={activeSection} id="targeted_buyer_outreach" title="Targeted Buyer Outreach">
-                  <p className="mb-4 text-slate-700">
-                    Once relevant buyers of <span className="font-semibold text-blue-700">{productLabel}</span> are identified, Altus Connect helps exporters reach out through targeted outreach strategies.
-                  </p>
-                  
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    {[
-                      { channel: "Email Outreach", desc: "Contact procurement teams directly with product information", icon: "✉️" },
-                      { channel: "LinkedIn Outreach", desc: "Connect with sourcing managers and decision makers", icon: "💼" },
-                      { channel: "Industry Networks", desc: "Engage through trade communities and associations", icon: "🌐" },
-                    ].map((channel, index) => (
-                      <div key={`outreach-${index}`} className="p-4 bg-white border border-slate-200 rounded-lg text-center hover:border-blue-300 transition-colors">
-                        <span className="text-3xl">{channel.icon}</span>
-                        <h4 className="font-semibold text-slate-800 mt-2">{channel.channel}</h4>
-                        <p className="text-xs text-slate-500 mt-1">{channel.desc}</p>
-                      </div>
-                    ))}
-                  </div>
-                  
-                  <div className="mt-4 p-4 bg-green-50 border border-green-200 rounded-lg">
-                    <p className="text-sm text-green-800">
-                      <span className="font-semibold">Result:</span> Targeted outreach ensures you approach companies already buying or using {productLabel}, increasing inquiry conversion rates.
-                    </p>
-                  </div>
-                </SectionCard>
-
-                <SectionCard activeSection={activeSection} id="inquiry_lead_generation" title="Inquiry & Lead Generation">
-                  <p className="mb-4 text-slate-700">
-                    Through structured outreach and buyer engagement, Altus Connect helps generate inquiries from companies looking to source <span className="font-semibold text-blue-700">{productLabel}</span>.
-                  </p>
-                  
-                  {/* Lead Generation Funnel */}
-                  <div className="flex flex-col items-center gap-1 mb-6 p-6 bg-gradient-to-b from-slate-50 to-white rounded-lg">
-                    {[
-                      { step: "Buyer Identification", width: "100%", color: "bg-slate-300" },
-                      { step: "Buyer Outreach", width: "85%", color: "bg-blue-300" },
-                      { step: "Buyer Responses", width: "65%", color: "bg-blue-400" },
-                      { step: "Qualified Inquiries", width: "45%", color: "bg-blue-500" },
-                      { step: "Export Opportunities", width: "30%", color: "bg-green-500" },
-                    ].map((item, index) => (
-                      <div 
-                        key={`funnel-${index}`}
-                        className={`${item.color} text-white text-center py-2 rounded text-sm font-medium transition-all`}
-                        style={{ width: item.width }}
-                      >
-                        {item.step}
-                      </div>
-                    ))}
-                  </div>
-                  
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-sm">
-                      <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
-                        <tr>
-                          <th className="py-3 px-4">Step</th>
-                          <th className="py-3 px-4">Description</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {[
-                          ["Buyer Research", `Identify qualified buyers of ${productLabel}`],
-                          ["Outreach Campaign", "Contact buyers with product information"],
-                          ["Buyer Engagement", "Respond to buyer interest and questions"],
-                          ["Inquiry Development", "Generate potential export leads"],
-                        ].map((row, index) => (
-                          <tr key={`lead-${index}`} className="border-b border-slate-100">
-                            <td className="py-3 px-4 font-medium">{row[0]}</td>
-                            <td className="py-3 px-4">{row[1]}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </SectionCard>
-
-                <SectionCard activeSection={activeSection} id="buyer_introductions" title="Buyer Introductions">
-                  <p className="mb-4 text-slate-700">
-                    Altus Connect facilitates introductions to companies actively sourcing <span className="font-semibold text-blue-700">{productLabel}</span>, helping you connect with procurement teams and sourcing managers.
-                  </p>
-                  
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-                    {[
-                      { support: "Buyer Shortlists", desc: "Curated list of qualified buyers in target markets", icon: "📋" },
-                      { support: "Procurement Contacts", desc: "Access to sourcing teams and decision makers", icon: "👥" },
-                      { support: "Business Introductions", desc: "Facilitate initial communication and meetings", icon: "🤝" },
-                    ].map((item, index) => (
-                      <div key={`intro-${index}`} className="p-4 bg-blue-50 border border-blue-200 rounded-lg text-center">
-                        <span className="text-3xl">{item.icon}</span>
-                        <h4 className="font-semibold text-blue-800 mt-2">{item.support}</h4>
-                        <p className="text-xs text-blue-600 mt-1">{item.desc}</p>
-                      </div>
-                    ))}
-                  </div>
-                  
-                  <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg">
-                    <p className="text-sm text-amber-800">
-                      <span className="font-semibold">Key Insight:</span> Connecting with the right decision-maker significantly improves the chances of converting opportunities into export orders for {productLabel}.
-                    </p>
-                  </div>
-                </SectionCard>
-
-                <SectionCard activeSection={activeSection} id="export_growth_support" title="Export Growth Support">
-                  <p className="mb-4 text-slate-700">
-                    Export success requires continuous market engagement and relationship building. Altus Connect supports <span className="font-semibold text-blue-700">{productLabel}</span> exporters in building sustainable international sales channels.
-                  </p>
-                  
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-                    {[
-                      { area: "Market Expansion", desc: "Identify new countries with growing demand", color: "green" },
-                      { area: "Buyer Network", desc: "Build relationships with global buyers", color: "blue" },
-                      { area: "Export Strategy", desc: "Improve market entry and conversion strategies", color: "purple" },
-                    ].map((item, index) => (
-                      <div key={`growth-${index}`} className={`p-4 border-l-4 rounded-lg bg-slate-50 ${
-                        item.color === "green" ? "border-green-500" :
-                        item.color === "blue" ? "border-blue-500" : "border-purple-500"
-                      }`}>
-                        <h4 className="font-semibold text-slate-800">{item.area}</h4>
-                        <p className="text-sm text-slate-600 mt-1">{item.desc}</p>
-                      </div>
-                    ))}
-                  </div>
-                  
-                  <div className="p-6 bg-gradient-to-r from-blue-600 to-blue-700 rounded-lg text-white text-center">
-                    <h4 className="text-lg font-bold">Ready to Export {productLabel}?</h4>
-                    <p className="text-sm text-blue-100 mt-2">Altus Connect helps you identify global buyers and generate export inquiries.</p>
-                    <div className="mt-4">
-                      <Button 
-                        onClick={() => setActiveSection("executive_summary")}
-                        className="bg-white text-blue-700 hover:bg-blue-50"
-                      >
-                        Start Your Export Journey
-                      </Button>
-                    </div>
-                  </div>
-                </SectionCard>
-
-                {/* ==================== END HOW ALTUS CONNECT HELPS ==================== */}
-
 
               </div>
             ) : !generating && (
@@ -2280,74 +2100,56 @@ export default function DashboardPage() {
 
             {report && (
               <section className="mt-6 rounded-xl border border-slate-200 bg-gradient-to-r from-blue-50 to-slate-50 p-5" data-testid="dashboard-download-section">
-                <div className="flex flex-col gap-4">
-                  <div className="flex flex-col items-center justify-center gap-3 md:flex-row md:justify-between">
-                    <div>
-                      <h3 className="text-lg font-semibold text-slate-900" data-testid="download-section-title">Download & Share Report</h3>
-                      <p className="text-sm text-slate-600">Get a professionally formatted PDF or share this report via link or email.</p>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      <Button
-                        onClick={() => {
-                          generateExportReportPDF(reportData, productLabel);
-                          toast.success("PDF downloaded successfully!");
-                        }}
-                        className="gap-2"
-                        data-testid="download-pdf-button"
-                      >
-                        <Download className="h-4 w-4" />
-                        Download PDF
-                      </Button>
-                      <Button
-                        variant="outline"
-                        onClick={() => {
-                          const shareUrl = `${window.location.origin}/dashboard?product=${encodeURIComponent(productLabel)}`;
-                          navigator.clipboard.writeText(shareUrl);
-                          toast.success("Report link copied to clipboard!");
-                        }}
-                        className="gap-2"
-                        data-testid="share-link-button"
-                      >
-                        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" /></svg>
-                        Copy Link
-                      </Button>
-                      <Button
-                        variant="outline"
-                        onClick={() => {
-                          const shareUrl = `${window.location.origin}/dashboard?product=${encodeURIComponent(productLabel)}`;
-                          const subject = `Export Opportunity Report: ${productLabel}`;
-                          const body = `Check out this Global Export Opportunity Report for ${productLabel}:\n\n${shareUrl}\n\nGenerated by Altus Connect - Export Intelligence Platform`;
-                          window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-                        }}
-                        className="gap-2"
-                        data-testid="share-email-button"
-                      >
-                        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
-                        Share via Email
-                      </Button>
-                    </div>
+                <div className="flex flex-col items-center justify-center gap-3 md:flex-row md:justify-between">
+                  <div>
+                    <h3 className="text-lg font-semibold text-slate-900" data-testid="download-section-title">Download Report</h3>
+                    <p className="text-sm text-slate-600">Get a professionally formatted PDF of your export intelligence report.</p>
                   </div>
+                  <Button
+                    onClick={() => {
+                      generateExportReportPDF(reportData, productLabel);
+                      toast.success("PDF downloaded successfully!");
+                    }}
+                    className="gap-2 px-6"
+                    data-testid="download-pdf-button"
+                  >
+                    <Download className="h-4 w-4" />
+                    Download PDF
+                  </Button>
                 </div>
               </section>
             )}
 
-            <section className="mt-6 rounded-xl border border-slate-200 bg-white p-5" data-testid="dashboard-static-contact-section">
-              <h2 className="text-2xl font-semibold text-slate-900" data-testid="dashboard-static-contact-title">Talk to our export advisory team</h2>
-              <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2" data-testid="dashboard-static-contact-grid">
-                <form className="grid grid-cols-1 gap-3" onSubmit={handleSubmitLead} data-testid="dashboard-static-contact-form">
-                  <div className="space-y-1"><Label>Name *</Label><Input value={leadForm.name} onChange={(e) => updateLeadField("name", e.target.value)} required data-testid="dashboard-static-name-input" /></div>
-                  <div className="space-y-1"><Label>Company Name</Label><Input value={leadForm.company_name} onChange={(e) => updateLeadField("company_name", e.target.value)} data-testid="dashboard-static-company-input" /></div>
-                  <div className="space-y-1"><Label>Email *</Label><Input type="email" value={leadForm.email} onChange={(e) => updateLeadField("email", e.target.value)} required data-testid="dashboard-static-email-input" /></div>
-                  <div className="space-y-1"><Label>Phone Number *</Label><Input value={leadForm.phone} onChange={(e) => updateLeadField("phone", e.target.value)} required data-testid="dashboard-static-phone-input" /></div>
-                  <div className="space-y-1"><Label>Products you want to export *</Label><Input value={reportData?.product_name || queryProduct} readOnly data-testid="dashboard-static-product-readonly" /></div>
-                  <div className="space-y-1"><Label>Message</Label><Textarea rows={4} value={leadForm.message} onChange={(e) => updateLeadField("message", e.target.value)} data-testid="dashboard-static-message-input" /></div>
-                  <div><Button type="submit" disabled={submittingLead} className="w-full md:w-1/2" data-testid="dashboard-static-submit-button">{submittingLead ? "Submitting..." : "Submit Inquiry"}</Button></div>
-                </form>
-
-                <div className="overflow-hidden rounded-lg border border-slate-200" data-testid="dashboard-static-contact-photo-wrap">
-                  <img src="/contact-trade-map.jpg" alt="Global map with trade connections" className="h-full min-h-[360px] w-full object-cover object-center" data-testid="dashboard-static-contact-photo" />
-                </div>
+            <section className="mt-6 rounded-xl border border-blue-200 bg-gradient-to-br from-blue-50 via-white to-slate-50 p-6" data-testid="dashboard-static-contact-section">
+              <div className="text-center mb-6">
+                <h2 className="text-2xl font-bold text-slate-900" data-testid="dashboard-static-contact-title">Talk to Our Export Advisory Team</h2>
+                <p className="text-sm text-slate-600 mt-2">Get personalized guidance for exporting {reportData?.product_name || queryProduct}</p>
               </div>
+              <form className="max-w-xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-4" onSubmit={handleSubmitLead} data-testid="dashboard-static-contact-form">
+                <div className="space-y-1">
+                  <Label className="text-sm font-medium">Name *</Label>
+                  <Input value={leadForm.name} onChange={(e) => updateLeadField("name", e.target.value)} required className="bg-white" data-testid="dashboard-static-name-input" />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-sm font-medium">Email *</Label>
+                  <Input type="email" value={leadForm.email} onChange={(e) => updateLeadField("email", e.target.value)} required className="bg-white" data-testid="dashboard-static-email-input" />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-sm font-medium">Phone *</Label>
+                  <Input value={leadForm.phone} onChange={(e) => updateLeadField("phone", e.target.value)} required className="bg-white" data-testid="dashboard-static-phone-input" />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-sm font-medium">Company</Label>
+                  <Input value={leadForm.company_name} onChange={(e) => updateLeadField("company_name", e.target.value)} className="bg-white" data-testid="dashboard-static-company-input" />
+                </div>
+                <div className="md:col-span-2 space-y-1">
+                  <Label className="text-sm font-medium">Message (Optional)</Label>
+                  <Textarea rows={3} value={leadForm.message} onChange={(e) => updateLeadField("message", e.target.value)} placeholder="Tell us about your export requirements..." className="bg-white" data-testid="dashboard-static-message-input" />
+                </div>
+                <div className="md:col-span-2 flex justify-center">
+                  <Button type="submit" disabled={submittingLead} className="px-8 py-2" data-testid="dashboard-static-submit-button">{submittingLead ? "Submitting..." : "Submit Inquiry"}</Button>
+                </div>
+              </form>
             </section>
 
             <footer className="mt-6 border-t border-slate-200 bg-white/80" data-testid="dashboard-static-footer">

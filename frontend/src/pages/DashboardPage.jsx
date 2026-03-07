@@ -24,12 +24,20 @@ import { useAuth } from "@/context/AuthContext";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { generateExportReportPDF } from "@/utils/generatePDF";
 
-// Restructured sidebar sections
+// Restructured sidebar sections - Export Readiness moved below Competitive Landscape
 const SIDEBAR_SECTIONS = [
   { id: "executive_summary", label: "Executive Summary", category: null },
   { id: "product_overview", label: "Product Overview", category: null },
   { id: "global_demand_intelligence", label: "Global Demand Intelligence", category: null },
   { id: "competitive_landscape", label: "Competitive Landscape", category: null },
+  { id: "export_readiness", label: "Export Readiness", category: "header" },
+  { id: "certifications_required", label: "Certifications Required", category: "export_readiness" },
+  { id: "compliance_requirements", label: "Compliance Requirements", category: "export_readiness" },
+  { id: "export_documentation", label: "Export Documentation", category: "export_readiness" },
+  { id: "packaging_labelling", label: "Packaging & Labelling", category: "export_readiness" },
+  { id: "testing_quality", label: "Testing & Quality", category: "export_readiness" },
+  { id: "barriers_for_exporters", label: "Barriers for Exporters", category: "export_readiness" },
+  { id: "readiness_checklist", label: "Readiness Checklist", category: "export_readiness" },
   { id: "global_market_size", label: "Global Market Size", category: null },
   { id: "import_intelligence", label: "Import Intelligence", category: "header" },
   { id: "import_trends_last_5_years", label: "Import Trends (Last 5 Years)", category: "import_intelligence" },
@@ -38,11 +46,8 @@ const SIDEBAR_SECTIONS = [
   { id: "top_exporting_countries", label: "Top Exporting Countries", category: "export_opportunities" },
   { id: "export_opportunities", label: "Export Opportunities", category: "export_opportunities" },
   { id: "pricing_analysis_estimated_export_prices", label: "Pricing Analysis", category: null },
-  { id: "export_readiness", label: "Export Readiness", category: "header" },
-  { id: "certifications_required", label: "Certifications Required", category: "export_readiness" },
-  { id: "barriers_for_manufacturers", label: "Barriers for Manufacturers", category: "export_readiness" },
-  { id: "indian_government_and_institutional_support", label: "Government Support", category: "export_readiness" },
   { id: "key_trade_shows", label: "Key Trade Shows", category: null },
+  { id: "indian_government_and_institutional_support", label: "Government Support", category: null },
   { id: "role_of_altus_exports", label: "Role of Altus Exports", category: null },
   { id: "buyer_conversion_strategy", label: "Buyer Conversion Strategy", category: null },
 ];
@@ -1670,77 +1675,354 @@ export default function DashboardPage() {
                     </div>
                   </div>
                 </SectionCard>
-                <SectionCard activeSection={activeSection} id="barriers_for_manufacturers" title="Barriers for Manufacturers">
-                  <p className="mb-3 text-slate-700" data-testid="barriers-intro">
-                    {productLabel} manufacturers face these common challenges when scaling into regulated and competitive international markets.
-                  </p>
-                  <div className="overflow-x-auto" data-testid="barriers-table-wrap">
-                    <table className="w-full text-left text-sm" data-testid="barriers-table">
-                      <thead className="border-b border-slate-200 text-slate-600">
-                        <tr>
-                          <th className="py-2">Barrier</th>
-                          <th className="py-2">Description</th>
-                          <th className="py-2">Impact</th>
-                          <th className="py-2">Markets</th>
-                          <th className="py-2">Solution</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {[
-                          ["Quality Variability", "Inconsistent product specs across batches", "High", "EU, USA", "Standardize QA SOP + batch lab validation"],
-                          ["Documentation Gaps", "Incomplete export and compliance documents", "High", "Global", "Centralized compliance dossier with periodic audits"],
-                          ["Price Volatility", "Input and freight fluctuations compress margins", "Medium", "MENA, EU", "Index-linked pricing clauses and hedging strategy"],
-                          ["Buyer Discovery", "Limited qualified importer pipeline", "High", "North America, Europe", "Structured outreach + trade show lead funnel"],
-                          ["Logistics Delays", "Transit uncertainty affects reliability", "Medium", "Long-haul routes", "Multi-port routing and inventory buffer planning"],
-                        ].map((row, index) => (
-                          <tr key={`barrier-row-${index}`} className="border-b border-slate-100" data-testid={`barrier-row-${index}`}>
-                            <td className="py-2">{row[0]}</td>
-                            <td className="py-2">{row[1]}</td>
-                            <td className="py-2">{row[2]}</td>
-                            <td className="py-2">{row[3]}</td>
-                            <td className="py-2">{row[4]}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                  <p className="mt-3 text-sm text-slate-700" data-testid="barriers-opportunity-note">
-                    Opportunity insight: manufacturers that solve compliance, quality consistency, and buyer onboarding outperform low-cost competitors in repeat business.
-                  </p>
-                </SectionCard>
 
+                {/* ==================== EXPORT READINESS SECTION ==================== */}
+                
                 <SectionCard activeSection={activeSection} id="certifications_required" title="Certifications Required">
-                  <p className="mb-3 text-slate-700" data-testid="certifications-intro">
-                    To export {productLabel} successfully, manufacturers must obtain industry-specific certifications that meet compliance requirements of target destination markets.
+                  <p className="mb-4 text-slate-700" data-testid="certifications-intro">
+                    Many international buyers require product or company certifications before they consider a supplier. 
+                    <span className="font-medium"> Certifications demonstrate that {productLabel} and manufacturing processes meet international quality and safety standards.</span>
                   </p>
+                  
+                  {/* Certification Badges */}
+                  <div className="flex flex-wrap gap-3 mb-6">
+                    {(Array.isArray(report.certifications_required) ? report.certifications_required : []).slice(0, 6).map((cert, index) => (
+                      <div key={`cert-badge-${index}`} className="flex items-center gap-2 px-4 py-2 bg-green-50 border border-green-200 rounded-full">
+                        <svg className="w-5 h-5 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                        </svg>
+                        <span className="text-sm font-medium text-green-800">{cert.certification}</span>
+                      </div>
+                    ))}
+                  </div>
+                  
                   <div className="overflow-x-auto" data-testid="certifications-table-wrap">
                     <table className="w-full text-left text-sm" data-testid="certifications-table">
-                      <thead className="border-b border-slate-200 text-slate-600">
+                      <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
                         <tr>
-                          <th className="py-2">Certification</th>
-                          <th className="py-2">Required In</th>
-                          <th className="py-2">Industry</th>
-                          <th className="py-2">Why Required</th>
-                          <th className="py-2">How to Obtain</th>
+                          <th className="py-3 px-4">Certification</th>
+                          <th className="py-3 px-4">Applicable Market</th>
+                          <th className="py-3 px-4">Purpose</th>
                         </tr>
                       </thead>
                       <tbody>
                         {(Array.isArray(report.certifications_required) ? report.certifications_required : []).map((cert, index) => (
-                          <tr key={`cert-row-${index}`} className="border-b border-slate-100" data-testid={`certification-row-${index}`}>
-                            <td className="py-2">{cert.certification}</td>
-                            <td className="py-2">{cert.required_in}</td>
-                            <td className="py-2">{cert.industry}</td>
-                            <td className="py-2">{cert.why_required}</td>
-                            <td className="py-2">{cert.how_to_obtain}</td>
+                          <tr key={`cert-row-${index}`} className="border-b border-slate-100 hover:bg-slate-50" data-testid={`certification-row-${index}`}>
+                            <td className="py-3 px-4 font-medium">{cert.certification}</td>
+                            <td className="py-3 px-4">{cert.required_in}</td>
+                            <td className="py-3 px-4">{cert.why_required}</td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
                   </div>
-                  <p className="mt-3 text-sm text-slate-700" data-testid="certifications-opportunity-note">
-                    Opportunity insight: {productLabel} exporters with proper certifications unlock higher-value buyers, better contracts, and faster buyer conversion.
-                  </p>
+                  <div className="mt-4 p-4 bg-blue-50 border border-blue-100 rounded-lg">
+                    <p className="text-sm text-blue-800">
+                      <span className="font-semibold">Key Insight:</span> Large buyers often require suppliers to hold these certifications before entering into long-term supply agreements. {productLabel} exporters with proper certifications unlock higher-value buyers and faster conversion.
+                    </p>
+                  </div>
                 </SectionCard>
+
+                <SectionCard activeSection={activeSection} id="compliance_requirements" title="Compliance Requirements">
+                  <p className="mb-4 text-slate-700" data-testid="compliance-intro">
+                    This section explains regulatory rules {productLabel} exporters must follow when selling to different countries.
+                    <span className="font-medium"> Compliance requirements vary across markets. Exporters must ensure that their products meet the regulatory standards of the importing country to avoid shipment rejection or penalties.</span>
+                  </p>
+                  
+                  {/* Region-based Cards */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+                    {[
+                      { region: "Europe", regulation: "REACH Compliance", desc: "Chemical registration and safety requirements", color: "blue" },
+                      { region: "USA", regulation: "FDA Registration", desc: "Product safety and labeling requirements", color: "red" },
+                      { region: "China", regulation: "GB Standards", desc: "National product standards compliance", color: "yellow" },
+                      { region: "Middle East", regulation: "SASO Certification", desc: "Quality and conformity standards", color: "green" },
+                      { region: "Japan", regulation: "JIS Standards", desc: "Industrial standards compliance", color: "purple" },
+                      { region: "India", regulation: "BIS/FSSAI", desc: "Bureau of Indian Standards", color: "orange" },
+                    ].map((item, index) => (
+                      <div key={`compliance-card-${index}`} className={`p-4 rounded-lg border-l-4 bg-slate-50 ${
+                        item.color === "blue" ? "border-blue-500" :
+                        item.color === "red" ? "border-red-500" :
+                        item.color === "yellow" ? "border-yellow-500" :
+                        item.color === "green" ? "border-green-500" :
+                        item.color === "purple" ? "border-purple-500" :
+                        "border-orange-500"
+                      }`}>
+                        <h4 className="font-semibold text-slate-800">{item.region}</h4>
+                        <p className="text-sm font-medium text-slate-700 mt-1">{item.regulation}</p>
+                        <p className="text-xs text-slate-500 mt-1">{item.desc}</p>
+                      </div>
+                    ))}
+                  </div>
+                  
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm">
+                      <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                        <tr>
+                          <th className="py-3 px-4">Market</th>
+                          <th className="py-3 px-4">Key Regulation</th>
+                          <th className="py-3 px-4">Description</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {[
+                          ["European Union", "REACH", "Chemical registration and safety compliance"],
+                          ["United States", "FDA", "Product safety, labeling, and facility registration"],
+                          ["China", "GB Standards", "National product standards"],
+                          ["Middle East (GCC)", "SASO", "Quality and conformity standards"],
+                          ["Japan", "JIS/JAS", "Industrial and agricultural standards"],
+                        ].map((row, index) => (
+                          <tr key={`compliance-row-${index}`} className="border-b border-slate-100 hover:bg-slate-50">
+                            <td className="py-3 px-4 font-medium">{row[0]}</td>
+                            <td className="py-3 px-4">{row[1]}</td>
+                            <td className="py-3 px-4">{row[2]}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </SectionCard>
+
+                <SectionCard activeSection={activeSection} id="export_documentation" title="Export Documentation">
+                  <p className="mb-4 text-slate-700" data-testid="documentation-intro">
+                    Exporting {productLabel} requires several mandatory documents. 
+                    <span className="font-medium"> Export documentation is required for customs clearance, shipment processing, and payment settlement. Missing or incorrect documentation can delay shipments or result in financial penalties.</span>
+                  </p>
+                  
+                  {/* Process Flow */}
+                  <div className="flex flex-wrap items-center justify-center gap-2 mb-6 p-4 bg-slate-50 rounded-lg">
+                    {["Order Confirmation", "Commercial Invoice", "Packing List", "Shipping Documents", "Customs Clearance"].map((step, index) => (
+                      <div key={`flow-step-${index}`} className="flex items-center">
+                        <div className="px-4 py-2 bg-blue-100 text-blue-800 rounded-lg text-sm font-medium">{step}</div>
+                        {index < 4 && (
+                          <svg className="w-6 h-6 text-slate-400 mx-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                          </svg>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm">
+                      <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                        <tr>
+                          <th className="py-3 px-4">Document</th>
+                          <th className="py-3 px-4">Purpose</th>
+                          <th className="py-3 px-4">Required By</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {[
+                          ["Commercial Invoice", "Details product and transaction value", "All markets"],
+                          ["Packing List", "Lists items, weight, and dimensions in shipment", "All markets"],
+                          ["Bill of Lading", "Proof of shipment and transport contract", "Shipping carrier"],
+                          ["Certificate of Origin", "Confirms manufacturing country for tariff purposes", "Customs authority"],
+                          ["Insurance Certificate", "Covers shipment risk and damage liability", "Buyer/Bank"],
+                          ["Quality Certificate", "Confirms product meets specifications", "Buyers"],
+                          ["Phytosanitary Certificate", "Plant health certification (if applicable)", "Agricultural products"],
+                        ].map((row, index) => (
+                          <tr key={`doc-row-${index}`} className="border-b border-slate-100 hover:bg-slate-50">
+                            <td className="py-3 px-4 font-medium">{row[0]}</td>
+                            <td className="py-3 px-4">{row[1]}</td>
+                            <td className="py-3 px-4">{row[2]}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </SectionCard>
+
+                <SectionCard activeSection={activeSection} id="packaging_labelling" title="Packaging & Labelling Standards">
+                  <p className="mb-4 text-slate-700" data-testid="packaging-intro">
+                    Packaging is critical because many {productLabel} shipments are rejected due to incorrect labeling or packaging.
+                    <span className="font-medium"> Proper packaging and labeling ensure product safety during transportation and compliance with international regulations.</span>
+                  </p>
+                  
+                  {/* Sample Label Diagram */}
+                  <div className="flex justify-center mb-6">
+                    <div className="w-full max-w-md p-6 border-2 border-dashed border-slate-300 rounded-lg bg-white">
+                      <div className="text-center space-y-2 text-sm">
+                        <p className="font-bold text-lg text-slate-800">{productLabel}</p>
+                        <div className="border-t border-slate-200 pt-2">
+                          <p className="text-slate-600"><span className="font-medium">Manufacturer:</span> [Company Name]</p>
+                          <p className="text-slate-600"><span className="font-medium">Batch Number:</span> [XXXX-XXXX]</p>
+                          <p className="text-slate-600"><span className="font-medium">Manufacturing Date:</span> [DD/MM/YYYY]</p>
+                          <p className="text-slate-600"><span className="font-medium">Net Weight:</span> [XX kg/units]</p>
+                          <p className="text-slate-600"><span className="font-medium">Country of Origin:</span> India</p>
+                        </div>
+                        <div className="flex justify-center gap-4 pt-2 border-t border-slate-200">
+                          <span className="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded">Storage: Cool & Dry</span>
+                          <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">Handle with Care</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm">
+                      <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                        <tr>
+                          <th className="py-3 px-4">Requirement</th>
+                          <th className="py-3 px-4">Description</th>
+                          <th className="py-3 px-4">Markets</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {[
+                          ["Product Label", "Must include product name, composition, and specifications", "All markets"],
+                          ["Batch Number", "Required for traceability and quality control", "All markets"],
+                          ["Manufacturing Date", "Required for shelf life and freshness tracking", "EU, USA, Japan"],
+                          ["Expiry Date", "Mandatory for perishable products", "All markets"],
+                          ["Hazard Labels", "Required for chemicals and dangerous goods", "Global (GHS)"],
+                          ["Storage Instructions", "Required for temperature-sensitive products", "All markets"],
+                          ["Country of Origin", "Must be clearly visible on packaging", "All markets"],
+                          ["Barcode/QR Code", "Required for retail distribution", "USA, EU, Japan"],
+                        ].map((row, index) => (
+                          <tr key={`pkg-row-${index}`} className="border-b border-slate-100 hover:bg-slate-50">
+                            <td className="py-3 px-4 font-medium">{row[0]}</td>
+                            <td className="py-3 px-4">{row[1]}</td>
+                            <td className="py-3 px-4">{row[2]}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </SectionCard>
+
+                <SectionCard activeSection={activeSection} id="testing_quality" title="Testing & Quality Standards">
+                  <p className="mb-4 text-slate-700" data-testid="testing-intro">
+                    Many {productLabel} products must undergo laboratory testing before export.
+                    <span className="font-medium"> Quality testing ensures that the product meets international safety and performance standards. Buyers often request test reports from accredited laboratories before confirming large orders.</span>
+                  </p>
+                  
+                  {/* Quality Verification Flow */}
+                  <div className="flex flex-wrap items-center justify-center gap-2 mb-6 p-4 bg-green-50 rounded-lg">
+                    {["Raw Material Testing", "Production QC", "Lab Certification", "Export Approval"].map((step, index) => (
+                      <div key={`qa-step-${index}`} className="flex items-center">
+                        <div className="flex items-center gap-2 px-4 py-2 bg-white border border-green-200 rounded-lg">
+                          <div className="w-6 h-6 rounded-full bg-green-500 text-white flex items-center justify-center text-xs font-bold">{index + 1}</div>
+                          <span className="text-sm font-medium text-green-800">{step}</span>
+                        </div>
+                        {index < 3 && (
+                          <svg className="w-6 h-6 text-green-400 mx-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                          </svg>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm">
+                      <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                        <tr>
+                          <th className="py-3 px-4">Test Type</th>
+                          <th className="py-3 px-4">Purpose</th>
+                          <th className="py-3 px-4">Required For</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {[
+                          ["Chemical Composition Test", "Verifies product purity and composition", "Chemicals, food products"],
+                          ["Microbiological Test", "Ensures product is free from harmful microorganisms", "Food, pharmaceuticals"],
+                          ["Heavy Metal Test", "Detects lead, mercury, cadmium contamination", "Food, cosmetics"],
+                          ["Stability Test", "Ensures product maintains quality over shelf life", "Pharmaceuticals, food"],
+                          ["Physical Properties Test", "Tests hardness, viscosity, particle size", "Industrial products"],
+                          ["Performance Test", "Verifies product meets functional specifications", "Machinery, equipment"],
+                        ].map((row, index) => (
+                          <tr key={`test-row-${index}`} className="border-b border-slate-100 hover:bg-slate-50">
+                            <td className="py-3 px-4 font-medium">{row[0]}</td>
+                            <td className="py-3 px-4">{row[1]}</td>
+                            <td className="py-3 px-4">{row[2]}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </SectionCard>
+
+                <SectionCard activeSection={activeSection} id="barriers_for_exporters" title="Barriers for New Exporters">
+                  <p className="mb-4 text-slate-700" data-testid="barriers-intro">
+                    This section highlights common challenges faced by new {productLabel} exporters entering the global market.
+                    <span className="font-medium"> Understanding these barriers helps exporters prepare better and avoid costly mistakes.</span>
+                  </p>
+                  
+                  {/* Risk Indicators */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                    {[
+                      { barrier: "Certification Costs", level: "Medium", desc: "Obtaining international certifications requires investment", color: "yellow" },
+                      { barrier: "Regulatory Complexity", level: "High", desc: "Different markets have different compliance rules", color: "red" },
+                      { barrier: "Quality Consistency", level: "High", desc: "Buyers require consistent quality across shipments", color: "red" },
+                      { barrier: "Logistics Challenges", level: "Medium", desc: "Shipping, customs, and delivery coordination", color: "yellow" },
+                      { barrier: "Buyer Trust", level: "High", desc: "New exporters must establish credibility", color: "red" },
+                      { barrier: "Payment Terms", level: "Medium", desc: "Managing letters of credit and payment cycles", color: "yellow" },
+                    ].map((item, index) => (
+                      <div key={`barrier-${index}`} className="flex items-center gap-4 p-4 bg-slate-50 rounded-lg border border-slate-200">
+                        <div className={`flex-shrink-0 w-3 h-12 rounded-full ${
+                          item.color === "red" ? "bg-red-500" : "bg-yellow-500"
+                        }`}></div>
+                        <div className="flex-1">
+                          <div className="flex items-center justify-between">
+                            <h4 className="font-semibold text-slate-800">{item.barrier}</h4>
+                            <span className={`text-xs font-medium px-2 py-1 rounded ${
+                              item.level === "High" ? "bg-red-100 text-red-700" : "bg-yellow-100 text-yellow-700"
+                            }`}>{item.level}</span>
+                          </div>
+                          <p className="text-sm text-slate-600 mt-1">{item.desc}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  
+                  <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg">
+                    <p className="text-sm text-amber-800">
+                      <span className="font-semibold">Recommendation:</span> {report.barriers_for_manufacturers || `New ${productLabel} exporters should start with pilot shipments to smaller buyers, build a track record, and gradually move to larger contracts as credibility increases.`}
+                    </p>
+                  </div>
+                </SectionCard>
+
+                <SectionCard activeSection={activeSection} id="readiness_checklist" title="Export Readiness Checklist">
+                  <p className="mb-4 text-slate-700" data-testid="checklist-intro">
+                    Use this checklist to self-evaluate your export readiness for {productLabel}.
+                    <span className="font-medium"> Exporters should ensure that all items in this checklist are completed before initiating export shipments.</span>
+                  </p>
+                  
+                  <div className="space-y-3">
+                    {[
+                      { item: "Required certifications obtained (ISO, FDA, CE, etc.)", category: "Certifications" },
+                      { item: "Target market compliance requirements understood", category: "Compliance" },
+                      { item: "Export documentation process established", category: "Documentation" },
+                      { item: "Packaging meets international standards", category: "Packaging" },
+                      { item: "Product labeling compliant with destination markets", category: "Labeling" },
+                      { item: "Quality testing completed by accredited lab", category: "Testing" },
+                      { item: "Logistics and shipping partner identified", category: "Logistics" },
+                      { item: "Export pricing strategy defined", category: "Pricing" },
+                      { item: "Payment terms and LC process understood", category: "Finance" },
+                      { item: "Initial buyer contacts established", category: "Sales" },
+                    ].map((check, index) => (
+                      <div key={`check-${index}`} className="flex items-center gap-3 p-3 bg-white border border-slate-200 rounded-lg hover:border-blue-300 transition-colors">
+                        <div className="flex-shrink-0 w-6 h-6 rounded border-2 border-slate-300 flex items-center justify-center">
+                          <svg className="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                          </svg>
+                        </div>
+                        <div className="flex-1">
+                          <p className="text-sm text-slate-800">{check.item}</p>
+                        </div>
+                        <span className="text-xs font-medium text-slate-500 bg-slate-100 px-2 py-1 rounded">{check.category}</span>
+                      </div>
+                    ))}
+                  </div>
+                  
+                  <div className="mt-6 p-4 bg-green-50 border border-green-200 rounded-lg">
+                    <p className="text-sm text-green-800">
+                      <span className="font-semibold">Success Tip:</span> Completing this checklist before your first export shipment significantly reduces the risk of shipment rejection, regulatory issues, and delays. {productLabel} exporters who prepare thoroughly convert buyers faster and build long-term relationships.
+                    </p>
+                  </div>
+                </SectionCard>
+
+                {/* ==================== END EXPORT READINESS SECTION ==================== */}
+
                 <SectionCard activeSection={activeSection} id="key_trade_shows" title="Key Trade Shows">
                   <p className="mb-3 text-slate-700" data-testid="key-trade-shows-intro">
                     These trade shows are specifically relevant for {productLabel} exporters looking to connect with global buyers and industry partners.
@@ -1810,7 +2092,6 @@ export default function DashboardPage() {
                     Opportunity insight: exporters that combine institutional schemes with market-led execution reduce risk and scale faster in priority regions.
                   </p>
                 </SectionCard>
-                <SectionCard activeSection={activeSection} id="export_readiness_requirements" title="Export Readiness Requirements"><p className="text-slate-700">{report.export_readiness_requirements}</p></SectionCard>
                 <SectionCard activeSection={activeSection} id="role_of_altus_exports" title="Role of Altus Exports"><p className="text-slate-700">{report.role_of_altus_exports}</p></SectionCard>
                 <SectionCard activeSection={activeSection} id="buyer_conversion_strategy" title="Buyer Conversion Strategy"><p className="text-slate-700">{report.buyer_conversion_strategy}</p></SectionCard>
 

@@ -1,17 +1,11 @@
-# PRD - Tables & Scoring Upgrade
+# PRD - Narrative + Table Formatting Upgrade
 
 ## Implemented
-- Sidebar card now shows:
-  - Current product
-  - Search Another Product button
-- Major Applications converted to required table format with 5 entries.
-- Import Trends section changed to split view:
-  - Left: table with year + value (formatted like $11.8B)
-  - Right: bar chart
-- Buyer Industries section changed to split view:
-  - Left: table with industry + value
-  - Right: pie chart
-- Export Opportunities converted to detailed table with required columns.
-- Added country ranking table with rank/country/score/industries/attractiveness.
-- Added scoring methodology explanation section with weighted model context.
-- Backend schema updated to deliver structured data for all above views.
+- Executive Summary now shows concise intro + 10 numbered exporter-focused points.
+- Product Overview now starts with one-line intro + structured table.
+- Global Market Size now includes metric/value table + top 10 producing nations list.
+- Import Trends, Top Importing Countries, Buyer Industries, Top Exporting Countries now include intro and opportunity notes.
+- Barriers for Manufacturers converted to required table format + notes.
+- Certifications Required converted to required table format + notes.
+- Indian Government & Institutional Support converted to requested table + notes.
+- Export Opportunities includes detailed scoring table + country ranking + scoring methodology explanation.

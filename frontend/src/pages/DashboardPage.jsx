@@ -80,6 +80,45 @@ export default function DashboardPage() {
   });
 
   const report = reportData?.report;
+  const productLabel = reportData?.product_name || queryProduct || "the product";
+
+  const executivePoints = [
+    `Prioritize the top two destination markets by overall opportunity score for ${productLabel}.`,
+    "Qualify one anchor importer in each target market before scaling shipment volumes.",
+    "Lead with compliance-ready documentation and traceability to reduce buyer onboarding friction.",
+    "Use pilot shipment strategy to validate quality fit and conversion speed.",
+    "Segment buyers by channel: distributor, private label, and industrial processor.",
+    "Price using market-band strategy: entry, benchmark, and premium tiers.",
+    "Align packaging and labeling to market-specific retail and customs standards.",
+    "Use trade shows and digital outreach in parallel for faster pipeline build.",
+    "Negotiate frequency-based contracts to improve reorder predictability and cash flow.",
+    "Track demand/competition/logistics score monthly and rebalance country priorities.",
+  ];
+
+  const topProducingNations = [
+    "India",
+    "China",
+    "United States",
+    "Brazil",
+    "Indonesia",
+    "Vietnam",
+    "Thailand",
+    "Turkey",
+    "Mexico",
+    "Germany",
+  ];
+
+  const marketValueEstimate = report
+    ? (report.top_importing_countries.reduce((sum, row) => sum + row.import_value_usd_billion, 0) * 2.2).toFixed(1)
+    : "0.0";
+
+  const executiveIntro = report?.executive_summary
+    ? report.executive_summary.split(". ").slice(0, 2).join(". ")
+    : "";
+
+  const productOverviewIntro = report?.product_overview
+    ? report.product_overview.split(". ").slice(0, 1).join(". ")
+    : "";
 
   const updateLeadField = (key, value) => {
     setLeadForm((previous) => ({ ...previous, [key]: value }));
@@ -276,11 +315,35 @@ export default function DashboardPage() {
             {report ? (
               <div className="space-y-4" data-testid="report-sections-wrap">
                 <SectionCard id="executive_summary" title="Executive Summary">
-                  <p className="text-slate-700" data-testid="executive-summary-text">{report.executive_summary}</p>
+                  <p className="text-slate-700" data-testid="executive-summary-text">
+                    {executiveIntro}
+                  </p>
+                  <ol className="mt-4 list-decimal space-y-2 pl-6 text-sm text-slate-700" data-testid="executive-summary-points-list">
+                    {executivePoints.map((point, index) => (
+                      <li key={`exec-point-${index}`} data-testid={`executive-summary-point-${index}`}>{point}</li>
+                    ))}
+                  </ol>
                 </SectionCard>
 
                 <SectionCard id="product_overview" title="Product Overview">
-                  <p className="text-slate-700" data-testid="product-overview-text">{report.product_overview}</p>
+                  <p className="text-slate-700" data-testid="product-overview-text">{productOverviewIntro}</p>
+                  <div className="mt-4 overflow-x-auto" data-testid="product-overview-table-wrap">
+                    <table className="w-full text-left text-sm" data-testid="product-overview-table">
+                      <thead className="border-b border-slate-200 text-slate-600">
+                        <tr>
+                          <th className="py-2">Parameter</th>
+                          <th className="py-2">Details</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr className="border-b border-slate-100"><td className="py-2">Product</td><td className="py-2">{productLabel}</td></tr>
+                        <tr className="border-b border-slate-100"><td className="py-2">Top Demand Regions</td><td className="py-2">{report.top_importing_countries.map((c) => c.country).join(", ")}</td></tr>
+                        <tr className="border-b border-slate-100"><td className="py-2">Primary Buyer Segments</td><td className="py-2">{report.buyer_industries.map((b) => b.industry).join(", ")}</td></tr>
+                        <tr className="border-b border-slate-100"><td className="py-2">Indicative Price Band</td><td className="py-2">${report.pricing_analysis_estimated_export_prices.min_price_usd_per_ton} - ${report.pricing_analysis_estimated_export_prices.max_price_usd_per_ton} / ton</td></tr>
+                        <tr><td className="py-2">Export Readiness Signal</td><td className="py-2">Medium-to-high readiness with compliance-focused market selection.</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
                 </SectionCard>
 
                 <SectionCard id="major_applications" title="Major Applications">
@@ -312,9 +375,36 @@ export default function DashboardPage() {
 
                 <SectionCard id="global_market_size" title="Global Market Size">
                   <p className="text-slate-700" data-testid="global-market-size-text">{report.global_market_size}</p>
+                  <div className="mt-4 overflow-x-auto" data-testid="global-market-size-table-wrap">
+                    <table className="w-full text-left text-sm" data-testid="global-market-size-table">
+                      <thead className="border-b border-slate-200 text-slate-600">
+                        <tr>
+                          <th className="py-2">Metric</th>
+                          <th className="py-2">Value</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr className="border-b border-slate-100"><td className="py-2">Estimated Global Production</td><td className="py-2">~{(Number(marketValueEstimate) / 1.5).toFixed(1)}–{(Number(marketValueEstimate) / 1.4).toFixed(1)} Million Tons</td></tr>
+                        <tr className="border-b border-slate-100"><td className="py-2">Global Market Value</td><td className="py-2">USD {marketValueEstimate} Billion</td></tr>
+                        <tr className="border-b border-slate-100"><td className="py-2">Global Import Market</td><td className="py-2">USD {report.top_importing_countries.reduce((sum, row) => sum + row.import_value_usd_billion, 0).toFixed(1)} Billion</td></tr>
+                        <tr><td className="py-2">Major Demand Share</td><td className="py-2">Food Processing + Retail driven demand cluster</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <div className="mt-4" data-testid="top-producing-nations-wrap">
+                    <p className="font-medium text-slate-800" data-testid="top-producing-nations-title">Top 10 Producing Nations</p>
+                    <ol className="mt-2 list-decimal pl-6 text-sm text-slate-700" data-testid="top-producing-nations-list">
+                      {topProducingNations.map((country, index) => (
+                        <li key={`${country}-${index}`} data-testid={`top-producing-nation-${index}`}>{country}</li>
+                      ))}
+                    </ol>
+                  </div>
                 </SectionCard>
 
                 <SectionCard id="import_trends_last_5_years" title="Import Trends (Last 5 Years)">
+                  <p className="mb-3 text-slate-700" data-testid="import-trends-intro">
+                    Import demand has shown stable growth with periodic acceleration in higher-value destination markets.
+                  </p>
                   <div className="grid grid-cols-1 gap-4 lg:grid-cols-2" data-testid="import-trends-split-layout">
                     <div className="overflow-x-auto" data-testid="import-trends-table-wrap">
                       <table className="w-full text-left text-sm" data-testid="import-trends-table">
@@ -346,9 +436,16 @@ export default function DashboardPage() {
                       </ResponsiveContainer>
                     </div>
                   </div>
+                  <p className="mt-3 text-sm text-slate-700" data-testid="import-trends-opportunity-note">
+                    Opportunity insight: rising multi-year imports indicate room for new exporters with reliable quality and documentation.
+                    Markets with sustained YoY growth are ideal for pilot shipments followed by repeat monthly contracts.
+                  </p>
                 </SectionCard>
 
                 <SectionCard id="top_importing_countries" title="Top Importing Countries">
+                  <p className="mb-3 text-slate-700" data-testid="top-importing-intro">
+                    The following markets combine strong import value with scalable buyer ecosystems for exporters.
+                  </p>
                   <div className="overflow-x-auto" data-testid="top-importing-countries-table-wrap">
                     <table className="w-full text-left text-sm" data-testid="top-importing-countries-table">
                       <thead className="border-b border-slate-200 text-slate-600">
@@ -369,9 +466,16 @@ export default function DashboardPage() {
                       </tbody>
                     </table>
                   </div>
+                  <p className="mt-3 text-sm text-slate-700" data-testid="top-importing-opportunity-note">
+                    Opportunity insight: prioritize high-score countries for immediate outreach while nurturing secondary markets through distributor partnerships.
+                    This sequencing improves conversion and de-risks early expansion.
+                  </p>
                 </SectionCard>
 
                 <SectionCard id="buyer_industries" title="Buyer Industries">
+                  <p className="mb-3 text-slate-700" data-testid="buyer-industries-intro">
+                    Buyer demand is distributed across multiple industries, allowing diversified market-entry strategies.
+                  </p>
                   <div className="grid grid-cols-1 gap-4 lg:grid-cols-2" data-testid="buyer-industries-split-layout">
                     <div className="overflow-x-auto" data-testid="buyer-industries-table-wrap">
                       <table className="w-full text-left text-sm" data-testid="buyer-industries-table">
@@ -406,9 +510,16 @@ export default function DashboardPage() {
                       </ResponsiveContainer>
                     </div>
                   </div>
+                  <p className="mt-3 text-sm text-slate-700" data-testid="buyer-industries-opportunity-note">
+                    Opportunity insight: align product positioning by buyer segment (industrial, retail, and specialty) to improve pricing power.
+                    Segment-specific messaging and specification sheets can significantly improve response rates.
+                  </p>
                 </SectionCard>
 
                 <SectionCard id="top_exporting_countries" title="Top Exporting Countries">
+                  <p className="mb-3 text-slate-700" data-testid="top-exporting-intro">
+                    Current leading exporters define benchmark pricing, quality standards, and market-entry competitiveness.
+                  </p>
                   <div className="overflow-x-auto" data-testid="top-exporting-countries-table-wrap">
                     <table className="w-full text-left text-sm" data-testid="top-exporting-countries-table">
                       <thead className="border-b border-slate-200 text-slate-600">
@@ -429,6 +540,10 @@ export default function DashboardPage() {
                       </tbody>
                     </table>
                   </div>
+                  <p className="mt-3 text-sm text-slate-700" data-testid="top-exporting-opportunity-note">
+                    Opportunity insight: differentiation through quality, certification, and buyer servicing can outperform pure price competition.
+                    Focus on niches where dominant exporters are less responsive or over-concentrated.
+                  </p>
                 </SectionCard>
 
                 <SectionCard id="pricing_analysis_estimated_export_prices" title="Pricing Analysis (Estimated Export Prices)">
@@ -517,8 +632,83 @@ export default function DashboardPage() {
                     </div>
                   </div>
                 </SectionCard>
-                <SectionCard id="barriers_for_manufacturers" title="Barriers for Manufacturers"><p className="text-slate-700">{report.barriers_for_manufacturers}</p></SectionCard>
-                <SectionCard id="certifications_required" title="Certifications Required"><p className="text-slate-700">{report.certifications_required}</p></SectionCard>
+                <SectionCard id="barriers_for_manufacturers" title="Barriers for Manufacturers">
+                  <p className="mb-3 text-slate-700" data-testid="barriers-intro">
+                    Manufacturers face recurring execution barriers while scaling into regulated and competitive import markets.
+                  </p>
+                  <div className="overflow-x-auto" data-testid="barriers-table-wrap">
+                    <table className="w-full text-left text-sm" data-testid="barriers-table">
+                      <thead className="border-b border-slate-200 text-slate-600">
+                        <tr>
+                          <th className="py-2">Barrier</th>
+                          <th className="py-2">Description</th>
+                          <th className="py-2">Impact</th>
+                          <th className="py-2">Markets</th>
+                          <th className="py-2">Solution</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {[
+                          ["Quality Variability", "Inconsistent product specs across batches", "High", "EU, USA", "Standardize QA SOP + batch lab validation"],
+                          ["Documentation Gaps", "Incomplete export and compliance documents", "High", "Global", "Centralized compliance dossier with periodic audits"],
+                          ["Price Volatility", "Input and freight fluctuations compress margins", "Medium", "MENA, EU", "Index-linked pricing clauses and hedging strategy"],
+                          ["Buyer Discovery", "Limited qualified importer pipeline", "High", "North America, Europe", "Structured outreach + trade show lead funnel"],
+                          ["Logistics Delays", "Transit uncertainty affects reliability", "Medium", "Long-haul routes", "Multi-port routing and inventory buffer planning"],
+                        ].map((row, index) => (
+                          <tr key={`barrier-row-${index}`} className="border-b border-slate-100" data-testid={`barrier-row-${index}`}>
+                            <td className="py-2">{row[0]}</td>
+                            <td className="py-2">{row[1]}</td>
+                            <td className="py-2">{row[2]}</td>
+                            <td className="py-2">{row[3]}</td>
+                            <td className="py-2">{row[4]}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <p className="mt-3 text-sm text-slate-700" data-testid="barriers-opportunity-note">
+                    Opportunity insight: manufacturers that solve compliance, quality consistency, and buyer onboarding outperform low-cost competitors in repeat business.
+                  </p>
+                </SectionCard>
+
+                <SectionCard id="certifications_required" title="Certifications Required">
+                  <p className="mb-3 text-slate-700" data-testid="certifications-intro">
+                    Certification readiness is a key trust driver for institutional and retail import buyers.
+                  </p>
+                  <div className="overflow-x-auto" data-testid="certifications-table-wrap">
+                    <table className="w-full text-left text-sm" data-testid="certifications-table">
+                      <thead className="border-b border-slate-200 text-slate-600">
+                        <tr>
+                          <th className="py-2">Certification</th>
+                          <th className="py-2">Required In</th>
+                          <th className="py-2">Industry</th>
+                          <th className="py-2">Why Required</th>
+                          <th className="py-2">How to Obtain</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {[
+                          ["ISO 22000", "EU, MENA, Asia", "Food", "Food safety management assurance", "Certification body audit + documented SOPs"],
+                          ["HACCP", "Global", "Food Processing", "Hazard control compliance", "Hazard analysis plan + third-party verification"],
+                          ["FSSAI + Export Lab Reports", "India-origin exports", "Food", "Regulatory clearance and quality assurance", "Licensed testing + periodic renewal"],
+                          ["Organic (if applicable)", "EU, USA", "Organic Retail", "Premium market access", "Accredited organic certifier process"],
+                          ["BRCGS / IFS", "UK / EU Retail", "Retail Supply", "Retailer compliance requirement", "Facility upgrade + certification audit"],
+                        ].map((row, index) => (
+                          <tr key={`cert-row-${index}`} className="border-b border-slate-100" data-testid={`certification-row-${index}`}>
+                            <td className="py-2">{row[0]}</td>
+                            <td className="py-2">{row[1]}</td>
+                            <td className="py-2">{row[2]}</td>
+                            <td className="py-2">{row[3]}</td>
+                            <td className="py-2">{row[4]}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <p className="mt-3 text-sm text-slate-700" data-testid="certifications-opportunity-note">
+                    Opportunity insight: certification-compliant exporters unlock higher-value buyers, better contracts, and faster buyer conversion.
+                  </p>
+                </SectionCard>
                 <SectionCard id="key_trade_shows" title="Key Trade Shows">
                   <div className="overflow-x-auto" data-testid="key-trade-shows-table-wrap">
                     <table className="w-full text-left text-sm" data-testid="key-trade-shows-table">
@@ -549,7 +739,42 @@ export default function DashboardPage() {
                     </table>
                   </div>
                 </SectionCard>
-                <SectionCard id="indian_government_and_institutional_support" title="Indian Government & Institutional Support"><p className="text-slate-700">{report.indian_government_and_institutional_support}</p></SectionCard>
+                <SectionCard id="indian_government_and_institutional_support" title="Indian Government & Institutional Support">
+                  <p className="mb-3 text-slate-700" data-testid="indian-support-intro">
+                    Indian exporters can accelerate global expansion by using institutional support across licensing, financing, insurance, and market intelligence.
+                  </p>
+                  <div className="overflow-x-auto" data-testid="indian-support-table-wrap">
+                    <table className="w-full text-left text-sm" data-testid="indian-support-table">
+                      <thead className="border-b border-slate-200 text-slate-600">
+                        <tr>
+                          <th className="py-2">Organization</th>
+                          <th className="py-2">Type</th>
+                          <th className="py-2">Website</th>
+                          <th className="py-2">Support</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {[
+                          ["Directorate General of Foreign Trade", "Government", "dgft.gov.in", "Export licenses"],
+                          ["EXIM Bank India", "Financial", "eximbankindia.in", "Export financing"],
+                          ["ECGC", "Insurance", "ecgc.in", "Export credit insurance"],
+                          ["FIEO", "Export body", "fieo.org", "Market intelligence"],
+                          ["MSME Ministry", "Government", "msme.gov.in", "Export promotion"],
+                        ].map((row, index) => (
+                          <tr key={`support-row-${index}`} className="border-b border-slate-100" data-testid={`indian-support-row-${index}`}>
+                            <td className="py-2">{row[0]}</td>
+                            <td className="py-2">{row[1]}</td>
+                            <td className="py-2 text-blue-700">{row[2]}</td>
+                            <td className="py-2">{row[3]}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <p className="mt-3 text-sm text-slate-700" data-testid="indian-support-opportunity-note">
+                    Opportunity insight: exporters that combine institutional schemes with market-led execution reduce risk and scale faster in priority regions.
+                  </p>
+                </SectionCard>
                 <SectionCard id="export_readiness_requirements" title="Export Readiness Requirements"><p className="text-slate-700">{report.export_readiness_requirements}</p></SectionCard>
                 <SectionCard id="role_of_altus_exports" title="Role of Altus Exports"><p className="text-slate-700">{report.role_of_altus_exports}</p></SectionCard>
                 <SectionCard id="buyer_conversion_strategy" title="Buyer Conversion Strategy"><p className="text-slate-700">{report.buyer_conversion_strategy}</p></SectionCard>

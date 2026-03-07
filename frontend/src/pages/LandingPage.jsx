@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { Globe, BarChart3, Zap, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -68,147 +69,244 @@ export default function LandingPage() {
   };
 
   return (
-    <div className="trade-root" data-testid="landing-page">
-      <header className="mx-auto flex w-full max-w-7xl items-center justify-between px-6 pt-6 md:px-12" data-testid="landing-top-bar">
-        <div className="flex items-center gap-3" data-testid="landing-logo-wrap">
-          <Link to="/" data-testid="landing-logo-home-link">
-            <img src="/altus-connect-logo.png" alt="Altus Connect logo" className="h-10 w-auto rounded-md" data-testid="landing-logo-image" />
-          </Link>
-        </div>
+    <div className="min-h-screen" data-testid="landing-page">
+      {/* Hero Section with Dark Background */}
+      <section 
+        className="relative min-h-[90vh] bg-[#0a1628] overflow-hidden"
+        data-testid="landing-hero-section"
+      >
+        {/* World Map Background */}
+        <div 
+          className="absolute inset-0 opacity-30"
+          style={{
+            backgroundImage: `url('/contact-trade-map.jpg')`,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+            filter: 'brightness(0.4) hue-rotate(200deg)',
+          }}
+        />
+        
+        {/* Gradient Overlay */}
+        <div className="absolute inset-0 bg-gradient-to-b from-[#0a1628]/80 via-[#0a1628]/60 to-[#0a1628]" />
+        
+        {/* Grid Pattern Overlay */}
+        <div 
+          className="absolute inset-0 opacity-10"
+          style={{
+            backgroundImage: `
+              linear-gradient(rgba(59, 130, 246, 0.3) 1px, transparent 1px),
+              linear-gradient(90deg, rgba(59, 130, 246, 0.3) 1px, transparent 1px)
+            `,
+            backgroundSize: '50px 50px',
+          }}
+        />
 
-        <div className="flex items-center gap-2" data-testid="landing-auth-buttons-wrap">
-          <Button asChild variant="outline" data-testid="landing-top-login-button">
-            <Link to="/auth?mode=login" data-testid="landing-top-login-link">Login</Link>
-          </Button>
-          <Button asChild data-testid="landing-top-register-button">
-            <Link to="/auth?mode=register" data-testid="landing-top-register-link">Register</Link>
-          </Button>
-        </div>
-      </header>
+        {/* Header */}
+        <header className="relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between px-6 py-5 md:px-12" data-testid="landing-top-bar">
+          <div className="flex items-center gap-3" data-testid="landing-logo-wrap">
+            <Link to="/" data-testid="landing-logo-home-link">
+              <img src="/altus-connect-logo.png" alt="Altus Connect logo" className="h-10 w-auto rounded-md" data-testid="landing-logo-image" />
+            </Link>
+          </div>
 
-      <main className="mx-auto min-h-screen w-full max-w-7xl space-y-8 px-6 py-10 md:px-12" data-testid="landing-main">
-        <section className="stagger-in space-y-5" data-testid="landing-hero-copy">
-          <p className="text-xs uppercase tracking-[0.2em] text-primary" data-testid="landing-kicker">Export Intelligence Platform</p>
-          <h1 className="mt-4 font-['Outfit'] text-4xl font-bold leading-tight sm:text-5xl lg:text-6xl" data-testid="landing-headline">
-            Generate global export opportunities instantly
+          <div className="flex items-center gap-2" data-testid="landing-auth-buttons-wrap">
+            <Button asChild variant="ghost" className="text-white hover:bg-white/10" data-testid="landing-top-login-button">
+              <Link to="/auth?mode=login" data-testid="landing-top-login-link">Login</Link>
+            </Button>
+            <Button asChild className="bg-blue-600 hover:bg-blue-700" data-testid="landing-top-register-button">
+              <Link to="/auth?mode=register" data-testid="landing-top-register-link">Register</Link>
+            </Button>
+          </div>
+        </header>
+
+        {/* Hero Content */}
+        <div className="relative z-10 mx-auto max-w-7xl px-6 pt-12 pb-20 md:px-12 md:pt-20">
+          {/* Badge */}
+          <div className="mb-8" data-testid="landing-badge-wrap">
+            <span className="inline-flex items-center gap-2 rounded-full bg-blue-900/50 border border-blue-700/50 px-4 py-2 text-sm font-medium text-blue-300" data-testid="landing-badge">
+              <span className="h-2 w-2 rounded-full bg-blue-400 animate-pulse"></span>
+              AI-POWERED EXPORT INTELLIGENCE
+            </span>
+          </div>
+
+          {/* Main Headline */}
+          <h1 className="max-w-4xl font-['Outfit'] text-4xl font-bold leading-tight text-white sm:text-5xl lg:text-6xl" data-testid="landing-headline">
+            Find Global Buyers for Your Product{" "}
+            <span className="text-[#5eb8ff]">in Seconds</span>
           </h1>
-          <p className="max-w-3xl text-sm text-muted-foreground md:text-base" data-testid="landing-description">
-            Get product-specific market, importing countries, pricing, compliance, buyers information and outreach strategy in minutes.
+
+          {/* Description */}
+          <p className="mt-6 max-w-2xl text-lg text-slate-300 leading-relaxed" data-testid="landing-description">
+            Enter your product name to instantly generate a detailed export opportunity report including global demand, importing countries, buyer industries, and pricing insights.
           </p>
 
-          <form className="glass-panel mt-6 w-full rounded-xl border border-border/70 p-4" onSubmit={handleStart} data-testid="landing-product-form">
-            <div data-testid="landing-product-left-panel">
-              <p className="mb-2 text-sm font-medium" data-testid="landing-product-input-label">Enter Your Product Name</p>
-              <Input
-                value={productName}
-                onChange={(event) => setProductName(event.target.value)}
-                placeholder="Enter product name (e.g., Organic Honey, Black Pepper)"
-                required
-                className="h-14 w-full border-primary/50 text-base font-medium md:text-lg"
-                data-testid="landing-product-input"
-              />
-              <div className="mt-2 flex justify-center" data-testid="landing-generate-button-wrap">
-                <Button type="submit" className="h-12 w-full px-6 md:w-2/3" data-testid="landing-generate-button">
-                  Show me Export Opportunities
-                </Button>
+          {/* Feature Badges */}
+          <div className="mt-8 flex flex-wrap items-center gap-6" data-testid="landing-feature-badges">
+            <div className="flex items-center gap-2 text-slate-300" data-testid="landing-badge-countries">
+              <Globe className="h-5 w-5 text-blue-400" />
+              <span className="text-sm font-medium">195 Countries Covered</span>
+            </div>
+            <div className="flex items-center gap-2 text-slate-300" data-testid="landing-badge-data">
+              <BarChart3 className="h-5 w-5 text-orange-400" />
+              <span className="text-sm font-medium">Trade Intelligence Data</span>
+            </div>
+            <div className="flex items-center gap-2 text-slate-300" data-testid="landing-badge-ai">
+              <Zap className="h-5 w-5 text-yellow-400" />
+              <span className="text-sm font-medium">Instant AI Report</span>
+            </div>
+          </div>
+
+          {/* Search Form */}
+          <form className="mt-10 max-w-2xl" onSubmit={handleStart} data-testid="landing-product-form">
+            <div className="flex flex-col gap-3 sm:flex-row" data-testid="landing-search-wrap">
+              <div className="relative flex-1">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
+                <Input
+                  value={productName}
+                  onChange={(event) => setProductName(event.target.value)}
+                  placeholder="Enter your product (e.g., Organic Honey, Black Pepper, Carbon Black)"
+                  required
+                  className="h-14 w-full pl-12 bg-white/10 border-white/20 text-white placeholder:text-slate-400 text-base focus:bg-white/15 focus:border-blue-500"
+                  data-testid="landing-product-input"
+                />
               </div>
+              <Button type="submit" className="h-14 px-8 bg-blue-600 hover:bg-blue-700 text-base font-semibold whitespace-nowrap" data-testid="landing-generate-button">
+                Generate Report
+              </Button>
             </div>
           </form>
-        </section>
+        </div>
+      </section>
 
-        <section className="grid grid-cols-1 gap-4 md:grid-cols-3" data-testid="landing-value-grid">
-          <div className="glass-panel rounded-xl border border-border/70 p-4" data-testid="landing-value-card-1">
-            <p className="text-sm font-semibold" data-testid="landing-value-card-1-title">Market Opportunity</p>
-            <p className="mt-2 text-sm text-muted-foreground" data-testid="landing-value-card-1-text">
-              Discover where global demand is strongest and where your product can scale fastest.
-            </p>
+      {/* Value Proposition Section */}
+      <section className="bg-slate-50 py-16" data-testid="landing-value-section">
+        <div className="mx-auto max-w-7xl px-6 md:px-12">
+          <h2 className="text-center font-['Outfit'] text-3xl font-bold text-slate-900 mb-12" data-testid="landing-value-title">
+            Everything You Need to Export Successfully
+          </h2>
+          
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-3" data-testid="landing-value-grid">
+            <div className="rounded-xl bg-white border border-slate-200 p-6 shadow-sm hover:shadow-md transition-shadow" data-testid="landing-value-card-1">
+              <div className="w-12 h-12 rounded-lg bg-blue-100 flex items-center justify-center mb-4">
+                <Globe className="h-6 w-6 text-blue-600" />
+              </div>
+              <h3 className="text-lg font-semibold text-slate-900" data-testid="landing-value-card-1-title">Market Opportunity</h3>
+              <p className="mt-2 text-slate-600" data-testid="landing-value-card-1-text">
+                Discover where global demand is strongest and where your product can scale fastest.
+              </p>
+            </div>
+            
+            <div className="rounded-xl bg-white border border-slate-200 p-6 shadow-sm hover:shadow-md transition-shadow" data-testid="landing-value-card-2">
+              <div className="w-12 h-12 rounded-lg bg-orange-100 flex items-center justify-center mb-4">
+                <BarChart3 className="h-6 w-6 text-orange-600" />
+              </div>
+              <h3 className="text-lg font-semibold text-slate-900" data-testid="landing-value-card-2-title">Trade Intelligence</h3>
+              <p className="mt-2 text-slate-600" data-testid="landing-value-card-2-text">
+                Get importing countries, buyers, pricing signals, and trade trends in one report.
+              </p>
+            </div>
+            
+            <div className="rounded-xl bg-white border border-slate-200 p-6 shadow-sm hover:shadow-md transition-shadow" data-testid="landing-value-card-3">
+              <div className="w-12 h-12 rounded-lg bg-green-100 flex items-center justify-center mb-4">
+                <Zap className="h-6 w-6 text-green-600" />
+              </div>
+              <h3 className="text-lg font-semibold text-slate-900" data-testid="landing-value-card-3-title">Go-To-Market Guidance</h3>
+              <p className="mt-2 text-slate-600" data-testid="landing-value-card-3-text">
+                Use compliance, risk, and strategy insights to make export decisions with confidence.
+              </p>
+            </div>
           </div>
-          <div className="glass-panel rounded-xl border border-border/70 p-4" data-testid="landing-value-card-2">
-            <p className="text-sm font-semibold" data-testid="landing-value-card-2-title">Trade Intelligence</p>
-            <p className="mt-2 text-sm text-muted-foreground" data-testid="landing-value-card-2-text">
-              Get importing countries, buyers, pricing signals, and trade trends in one report.
-            </p>
-          </div>
-          <div className="glass-panel rounded-xl border border-border/70 p-4" data-testid="landing-value-card-3">
-            <p className="text-sm font-semibold" data-testid="landing-value-card-3-title">Go-To-Market Guidance</p>
-            <p className="mt-2 text-sm text-muted-foreground" data-testid="landing-value-card-3-text">
-              Use compliance, risk, and strategy insights to make export decisions with confidence.
-            </p>
-          </div>
-        </section>
+        </div>
+      </section>
 
-        <section className="glass-panel rounded-xl border border-border/70 p-5" data-testid="landing-contact-form-section">
-          <h2 className="font-['Outfit'] text-2xl" data-testid="landing-contact-form-title">Talk to our export advisory team</h2>
-          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2" data-testid="landing-contact-grid">
-            <form className="grid grid-cols-1 gap-3" onSubmit={handleContactSubmit} data-testid="landing-contact-form">
-              <div className="space-y-1" data-testid="landing-contact-name-wrap">
-                <p className="text-sm" data-testid="landing-contact-name-label">Name *</p>
-                <Input value={contactForm.name} onChange={(event) => updateContactField("name", event.target.value)} required data-testid="landing-contact-name-input" />
+      {/* Contact Form Section */}
+      <section className="bg-white py-16" data-testid="landing-contact-form-section">
+        <div className="mx-auto max-w-7xl px-6 md:px-12">
+          <h2 className="font-['Outfit'] text-3xl font-bold text-slate-900 mb-8" data-testid="landing-contact-form-title">
+            Talk to our export advisory team
+          </h2>
+          
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-2" data-testid="landing-contact-grid">
+            <form className="grid grid-cols-1 gap-4" onSubmit={handleContactSubmit} data-testid="landing-contact-form">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="space-y-2" data-testid="landing-contact-name-wrap">
+                  <label className="text-sm font-medium text-slate-700" data-testid="landing-contact-name-label">Name *</label>
+                  <Input value={contactForm.name} onChange={(event) => updateContactField("name", event.target.value)} required className="border-slate-300" data-testid="landing-contact-name-input" />
+                </div>
+                <div className="space-y-2" data-testid="landing-contact-company-wrap">
+                  <label className="text-sm font-medium text-slate-700" data-testid="landing-contact-company-label">Company</label>
+                  <Input value={contactForm.company} onChange={(event) => updateContactField("company", event.target.value)} className="border-slate-300" data-testid="landing-contact-company-input" />
+                </div>
               </div>
-              <div className="space-y-1" data-testid="landing-contact-company-wrap">
-                <p className="text-sm" data-testid="landing-contact-company-label">Company</p>
-                <Input value={contactForm.company} onChange={(event) => updateContactField("company", event.target.value)} data-testid="landing-contact-company-input" />
+              
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="space-y-2" data-testid="landing-contact-email-wrap">
+                  <label className="text-sm font-medium text-slate-700" data-testid="landing-contact-email-label">Email *</label>
+                  <Input type="email" value={contactForm.email} onChange={(event) => updateContactField("email", event.target.value)} required className="border-slate-300" data-testid="landing-contact-email-input" />
+                </div>
+                <div className="space-y-2" data-testid="landing-contact-phone-wrap">
+                  <label className="text-sm font-medium text-slate-700" data-testid="landing-contact-phone-label">Phone Number *</label>
+                  <Input value={contactForm.phone} onChange={(event) => updateContactField("phone", event.target.value)} required className="border-slate-300" data-testid="landing-contact-phone-input" />
+                </div>
               </div>
-              <div className="space-y-1" data-testid="landing-contact-email-wrap">
-                <p className="text-sm" data-testid="landing-contact-email-label">Email *</p>
-                <Input type="email" value={contactForm.email} onChange={(event) => updateContactField("email", event.target.value)} required data-testid="landing-contact-email-input" />
+              
+              <div className="space-y-2" data-testid="landing-contact-products-wrap">
+                <label className="text-sm font-medium text-slate-700" data-testid="landing-contact-products-label">Products you want to export *</label>
+                <Input value={contactForm.products} onChange={(event) => updateContactField("products", event.target.value)} required className="border-slate-300" data-testid="landing-contact-products-input" />
               </div>
-              <div className="space-y-1" data-testid="landing-contact-phone-wrap">
-                <p className="text-sm" data-testid="landing-contact-phone-label">Phone Number *</p>
-                <Input value={contactForm.phone} onChange={(event) => updateContactField("phone", event.target.value)} required data-testid="landing-contact-phone-input" />
-              </div>
-              <div className="space-y-1" data-testid="landing-contact-products-wrap">
-                <p className="text-sm" data-testid="landing-contact-products-label">Products you want to export *</p>
-                <Input value={contactForm.products} onChange={(event) => updateContactField("products", event.target.value)} required data-testid="landing-contact-products-input" />
-              </div>
-              <div className="space-y-1" data-testid="landing-contact-message-wrap">
-                <p className="text-sm" data-testid="landing-contact-message-label">Message</p>
+              
+              <div className="space-y-2" data-testid="landing-contact-message-wrap">
+                <label className="text-sm font-medium text-slate-700" data-testid="landing-contact-message-label">Message</label>
                 <Textarea
                   rows={4}
                   value={contactForm.message}
                   onChange={(event) => updateContactField("message", event.target.value)}
                   placeholder="Share your target countries, quantity plans, or timelines."
+                  className="border-slate-300"
                   data-testid="landing-contact-message-input"
                 />
               </div>
+              
               <div data-testid="landing-contact-submit-wrap">
-                <Button type="submit" disabled={submittingContact} className="w-full md:w-1/2" data-testid="landing-contact-submit-button">
+                <Button type="submit" disabled={submittingContact} className="bg-blue-600 hover:bg-blue-700 px-8" data-testid="landing-contact-submit-button">
                   {submittingContact ? "Submitting..." : "Submit Inquiry"}
                 </Button>
               </div>
             </form>
 
-            <div className="overflow-hidden rounded-lg border border-border/70" data-testid="landing-contact-photo-wrap">
+            <div className="overflow-hidden rounded-xl border border-slate-200 shadow-sm" data-testid="landing-contact-photo-wrap">
               <img
                 src="/contact-trade-map.jpg"
                 alt="Global map with trade connections"
-                className="h-full min-h-[360px] w-full object-cover object-center"
+                className="h-full min-h-[400px] w-full object-cover object-center"
                 data-testid="landing-contact-photo"
               />
             </div>
           </div>
-        </section>
-      </main>
+        </div>
+      </section>
 
-      <footer className="mt-8 border-t border-border/70 bg-background/70" data-testid="landing-footer">
-        <div className="mx-auto w-full max-w-7xl px-6 py-6 text-sm md:px-12" data-testid="landing-footer-content">
-          <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between" data-testid="landing-footer-main-row">
+      {/* Footer */}
+      <footer className="bg-slate-900 text-white" data-testid="landing-footer">
+        <div className="mx-auto max-w-7xl px-6 py-12 md:px-12" data-testid="landing-footer-content">
+          <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between" data-testid="landing-footer-main-row">
             <div data-testid="landing-footer-left">
-              <p className="font-semibold" data-testid="landing-footer-company">Altus Edge LLP</p>
-              <p className="mt-2 whitespace-pre-line text-muted-foreground" data-testid="landing-footer-address">
+              <img src="/altus-connect-logo.png" alt="Altus Connect" className="h-10 w-auto mb-4" />
+              <p className="font-semibold text-lg" data-testid="landing-footer-company">Altus Edge LLP</p>
+              <p className="mt-2 text-slate-400 whitespace-pre-line" data-testid="landing-footer-address">
                 Plot 6, Tajpur Mod, Goyla Gaon
                 {"\n"}Najafgarh, New Delhi 110071, INDIA
               </p>
             </div>
 
             <div className="md:text-right" data-testid="landing-footer-right">
-              <p data-testid="landing-footer-email">Email: info@altusconnect.com</p>
-              <p className="mt-1" data-testid="landing-footer-phone-us">Phone (US): +1 646 762 5015</p>
-              <p className="mt-1" data-testid="landing-footer-phone-in">Phone (India): +91 99583 77053</p>
+              <p className="text-slate-400" data-testid="landing-footer-email">Email: info@altusconnect.com</p>
+              <p className="mt-2 text-slate-400" data-testid="landing-footer-phone-us">Phone (US): +1 646 762 5015</p>
+              <p className="mt-1 text-slate-400" data-testid="landing-footer-phone-in">Phone (India): +91 99583 77053</p>
             </div>
           </div>
 
-          <div className="mt-4 border-t border-border/70 pt-3 text-center text-xs text-muted-foreground" data-testid="landing-footer-tagline-line">
+          <div className="mt-8 pt-8 border-t border-slate-800 text-center text-sm text-slate-500" data-testid="landing-footer-tagline-line">
             Turning global trade data into actionable export opportunities for manufacturers and exporters.
           </div>
         </div>

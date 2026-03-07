@@ -12,7 +12,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Download } from "lucide-react";
+import { Download, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -337,8 +337,15 @@ export default function DashboardPage() {
 
             {generating && (
               <Card className="bg-white border border-slate-200" data-testid="dashboard-generating-status-card">
-                <CardContent className="p-4 text-sm text-slate-600" data-testid="dashboard-generating-status-text">
-                  Generating report for {queryProduct || "selected product"}...
+                <CardContent className="p-8 flex flex-col items-center justify-center gap-4" data-testid="dashboard-generating-status-text">
+                  <Loader2 className="h-10 w-10 text-blue-600 animate-spin" />
+                  <div className="text-center">
+                    <p className="text-lg font-semibold text-slate-800">Generating report for {queryProduct || "selected product"}</p>
+                    <p className="text-sm text-slate-500 mt-1">Analyzing global trade data and market opportunities...</p>
+                  </div>
+                  <div className="w-full max-w-md bg-slate-100 rounded-full h-2 overflow-hidden">
+                    <div className="bg-blue-600 h-full rounded-full animate-pulse" style={{ width: "70%" }}></div>
+                  </div>
                 </CardContent>
               </Card>
             )}
@@ -812,10 +819,18 @@ export default function DashboardPage() {
 
 
               </div>
-            ) : (
-              <Card className="bg-white border border-slate-200" data-testid="dashboard-empty-state-card">
-                <CardContent className="p-6 text-sm text-slate-600" data-testid="dashboard-empty-state-text">
-                  Please enter a product on Home page to generate the full export dashboard report.
+            ) : !generating && (
+              <Card className="bg-gradient-to-br from-blue-50 to-slate-50 border border-slate-200" data-testid="dashboard-empty-state-card">
+                <CardContent className="p-8 flex flex-col items-center justify-center gap-4 text-center">
+                  <div className="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center">
+                    <svg className="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                  </div>
+                  <div>
+                    <p className="text-lg font-semibold text-slate-800">Search for a Product</p>
+                    <p className="text-sm text-slate-500 mt-1">Use the search box to generate an export opportunity report</p>
+                  </div>
                 </CardContent>
               </Card>
             )}

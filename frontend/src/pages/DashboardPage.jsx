@@ -38,6 +38,25 @@ const SIDEBAR_SECTIONS = [
   { id: "testing_quality", label: "Testing & Quality", category: "export_readiness" },
   { id: "barriers_for_exporters", label: "Barriers for Exporters", category: "export_readiness" },
   { id: "readiness_checklist", label: "Readiness Checklist", category: "export_readiness" },
+  { id: "trade_development", label: "Trade Development Resources", category: "header" },
+  { id: "major_trade_shows", label: "Major Trade Shows", category: "trade_development" },
+  { id: "industry_associations", label: "Industry Associations", category: "trade_development" },
+  { id: "government_export_schemes", label: "Government Export Schemes", category: "trade_development" },
+  { id: "export_promotion_councils", label: "Export Promotion Councils", category: "trade_development" },
+  { id: "embassy_trade_offices", label: "Embassy Trade Offices", category: "trade_development" },
+  { id: "market_entry_strategy", label: "Market Entry Strategy", category: "header" },
+  { id: "best_entry_markets", label: "Best Entry Markets", category: "market_entry" },
+  { id: "recommended_target_countries", label: "Target Countries", category: "market_entry" },
+  { id: "distribution_channels", label: "Distribution Channels", category: "market_entry" },
+  { id: "local_partner_opportunities", label: "Local Partners", category: "market_entry" },
+  { id: "trade_routes_logistics", label: "Trade Routes & Logistics", category: "market_entry" },
+  { id: "altus_connect_help", label: "How Altus Connect Helps", category: "header" },
+  { id: "market_opportunity_identification", label: "Market Opportunity", category: "altus_help" },
+  { id: "buyer_identification", label: "Buyer Identification", category: "altus_help" },
+  { id: "targeted_buyer_outreach", label: "Targeted Outreach", category: "altus_help" },
+  { id: "inquiry_lead_generation", label: "Inquiry & Leads", category: "altus_help" },
+  { id: "buyer_introductions", label: "Buyer Introductions", category: "altus_help" },
+  { id: "export_growth_support", label: "Export Growth Support", category: "altus_help" },
 ];
 
 const PIE_COLORS = ["#2563eb", "#38bdf8", "#14b8a6", "#f59e0b", "#f97316"];
@@ -1786,6 +1805,625 @@ export default function DashboardPage() {
                 </SectionCard>
 
                 {/* ==================== END EXPORT READINESS SECTION ==================== */}
+
+                {/* ==================== TRADE DEVELOPMENT RESOURCES SECTION ==================== */}
+
+                <SectionCard activeSection={activeSection} id="major_trade_shows" title="Major Trade Shows">
+                  <p className="mb-4 text-slate-700">
+                    Trade shows are one of the most effective ways for {productLabel} exporters to meet international buyers.
+                    <span className="font-medium"> Many exporters secure their first global customers through trade exhibitions.</span>
+                  </p>
+                  
+                  {/* Event Cards */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                    {[
+                      { name: `${productLabel} International Expo`, location: "Dubai, UAE", industry: `${productLabel} Trade`, exhibitors: "1,500+", visitors: "25,000+", next: "February 2026" },
+                      { name: `Global ${productLabel} Summit`, location: "Frankfurt, Germany", industry: "Industry Trade", exhibitors: "2,000+", visitors: "35,000+", next: "May 2026" },
+                      { name: "China Import Export Fair", location: "Guangzhou, China", industry: "Multi-sector", exhibitors: "25,000+", visitors: "200,000+", next: "April 2026" },
+                      { name: `${productLabel} Asia Connect`, location: "Singapore", industry: "APAC Trade", exhibitors: "800+", visitors: "15,000+", next: "September 2026" },
+                    ].map((show, index) => (
+                      <div key={`show-card-${index}`} className="p-4 bg-white border border-slate-200 rounded-lg hover:shadow-md transition-shadow">
+                        <h4 className="font-semibold text-blue-700">{show.name}</h4>
+                        <p className="text-sm text-slate-600 mt-1">{show.location}</p>
+                        <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+                          <div><span className="text-slate-500">Industry:</span> <span className="font-medium">{show.industry}</span></div>
+                          <div><span className="text-slate-500">Exhibitors:</span> <span className="font-medium">{show.exhibitors}</span></div>
+                          <div><span className="text-slate-500">Visitors:</span> <span className="font-medium">{show.visitors}</span></div>
+                          <div><span className="text-slate-500">Next Event:</span> <span className="font-medium text-green-600">{show.next}</span></div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  
+                  <div className="p-4 bg-blue-50 border border-blue-100 rounded-lg">
+                    <p className="text-sm text-blue-800">
+                      <span className="font-semibold">Insight:</span> Trade shows provide an opportunity to showcase {productLabel}, connect with international buyers, and understand industry trends.
+                    </p>
+                  </div>
+                </SectionCard>
+
+                <SectionCard activeSection={activeSection} id="industry_associations" title="Industry Associations">
+                  <p className="mb-4 text-slate-700">
+                    Industry associations help {productLabel} exporters with industry standards, market insights, networking opportunities, and advocacy.
+                    <span className="font-medium"> Membership can help exporters stay informed and connected with industry leaders.</span>
+                  </p>
+                  
+                  {/* Association Cards */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+                    {[
+                      { name: "Federation of Indian Export Organisations", region: "India", industry: "Multi-sector", members: "100,000+" },
+                      { name: "International Trade Centre", region: "Global", industry: "Trade Development", members: "Global Network" },
+                      { name: "World Trade Organization", region: "Global", industry: "Trade Policy", members: "164 Countries" },
+                      { name: "US Chamber of Commerce", region: "USA", industry: "Business", members: "3M+ Companies" },
+                      { name: "European Business Council", region: "Europe", industry: "Trade", members: "20,000+" },
+                      { name: "Asian Trade Association", region: "Asia-Pacific", industry: "Regional Trade", members: "50,000+" },
+                    ].map((assoc, index) => (
+                      <div key={`assoc-${index}`} className="p-4 bg-slate-50 border border-slate-200 rounded-lg">
+                        <h4 className="font-semibold text-slate-800 text-sm">{assoc.name}</h4>
+                        <div className="mt-2 space-y-1 text-xs">
+                          <p><span className="text-slate-500">Region:</span> <span className="font-medium">{assoc.region}</span></p>
+                          <p><span className="text-slate-500">Industry:</span> <span className="font-medium">{assoc.industry}</span></p>
+                          <p><span className="text-slate-500">Members:</span> <span className="font-medium text-blue-600">{assoc.members}</span></p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </SectionCard>
+
+                <SectionCard activeSection={activeSection} id="government_export_schemes" title="Government Export Schemes">
+                  <p className="mb-4 text-slate-700">
+                    Many governments provide financial incentives and support programs to encourage exports.
+                    <span className="font-medium"> {productLabel} exporters should explore these programs to reduce costs and expand global reach.</span>
+                  </p>
+                  
+                  {/* Benefit Cards */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                    {[
+                      { scheme: "RoDTEP", benefit: "Refund of duties and taxes", eligibility: "Indian exporters", purpose: "Improve export competitiveness" },
+                      { scheme: "Market Access Initiative", benefit: "Export promotion support", eligibility: "Registered exporters", purpose: "Market development activities" },
+                      { scheme: "Export Credit Guarantee", benefit: "Export payment protection", eligibility: "All exporters", purpose: "Risk mitigation" },
+                      { scheme: "Interest Equalization Scheme", benefit: "Reduced interest rates", eligibility: "MSME exporters", purpose: "Working capital support" },
+                    ].map((scheme, index) => (
+                      <div key={`scheme-${index}`} className="p-4 bg-green-50 border border-green-200 rounded-lg">
+                        <div className="flex items-center gap-2 mb-2">
+                          <div className="w-8 h-8 rounded-full bg-green-500 text-white flex items-center justify-center text-xs font-bold">{index + 1}</div>
+                          <h4 className="font-semibold text-green-800">{scheme.scheme}</h4>
+                        </div>
+                        <p className="text-sm text-green-700 font-medium">{scheme.benefit}</p>
+                        <div className="mt-2 text-xs text-slate-600">
+                          <p><span className="font-medium">Eligibility:</span> {scheme.eligibility}</p>
+                          <p><span className="font-medium">Purpose:</span> {scheme.purpose}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </SectionCard>
+
+                <SectionCard activeSection={activeSection} id="export_promotion_councils" title="Export Promotion Councils">
+                  <p className="mb-4 text-slate-700">
+                    Export Promotion Councils (EPCs) help {productLabel} exporters connect with global markets through buyer-seller meets, export training, market research, and trade delegations.
+                  </p>
+                  
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm">
+                      <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                        <tr>
+                          <th className="py-3 px-4">Council</th>
+                          <th className="py-3 px-4">Sector</th>
+                          <th className="py-3 px-4">Services</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {[
+                          ["Chemicals & Allied Products EPC", "Chemicals", "Trade fairs, buyer meets, market research"],
+                          ["Engineering Export Promotion Council", "Engineering", "Trade delegations, export assistance"],
+                          ["APEDA", "Food & Agriculture", "Market development, quality certification"],
+                          ["Pharmaceuticals EPC", "Pharma", "Regulatory guidance, buyer connections"],
+                          ["Gem & Jewellery EPC", "Jewellery", "International exhibitions, buyer sourcing"],
+                        ].map((row, index) => (
+                          <tr key={`epc-row-${index}`} className="border-b border-slate-100 hover:bg-slate-50">
+                            <td className="py-3 px-4 font-medium">{row[0]}</td>
+                            <td className="py-3 px-4">{row[1]}</td>
+                            <td className="py-3 px-4">{row[2]}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </SectionCard>
+
+                <SectionCard activeSection={activeSection} id="embassy_trade_offices" title="Embassy Trade Offices">
+                  <p className="mb-4 text-slate-700">
+                    Embassies and consulates have commercial sections dedicated to promoting trade.
+                    <span className="font-medium"> They help {productLabel} exporters with market intelligence, business matchmaking, and regulatory guidance.</span>
+                  </p>
+                  
+                  {/* Regional Contact Cards */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                    {[
+                      { embassy: "US Commercial Service", region: "North America", services: "Market intelligence, buyer introductions" },
+                      { embassy: "UK Dept for Business & Trade", region: "Europe", services: "Export support, trade missions" },
+                      { embassy: "Indian Embassy Trade Wing", region: "Various", services: "Business facilitation, introductions" },
+                      { embassy: "German Chamber of Commerce", region: "Germany/EU", services: "Market entry, partner search" },
+                      { embassy: "Japan External Trade Org", region: "Asia-Pacific", services: "Trade promotion, matchmaking" },
+                      { embassy: "UAE Trade Office", region: "Middle East", services: "Regional market access" },
+                    ].map((office, index) => (
+                      <div key={`embassy-${index}`} className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                        <h4 className="font-semibold text-blue-800 text-sm">{office.embassy}</h4>
+                        <p className="text-xs text-blue-600 mt-1">{office.region}</p>
+                        <p className="text-xs text-slate-600 mt-2">{office.services}</p>
+                      </div>
+                    ))}
+                  </div>
+                  
+                  {/* Trade Network Strength Indicator */}
+                  <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg">
+                    <h4 className="font-semibold text-slate-800 mb-3">Trade Network Strength</h4>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                      {[
+                        { resource: "Trade Shows", availability: "High" },
+                        { resource: "Associations", availability: "High" },
+                        { resource: "Government Support", availability: "High" },
+                        { resource: "Trade Missions", availability: "Medium" },
+                      ].map((item, index) => (
+                        <div key={`network-${index}`} className="text-center">
+                          <p className="text-xs text-slate-500">{item.resource}</p>
+                          <span className={`text-sm font-semibold ${
+                            item.availability === "High" ? "text-green-600" : "text-yellow-600"
+                          }`}>{item.availability}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="mt-4 text-center">
+                      <span className="text-sm font-semibold text-green-700 bg-green-100 px-4 py-2 rounded-full">Trade Network Strength: Strong</span>
+                    </div>
+                  </div>
+                </SectionCard>
+
+                {/* ==================== END TRADE DEVELOPMENT RESOURCES ==================== */}
+
+                {/* ==================== MARKET ENTRY STRATEGY SECTION ==================== */}
+
+                <SectionCard activeSection={activeSection} id="best_entry_markets" title="Best Entry Markets">
+                  <p className="mb-4 text-slate-700">
+                    These markets show strong demand for {productLabel} combined with manageable competition, making them ideal entry points for exporters seeking to establish an international presence.
+                  </p>
+                  
+                  {/* Ranking Chart */}
+                  <div className="space-y-3 mb-6">
+                    {[
+                      { country: "UAE", score: 9.2, demand: "High", competition: "Low" },
+                      { country: "Vietnam", score: 8.9, demand: "High", competition: "Medium" },
+                      { country: "Poland", score: 8.3, demand: "Medium", competition: "Low" },
+                      { country: "Mexico", score: 7.8, demand: "Medium", competition: "Medium" },
+                      { country: "Indonesia", score: 7.5, demand: "High", competition: "Medium" },
+                    ].map((market, index) => (
+                      <div key={`entry-market-${index}`} className="flex items-center gap-4">
+                        <span className="w-20 text-sm font-medium text-slate-700">{market.country}</span>
+                        <div className="flex-1 bg-slate-100 rounded-full h-6 overflow-hidden">
+                          <div 
+                            className="h-full bg-gradient-to-r from-blue-500 to-blue-600 rounded-full flex items-center justify-end pr-2"
+                            style={{ width: `${market.score * 10}%` }}
+                          >
+                            <span className="text-xs font-bold text-white">{market.score}</span>
+                          </div>
+                        </div>
+                        <span className={`text-xs px-2 py-1 rounded ${
+                          market.competition === "Low" ? "bg-green-100 text-green-700" : "bg-yellow-100 text-yellow-700"
+                        }`}>{market.competition} Competition</span>
+                      </div>
+                    ))}
+                  </div>
+                </SectionCard>
+
+                <SectionCard activeSection={activeSection} id="recommended_target_countries" title="Recommended Target Countries">
+                  <p className="mb-4 text-slate-700">
+                    Beyond top entry markets, these countries offer long-term growth opportunities for {productLabel} exporters once initial markets are established.
+                  </p>
+                  
+                  {/* Opportunity Tiers */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
+                      <h4 className="font-semibold text-green-800 mb-3">Tier 1: Immediate Opportunity</h4>
+                      <ul className="space-y-2">
+                        {["UAE", "Vietnam", "Poland", "Singapore"].map((country, i) => (
+                          <li key={`tier1-${i}`} className="flex items-center gap-2 text-sm text-green-700">
+                            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><circle cx="10" cy="10" r="4"/></svg>
+                            {country}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                      <h4 className="font-semibold text-blue-800 mb-3">Tier 2: Growth Potential</h4>
+                      <ul className="space-y-2">
+                        {["Indonesia", "Mexico", "Turkey", "Thailand"].map((country, i) => (
+                          <li key={`tier2-${i}`} className="flex items-center gap-2 text-sm text-blue-700">
+                            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><circle cx="10" cy="10" r="4"/></svg>
+                            {country}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div className="p-4 bg-purple-50 border border-purple-200 rounded-lg">
+                      <h4 className="font-semibold text-purple-800 mb-3">Tier 3: Strategic Expansion</h4>
+                      <ul className="space-y-2">
+                        {["Brazil", "China", "USA", "Germany"].map((country, i) => (
+                          <li key={`tier3-${i}`} className="flex items-center gap-2 text-sm text-purple-700">
+                            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><circle cx="10" cy="10" r="4"/></svg>
+                            {country}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </SectionCard>
+
+                <SectionCard activeSection={activeSection} id="distribution_channels" title="Distribution Channels">
+                  <p className="mb-4 text-slate-700">
+                    Understanding how {productLabel} typically reaches buyers in international markets is critical for planning your export strategy.
+                  </p>
+                  
+                  {/* Distribution Flow Diagram */}
+                  <div className="flex flex-col items-center gap-2 mb-6 p-6 bg-slate-50 rounded-lg">
+                    {[
+                      { step: "Exporter", icon: "🏭", desc: "Your manufacturing facility" },
+                      { step: "Distributor / Agent", icon: "🤝", desc: "Local market partner" },
+                      { step: "Manufacturer / Retailer", icon: "🏪", desc: "End buyer or processor" },
+                      { step: "End Consumer", icon: "👥", desc: "Final product user" },
+                    ].map((item, index) => (
+                      <div key={`dist-${index}`} className="flex flex-col items-center">
+                        <div className="px-6 py-3 bg-blue-600 text-white rounded-lg font-medium flex items-center gap-2">
+                          <span className="text-xl">{item.icon}</span>
+                          <span>{item.step}</span>
+                        </div>
+                        <p className="text-xs text-slate-500 mt-1">{item.desc}</p>
+                        {index < 3 && (
+                          <svg className="w-6 h-8 text-blue-400 my-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+                          </svg>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm">
+                      <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                        <tr>
+                          <th className="py-3 px-4">Channel</th>
+                          <th className="py-3 px-4">Description</th>
+                          <th className="py-3 px-4">Best For</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {[
+                          ["Direct Sales", "Selling directly to manufacturers or large buyers", "Large volume orders"],
+                          ["Distributors", "Local companies distributing products in the market", "Market penetration"],
+                          ["Trading Companies", "Intermediaries handling international trade", "New exporters"],
+                          ["B2B Platforms", "Online marketplaces connecting buyers and suppliers", "Lead generation"],
+                        ].map((row, index) => (
+                          <tr key={`channel-${index}`} className="border-b border-slate-100 hover:bg-slate-50">
+                            <td className="py-3 px-4 font-medium">{row[0]}</td>
+                            <td className="py-3 px-4">{row[1]}</td>
+                            <td className="py-3 px-4">{row[2]}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </SectionCard>
+
+                <SectionCard activeSection={activeSection} id="local_partner_opportunities" title="Local Partner Opportunities">
+                  <p className="mb-4 text-slate-700">
+                    Working with a local partner can significantly accelerate {productLabel} market entry by providing distribution networks, regulatory compliance, and customer relationships.
+                  </p>
+                  
+                  {/* Partner Ecosystem */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                    {[
+                      { type: "Import Agents", role: "Handle customs clearance and import documentation", benefit: "Faster market access" },
+                      { type: "Distributors", role: "Sell products to local buyers through established networks", benefit: "Wider market reach" },
+                      { type: "Sales Representatives", role: "Promote products to industrial buyers", benefit: "Direct buyer relationships" },
+                      { type: "Joint Venture Partners", role: "Establish local manufacturing or processing", benefit: "Long-term presence" },
+                    ].map((partner, index) => (
+                      <div key={`partner-${index}`} className="p-4 bg-white border border-slate-200 rounded-lg hover:border-blue-300 transition-colors">
+                        <h4 className="font-semibold text-slate-800">{partner.type}</h4>
+                        <p className="text-sm text-slate-600 mt-1">{partner.role}</p>
+                        <div className="mt-2 flex items-center gap-1">
+                          <svg className="w-4 h-4 text-green-500" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd"/></svg>
+                          <span className="text-xs text-green-600 font-medium">{partner.benefit}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </SectionCard>
+
+                <SectionCard activeSection={activeSection} id="trade_routes_logistics" title="Trade Routes & Logistics">
+                  <p className="mb-4 text-slate-700">
+                    Efficient logistics are essential for {productLabel} export success. Understanding major shipping routes helps estimate delivery times and manage costs.
+                  </p>
+                  
+                  {/* Shipping Routes */}
+                  <div className="overflow-x-auto mb-6">
+                    <table className="w-full text-left text-sm">
+                      <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                        <tr>
+                          <th className="py-3 px-4">Route</th>
+                          <th className="py-3 px-4">Transit Time</th>
+                          <th className="py-3 px-4">Major Ports</th>
+                          <th className="py-3 px-4">Cost Level</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {[
+                          ["India → UAE", "5–7 days", "Nhava Sheva → Jebel Ali", "Low"],
+                          ["India → Singapore", "7–10 days", "Chennai → Singapore", "Low"],
+                          ["India → Europe", "20–25 days", "Mundra → Rotterdam", "Medium"],
+                          ["India → USA East", "25–30 days", "Nhava Sheva → New York", "High"],
+                          ["India → USA West", "30–35 days", "Chennai → Los Angeles", "High"],
+                        ].map((route, index) => (
+                          <tr key={`route-${index}`} className="border-b border-slate-100 hover:bg-slate-50">
+                            <td className="py-3 px-4 font-medium">{route[0]}</td>
+                            <td className="py-3 px-4">{route[1]}</td>
+                            <td className="py-3 px-4">{route[2]}</td>
+                            <td className="py-3 px-4">
+                              <span className={`text-xs px-2 py-1 rounded ${
+                                route[3] === "Low" ? "bg-green-100 text-green-700" :
+                                route[3] === "Medium" ? "bg-yellow-100 text-yellow-700" :
+                                "bg-red-100 text-red-700"
+                              }`}>{route[3]}</span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  
+                  {/* Entry Difficulty Indicator */}
+                  <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg">
+                    <h4 className="font-semibold text-slate-800 mb-3">Market Entry Difficulty by Region</h4>
+                    <div className="flex items-center gap-2 mb-4">
+                      <span className="text-xs text-slate-500">Low</span>
+                      <div className="flex-1 h-3 bg-gradient-to-r from-green-400 via-yellow-400 to-red-400 rounded-full"></div>
+                      <span className="text-xs text-slate-500">High</span>
+                    </div>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                      {[
+                        { country: "UAE", level: "Low" },
+                        { country: "Vietnam", level: "Medium" },
+                        { country: "USA", level: "Medium" },
+                        { country: "Brazil", level: "High" },
+                      ].map((item, index) => (
+                        <div key={`difficulty-${index}`} className="text-center p-2 bg-white rounded border border-slate-200">
+                          <p className="text-sm font-medium text-slate-700">{item.country}</p>
+                          <span className={`text-xs font-semibold ${
+                            item.level === "Low" ? "text-green-600" :
+                            item.level === "Medium" ? "text-yellow-600" : "text-red-600"
+                          }`}>{item.level}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </SectionCard>
+
+                {/* ==================== END MARKET ENTRY STRATEGY ==================== */}
+
+                {/* ==================== HOW ALTUS CONNECT HELPS SECTION ==================== */}
+
+                <SectionCard activeSection={activeSection} id="market_opportunity_identification" title="Market Opportunity Identification">
+                  <p className="mb-4 text-slate-700">
+                    Based on the global trade analysis for <span className="font-semibold text-blue-700">{productLabel}</span>, several international markets show strong demand and active import activity.
+                    <span className="font-medium"> Altus Connect helps exporters turn these insights into actionable opportunities.</span>
+                  </p>
+                  
+                  <div className="overflow-x-auto mb-6">
+                    <table className="w-full text-left text-sm">
+                      <thead className="border-b border-slate-200 bg-blue-50 text-blue-800">
+                        <tr>
+                          <th className="py-3 px-4">Service</th>
+                          <th className="py-3 px-4">What Altus Connect Does</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {[
+                          ["Demand Analysis", `Identify countries actively importing ${productLabel}`],
+                          ["Opportunity Mapping", "Identify markets with supply gaps and unmet demand"],
+                          ["Market Prioritization", "Recommend the best countries to target first"],
+                          ["Competitive Intelligence", "Analyze competitor positioning in target markets"],
+                        ].map((row, index) => (
+                          <tr key={`opp-${index}`} className="border-b border-slate-100 hover:bg-blue-50">
+                            <td className="py-3 px-4 font-medium">{row[0]}</td>
+                            <td className="py-3 px-4">{row[1]}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  
+                  <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                    <p className="text-sm text-blue-800">
+                      <span className="font-semibold">Key Benefit:</span> Instead of approaching markets randomly, Altus Connect helps {productLabel} exporters focus on countries where demand already exists.
+                    </p>
+                  </div>
+                </SectionCard>
+
+                <SectionCard activeSection={activeSection} id="buyer_identification" title="Buyer Identification">
+                  <p className="mb-4 text-slate-700">
+                    Altus Connect identifies companies worldwide that import or use <span className="font-semibold text-blue-700">{productLabel}</span> in their manufacturing or distribution networks.
+                  </p>
+                  
+                  {/* Buyer Ecosystem Diagram */}
+                  <div className="flex flex-col items-center gap-2 mb-6 p-6 bg-gradient-to-b from-blue-50 to-white rounded-lg">
+                    {[
+                      { step: "Exporter (You)", color: "bg-blue-600" },
+                      { step: "Importer / Distributor", color: "bg-blue-500" },
+                      { step: "Manufacturer", color: "bg-blue-400" },
+                      { step: "End Industry", color: "bg-blue-300" },
+                    ].map((item, index) => (
+                      <div key={`buyer-flow-${index}`} className="flex flex-col items-center">
+                        <div className={`px-6 py-3 ${item.color} text-white rounded-lg font-medium`}>{item.step}</div>
+                        {index < 3 && (
+                          <svg className="w-6 h-8 text-blue-400 my-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+                          </svg>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    {[
+                      { type: "Importers", desc: `Companies importing ${productLabel}` },
+                      { type: "Distributors", desc: "Regional distribution networks" },
+                      { type: "Manufacturers", desc: "Using as raw material" },
+                      { type: "Trading Companies", desc: "International trade facilitators" },
+                    ].map((buyer, index) => (
+                      <div key={`buyer-type-${index}`} className="p-3 bg-slate-50 rounded-lg text-center">
+                        <h4 className="font-semibold text-slate-800 text-sm">{buyer.type}</h4>
+                        <p className="text-xs text-slate-500 mt-1">{buyer.desc}</p>
+                      </div>
+                    ))}
+                  </div>
+                </SectionCard>
+
+                <SectionCard activeSection={activeSection} id="targeted_buyer_outreach" title="Targeted Buyer Outreach">
+                  <p className="mb-4 text-slate-700">
+                    Once relevant buyers of <span className="font-semibold text-blue-700">{productLabel}</span> are identified, Altus Connect helps exporters reach out through targeted outreach strategies.
+                  </p>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    {[
+                      { channel: "Email Outreach", desc: "Contact procurement teams directly with product information", icon: "✉️" },
+                      { channel: "LinkedIn Outreach", desc: "Connect with sourcing managers and decision makers", icon: "💼" },
+                      { channel: "Industry Networks", desc: "Engage through trade communities and associations", icon: "🌐" },
+                    ].map((channel, index) => (
+                      <div key={`outreach-${index}`} className="p-4 bg-white border border-slate-200 rounded-lg text-center hover:border-blue-300 transition-colors">
+                        <span className="text-3xl">{channel.icon}</span>
+                        <h4 className="font-semibold text-slate-800 mt-2">{channel.channel}</h4>
+                        <p className="text-xs text-slate-500 mt-1">{channel.desc}</p>
+                      </div>
+                    ))}
+                  </div>
+                  
+                  <div className="mt-4 p-4 bg-green-50 border border-green-200 rounded-lg">
+                    <p className="text-sm text-green-800">
+                      <span className="font-semibold">Result:</span> Targeted outreach ensures you approach companies already buying or using {productLabel}, increasing inquiry conversion rates.
+                    </p>
+                  </div>
+                </SectionCard>
+
+                <SectionCard activeSection={activeSection} id="inquiry_lead_generation" title="Inquiry & Lead Generation">
+                  <p className="mb-4 text-slate-700">
+                    Through structured outreach and buyer engagement, Altus Connect helps generate inquiries from companies looking to source <span className="font-semibold text-blue-700">{productLabel}</span>.
+                  </p>
+                  
+                  {/* Lead Generation Funnel */}
+                  <div className="flex flex-col items-center gap-1 mb-6 p-6 bg-gradient-to-b from-slate-50 to-white rounded-lg">
+                    {[
+                      { step: "Buyer Identification", width: "100%", color: "bg-slate-300" },
+                      { step: "Buyer Outreach", width: "85%", color: "bg-blue-300" },
+                      { step: "Buyer Responses", width: "65%", color: "bg-blue-400" },
+                      { step: "Qualified Inquiries", width: "45%", color: "bg-blue-500" },
+                      { step: "Export Opportunities", width: "30%", color: "bg-green-500" },
+                    ].map((item, index) => (
+                      <div 
+                        key={`funnel-${index}`}
+                        className={`${item.color} text-white text-center py-2 rounded text-sm font-medium transition-all`}
+                        style={{ width: item.width }}
+                      >
+                        {item.step}
+                      </div>
+                    ))}
+                  </div>
+                  
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm">
+                      <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                        <tr>
+                          <th className="py-3 px-4">Step</th>
+                          <th className="py-3 px-4">Description</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {[
+                          ["Buyer Research", `Identify qualified buyers of ${productLabel}`],
+                          ["Outreach Campaign", "Contact buyers with product information"],
+                          ["Buyer Engagement", "Respond to buyer interest and questions"],
+                          ["Inquiry Development", "Generate potential export leads"],
+                        ].map((row, index) => (
+                          <tr key={`lead-${index}`} className="border-b border-slate-100">
+                            <td className="py-3 px-4 font-medium">{row[0]}</td>
+                            <td className="py-3 px-4">{row[1]}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </SectionCard>
+
+                <SectionCard activeSection={activeSection} id="buyer_introductions" title="Buyer Introductions">
+                  <p className="mb-4 text-slate-700">
+                    Altus Connect facilitates introductions to companies actively sourcing <span className="font-semibold text-blue-700">{productLabel}</span>, helping you connect with procurement teams and sourcing managers.
+                  </p>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                    {[
+                      { support: "Buyer Shortlists", desc: "Curated list of qualified buyers in target markets", icon: "📋" },
+                      { support: "Procurement Contacts", desc: "Access to sourcing teams and decision makers", icon: "👥" },
+                      { support: "Business Introductions", desc: "Facilitate initial communication and meetings", icon: "🤝" },
+                    ].map((item, index) => (
+                      <div key={`intro-${index}`} className="p-4 bg-blue-50 border border-blue-200 rounded-lg text-center">
+                        <span className="text-3xl">{item.icon}</span>
+                        <h4 className="font-semibold text-blue-800 mt-2">{item.support}</h4>
+                        <p className="text-xs text-blue-600 mt-1">{item.desc}</p>
+                      </div>
+                    ))}
+                  </div>
+                  
+                  <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg">
+                    <p className="text-sm text-amber-800">
+                      <span className="font-semibold">Key Insight:</span> Connecting with the right decision-maker significantly improves the chances of converting opportunities into export orders for {productLabel}.
+                    </p>
+                  </div>
+                </SectionCard>
+
+                <SectionCard activeSection={activeSection} id="export_growth_support" title="Export Growth Support">
+                  <p className="mb-4 text-slate-700">
+                    Export success requires continuous market engagement and relationship building. Altus Connect supports <span className="font-semibold text-blue-700">{productLabel}</span> exporters in building sustainable international sales channels.
+                  </p>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                    {[
+                      { area: "Market Expansion", desc: "Identify new countries with growing demand", color: "green" },
+                      { area: "Buyer Network", desc: "Build relationships with global buyers", color: "blue" },
+                      { area: "Export Strategy", desc: "Improve market entry and conversion strategies", color: "purple" },
+                    ].map((item, index) => (
+                      <div key={`growth-${index}`} className={`p-4 border-l-4 rounded-lg bg-slate-50 ${
+                        item.color === "green" ? "border-green-500" :
+                        item.color === "blue" ? "border-blue-500" : "border-purple-500"
+                      }`}>
+                        <h4 className="font-semibold text-slate-800">{item.area}</h4>
+                        <p className="text-sm text-slate-600 mt-1">{item.desc}</p>
+                      </div>
+                    ))}
+                  </div>
+                  
+                  <div className="p-6 bg-gradient-to-r from-blue-600 to-blue-700 rounded-lg text-white text-center">
+                    <h4 className="text-lg font-bold">Ready to Export {productLabel}?</h4>
+                    <p className="text-sm text-blue-100 mt-2">Altus Connect helps you identify global buyers and generate export inquiries.</p>
+                    <div className="mt-4">
+                      <Button 
+                        onClick={() => setActiveSection("executive_summary")}
+                        className="bg-white text-blue-700 hover:bg-blue-50"
+                      >
+                        Start Your Export Journey
+                      </Button>
+                    </div>
+                  </div>
+                </SectionCard>
+
+                {/* ==================== END HOW ALTUS CONNECT HELPS ==================== */}
 
 
               </div>

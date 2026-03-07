@@ -8,8 +8,8 @@ Create a web application called "Altus Connect" that allows users to enter a pro
 - Dashboard with tabbed navigation for report sections
 - Data visualizations (tables, bar charts, pie charts)
 - AI-powered report generation via GPT-5.2
-- Optional user authentication for saving report history
 - **All data in every section must be specific to the entered product**
+- **Progressive section generation with real-time status updates**
 
 ## Tech Stack
 - **Frontend**: React, Tailwind CSS, Shadcn UI, Recharts
@@ -21,81 +21,92 @@ Create a web application called "Altus Connect" that allows users to enter a pro
 ## What's Been Implemented (March 2026)
 
 ### Homepage (LandingPage.jsx)
-- [x] Company logo (AltusConnect) - clickable, navigates to home
 - [x] Product name input field with placeholder
 - [x] "Generate Report" button
-- [x] Three value proposition cards
 - [x] Contact form with validation
-- [x] Footer with company info
-- [x] Login/Register buttons in header
+- [x] Login/Register buttons
 
 ### Dashboard (DashboardPage.jsx)
 - [x] Left sidebar with clickable section tabs
 - [x] Product name displayed as sidebar title
-- [x] "Search Another Product" input at bottom of sidebar
+- [x] "Search Another Product" input
 - [x] "Go to Home" button
-- [x] Loading state during report generation
-- [x] Contact form at bottom
 - [x] Download PDF button
 - [x] Share buttons (Copy Link, Share via Email)
 
+### Progressive Report Generation (NEW - March 7, 2026)
+- [x] Section-by-section generation with real-time status updates
+- [x] Green checkmarks ✓ for completed sections
+- [x] Spinner animation for generating sections
+- [x] Progress counter "X of 8 sections completed"
+- [x] Auto-retry for failed sections (max 2 retries)
+- [x] Continue with remaining sections if one fails
+
+**Section Generation Order:**
+1. Product Overview (HS codes, description, variants)
+2. Trade Intelligence (importers, exporters, industries)
+3. Market Analysis (certifications, barriers, govt support)
+4. Global Demand Intelligence (trends, growth, seasonality)
+5. Competitive Landscape (market share, pricing, gaps)
+6. Export Opportunities (scored opportunities, rankings)
+7. Certifications & Compliance
+8. Key Trade Shows
+
 ### Report Sections with Product-Specific Data
-- [x] Executive Summary (product-specific intro + 10 numbered points)
+- [x] Executive Summary (product-specific intro)
 - [x] Product Overview (HS codes, variants, market metrics)
-- [x] Global Demand Intelligence (import trends, growth markets, seasonal demand)
-- [x] Competitive Landscape (export trends, market share, price tiers)
+- [x] Global Demand Intelligence (import trends, growth markets)
+- [x] Competitive Landscape (export trends, market share)
 - [x] Global Market Size
 - [x] Import Intelligence (trends, top importing countries)
-- [x] Export Opportunities (top exporters, scored opportunities)
+- [x] Export Opportunities (scored opportunities)
 - [x] Pricing Analysis
-- [x] Export Readiness (certifications, barriers, government support)
+- [x] Export Readiness (certifications, barriers)
 - [x] Key Trade Shows
-- [x] Role of Altus Exports
-- [x] Buyer Conversion Strategy
 
 ### Backend API
-- [x] POST /api/reports/generate - Generates product-specific JSON report via GPT-5.2
-- [x] POST /api/leads - Captures contact form submissions
-- [x] POST /api/auth/register - User registration
-- [x] POST /api/auth/login - User authentication
-- [x] GET /api/reports - List saved reports (authenticated)
-- [x] GET /api/reports/{id} - Get specific report (authenticated)
 
-### Authentication
-- [x] Optional login - guests can generate reports
-- [x] Logged-in users can save report history
-- [x] JWT-based authentication
+**Progressive Generation Endpoints (NEW):**
+- `POST /api/reports/start-session` - Starts new progressive session
+- `POST /api/reports/generate-section` - Generates individual section
+- `GET /api/reports/session/{session_id}` - Gets session status
 
-## Latest Fix: Product-Specific Data Generation (March 7, 2026)
-
-### Problem
-The previous implementation used a single massive LLM call to generate the entire report. This was unreliable (timeouts, 502 errors) and when it failed, the system fell back to random placeholder data that was NOT product-specific.
-
-### Solution
-Refactored the backend to use **3 separate focused LLM calls**:
-1. **Product Basics** - HS codes, description, physical properties, variants
-2. **Trade Data** - Top importers, exporters, market values, buyer industries
-3. **Market Analysis** - Certifications, trade shows, applications, barriers
-
-### Results Verified
-- **Rice**: HS Code 100630, exporters (India, Thailand, Vietnam), importers (Philippines, China)
-- **Coffee**: HS Code 0901.11, exporters (Brazil, Vietnam, Colombia), importers (USA, Germany, Italy)
-- **Turmeric**: India as dominant exporter (73.7% share), US/Bangladesh as top importers
+**Legacy Endpoints:**
+- `POST /api/reports/generate` - Single-call report generation
+- `POST /api/leads` - Contact form submissions
+- `POST /api/auth/register` - User registration
+- `POST /api/auth/login` - User authentication
 
 ## Testing Status (March 7, 2026)
-- Backend: 100% (7 tests passed)
+- Backend: 100% (10 tests passed)
 - Frontend: 100%
-- Product-specific data verification: PASS
+- Progressive generation verification: PASS
+- Product-specific data verification: PASS (Coffee, Rice, Turmeric)
+
+## Verified Product-Specific Data Examples
+
+**Coffee:**
+- HS Code: 0901.21
+- Top Exporters: Brazil ($10.2B), Vietnam ($4.2B), Colombia ($3.8B)
+- Top Importers: USA ($8.6B), Germany ($4.7B), France ($2.5B)
+
+**Rice:**
+- HS Code: 100630
+- Top Exporters: India, Thailand, Vietnam
+- Top Importers: Philippines, China, Saudi Arabia
+
+**Turmeric:**
+- India as dominant exporter (73.7% share)
+- USA, Bangladesh as top importers
 
 ## Database Schema
-- **users**: {id, email, password_hash, contact_completed, contact_details, created_at}
-- **reports**: {id, user_id (nullable), product_name, report (JSON), created_at, saved_to_history}
-- **leads**: {id, name, designation, email, phone, company_name, website, message, product_name, created_at}
+- **users**: {id, email, password_hash, contact_completed, contact_details}
+- **reports**: {id, user_id, product_name, report (JSON), created_at}
+- **leads**: {id, name, designation, email, phone, company_name, message}
 
 ## Backlog / Future Enhancements
 - P1: Implement Share Report functionality (link generation, email sharing)
 - P2: Add disclaimer about AI-generated data
 - P2: User verification of PDF download
+- P3: Refactor DashboardPage.jsx into smaller components
 - P3: Multiple language support
-- P3: Compare multiple products side-by-side
-- P3: Refactor DashboardPage.jsx (1500+ lines) into smaller components

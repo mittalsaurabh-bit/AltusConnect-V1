@@ -5,11 +5,11 @@ Create a web application called "Altus Connect" that allows users to enter a pro
 
 ## Core Requirements
 - Homepage with product input form and company branding
-- Dashboard with tabbed navigation for report sections
+- Dashboard with sidebar navigation for report sections
 - AI-powered report generation via GPT-5.2
 - **All data must be specific to the entered product**
 - **Progressive section-by-section generation with real-time status**
-- **Comprehensive Export Readiness section below Competitive Landscape**
+- **Streamlined, consolidated report sections for easy navigation**
 
 ## Tech Stack
 - **Frontend**: React, Tailwind CSS, Shadcn UI, Recharts
@@ -17,7 +17,7 @@ Create a web application called "Altus Connect" that allows users to enter a pro
 - **Database**: MongoDB
 - **AI Integration**: OpenAI GPT-5.2 via Emergent LLM Key
 
-## What's Been Implemented (March 2026)
+## What's Been Implemented
 
 ### Progressive Report Generation
 - [x] Section-by-section generation (8 sections)
@@ -26,49 +26,11 @@ Create a web application called "Altus Connect" that allows users to enter a pro
 - [x] Progress counter "X of 8 sections completed"
 - [x] Auto-retry for failed sections (max 2 retries)
 
-### Comprehensive Export Readiness Section (NEW - March 7, 2026)
-Position: Below Competitive Landscape in sidebar
-
-**7 Sub-sections:**
-1. **Certifications Required**
-   - Green badge icons for each certification
-   - Table: Certification, Applicable Market, Purpose
-   - Product-specific certifications from LLM
-
-2. **Compliance Requirements**
-   - Region-based cards (Europe, USA, China, Middle East, Japan, India)
-   - Color-coded borders by region
-   - Table: Market, Key Regulation, Description
-
-3. **Export Documentation**
-   - Process flow diagram: Order → Invoice → Packing List → Shipping → Customs
-   - Document table: Document, Purpose, Required By
-
-4. **Packaging & Labelling Standards**
-   - Sample label diagram with product-specific fields
-   - Storage and handling instruction badges
-   - Requirements table: Requirement, Description, Markets
-
-5. **Testing & Quality Standards**
-   - Quality verification flow: Raw Material → Production QC → Lab Cert → Export Approval
-   - Test types table: Test, Purpose, Required For
-
-6. **Barriers for New Exporters**
-   - Risk indicator cards (High/Medium)
-   - 6 barriers: Certification Costs, Regulatory Complexity, Quality Consistency, Logistics, Buyer Trust, Payment Terms
-   - Color-coded risk levels (red=High, yellow=Medium)
-
-7. **Export Readiness Checklist**
-   - 10 interactive checklist items
-   - Category tags: Certifications, Compliance, Documentation, Packaging, Labeling, Testing, Logistics, Pricing, Finance, Sales
-   - Success tip at bottom
-
-### Dashboard Sidebar Order
-1. Executive Summary
-2. Product Overview
-3. Global Demand Intelligence
-4. Competitive Landscape
-5. **EXPORT READINESS** (header)
+### Dashboard Sidebar Structure (Updated March 7, 2026)
+1. Product Overview
+2. Global Demand Intelligence
+3. Competitive Landscape
+4. **EXPORT READINESS** (header with sub-items)
    - Certifications Required
    - Compliance Requirements
    - Export Documentation
@@ -76,43 +38,67 @@ Position: Below Competitive Landscape in sidebar
    - Testing & Quality
    - Barriers for Exporters
    - Readiness Checklist
-6. Global Market Size
-7. **IMPORT INTELLIGENCE** (header)
-   - Import Trends (Last 5 Years)
-   - Top Importing Countries
-8. **EXPORT OPPORTUNITIES** (header)
-   - Top Exporting Countries
-   - Export Opportunities
-9. Pricing Analysis
-10. Key Trade Shows
-11. Government Support
-12. Role of Altus Exports
-13. Buyer Conversion Strategy
+5. Trade Development Resources (SINGLE ITEM - consolidated)
+6. Market Entry Strategy (SINGLE ITEM - consolidated)
+7. **HOW ALTUS CONNECT HELPS** (header with sub-items)
+   - Market Opportunity
+   - Targeted Outreach
+   - Inquiry & Leads
+   - Buyer Introductions
 
-### Report Sections with Product-Specific Data
-- [x] Executive Summary (product-specific intro)
-- [x] Product Overview (HS codes, variants, market metrics)
-- [x] Global Demand Intelligence (import trends, growth markets)
-- [x] Competitive Landscape (export trends, market share)
-- [x] Export Readiness (7 comprehensive sub-sections)
-- [x] Import Intelligence (trends, top importing countries)
-- [x] Export Opportunities (scored opportunities)
-- [x] Key Trade Shows
+### Major UI Refactor (Completed March 7, 2026)
+
+**Competitive Landscape (Simplified)**
+- REMOVED: Global Supply Overview, Price Competitiveness by Country, Major Global Suppliers, Supply Concentration & Market Dominance, Competitive Positioning Analysis
+- RETAINED: Top Exporting Countries (bar chart + donut)
+- ENHANCED: Buyer-Supplier Gap Analysis expanded to 10+ countries with Market Type column (Trading Hub, Re-export Hub, End User)
+- ENHANCED: Competition Intensity Score with detailed explanation ("What does this score mean?" and "How is it calculated?" sections)
+
+**Trade Development Resources (Consolidated)**
+- REMOVED: Embassy Trade Offices subsection
+- CONSOLIDATED: All 4 categories on single screen with detailed tables:
+  1. Major Trade Shows (with websites)
+  2. Industry Associations (with websites)
+  3. Government Export Schemes (with websites, eligibility, how to apply)
+  4. Export Promotion Councils (with websites)
+
+**Market Entry Strategy (Consolidated)**
+- REMOVED: Distribution Channels, Local Partner Opportunities
+- CONSOLIDATED: 3 categories on single screen:
+  1. Best Entry Markets (with Opportunity Score, Why This Market, Entry Strategy)
+  2. Target Countries (Phased Expansion - Tier 1/2/3 cards)
+  3. Trade Routes & Logistics (transit times, ports, cost levels)
+
+**How Altus Connect Helps**
+- REMOVED: Buyer Identification subsection
+- RETAINED: Market Opportunity, Targeted Outreach, Inquiry & Leads, Buyer Introductions
+
+### Export Readiness Section (7 Sub-sections)
+1. **Certifications Required** - Green badge icons, certification table
+2. **Compliance Requirements** - Region-based cards, regulation table
+3. **Export Documentation** - Process flow diagram, document table
+4. **Packaging & Labelling** - Sample label, storage badges, requirements
+5. **Testing & Quality** - QC flow, test types table
+6. **Barriers for Exporters** - Risk cards (High/Medium), 6 barriers
+7. **Readiness Checklist** - 10 interactive items with category tags
 
 ## Testing Status (March 7, 2026)
-- Frontend: 100% (Export Readiness section fully verified)
+- Frontend: 100% (All 9 refactored features verified - iteration_7.json)
 - Backend: 100% (Progressive generation working)
-- Product-specific data: PASS (Coffee, Rice, Turmeric)
+- Product-specific data: PASS (Coffee tested)
 
-## Verified Product-Specific Data Examples
-
-**Coffee:**
-- HS Code: 0901.21
-- Top Exporters: Brazil ($10.2B), Vietnam ($4.2B), Colombia ($3.8B)
-- Top Importers: USA ($8.6B), Germany ($4.7B), France ($2.5B)
-- Certifications: HACCP, ISO 22000, FDA, EU Food Hygiene, Rainforest Alliance, Organic
+## Verified Features
+- [x] Sidebar: Trade Development Resources as single item (not header)
+- [x] Sidebar: Market Entry Strategy as single item (not header)
+- [x] Sidebar: No Buyer Identification under How Altus Connect Helps
+- [x] Competitive Landscape simplified (removed 5 sections)
+- [x] Buyer-Supplier Gap: 12 countries with Market Type badges
+- [x] Competition Score: Detailed explanation with calculation breakdown
+- [x] Trade Dev Resources: 4 categories consolidated with websites
+- [x] Market Entry: 3 categories consolidated (Channels/Partners removed)
 
 ## Backlog / Future Enhancements
 - P1: Implement Share Report functionality (link generation, email)
 - P2: Add AI-generated data disclaimer
+- P2: User verification of PDF content and formatting
 - P3: Refactor DashboardPage.jsx into smaller components

@@ -142,13 +142,13 @@ class FastestGrowingMarket(BaseModel):
 class SeasonalDemand(BaseModel):
     month: str
     import_volume_million_tons: float
-    demand_intensity: str  # Low, Medium, High, Peak
+    demand_intensity: str
 
 
 class ImportDependency(BaseModel):
     country: str
     dependency_percent: float
-    domestic_production: str  # None, Low, Medium, High
+    domestic_production: str
 
 
 class GlobalDemandIntelligence(BaseModel):
@@ -177,22 +177,22 @@ class ExportTrendPoint(BaseModel):
 class BuyerSupplierGap(BaseModel):
     country: str
     import_demand_million: float
-    domestic_supply: str  # None, Low, Moderate, High
-    supply_gap: str  # High Opportunity, Medium Opportunity, Low Opportunity, Saturated
-    opportunity_score: int  # 1-10
+    domestic_supply: str
+    supply_gap: str
+    opportunity_score: int
 
 
 class PriceCompetitiveness(BaseModel):
     country: str
     avg_export_price_per_ton: float
-    price_tier: str  # Budget, Competitive, Premium
+    price_tier: str
 
 
 class CompetitivePositioning(BaseModel):
     country: str
     export_volume_million: float
     avg_price_per_ton: float
-    position: str  # Low Cost Leader, Volume Player, Premium Supplier, Niche Player
+    position: str
 
 
 class CompetitiveLandscape(BaseModel):
@@ -201,18 +201,18 @@ class CompetitiveLandscape(BaseModel):
     top_exporter: str
     top_5_exporters_share: float
     export_trend_10_years: List[ExportTrendPoint]
-    market_share_distribution: List[dict]  # For donut chart
+    market_share_distribution: List[dict]
     buyer_supplier_gaps: List[BuyerSupplierGap]
     price_competitiveness: List[PriceCompetitiveness]
     competitive_positioning: List[CompetitivePositioning]
     supply_concentration_top3: float
     supply_concentration_top5: float
     supply_concentration_top10: float
-    competition_score_exporters: str  # Low, Medium, High
+    competition_score_exporters: str
     competition_score_concentration: str
     competition_score_price: str
     overall_competition_score: float
-    competition_level: str  # Low, Medium, High, Very High
+    competition_level: str
 
 
 class GlobalMarketSize(BaseModel):
@@ -377,11 +377,10 @@ class LeadCaptureResponse(BaseModel):
     message: str
 
 
-LLM_SYSTEM_PROMPT = """
-You are a senior global trade strategist specializing in export market intelligence.
+LLM_SYSTEM_PROMPT = """You are a senior global trade analyst specializing in export market intelligence.
 Return only valid JSON with double quotes and no markdown.
-Every field must specifically reference the product being analyzed.
-""".strip()
+All data must be realistic and specific to the product being analyzed.
+Use actual global trade statistics and market knowledge.""".strip()
 
 
 def _hash_password(password: str) -> str:
@@ -460,111 +459,301 @@ async def _decode_user_from_token(token: str, raise_on_error: bool = True) -> Op
     return _serialize_user(user_doc)
 
 
+async def _call_llm(session_id: str, prompt: str, max_tokens: int = 2000) -> dict:
+    """Make a single focused LLM call with error handling."""
+    chat = LlmChat(
+        api_key=emergent_llm_key,
+        session_id=session_id,
+        system_message=LLM_SYSTEM_PROMPT,
+    ).with_model("openai", "gpt-5.2").with_params(
+        max_tokens=max_tokens,
+        timeout=60,
+    )
+    
+    response = await chat.send_message(UserMessage(text=prompt))
+    raw_text = response if isinstance(response, str) else getattr(response, "text", str(response))
+    
+    if not raw_text or not raw_text.strip():
+        raise ValueError("Empty response from LLM")
+    
+    return _extract_json_from_text(raw_text)
+
+
+async def _get_product_basics(product_name: str, session_id: str) -> dict:
+    """LLM Call 1: Get basic product info - HS codes, description, properties."""
+    prompt = f"""For the product "{product_name}", provide accurate trade classification and basic info.
+Return JSON:
+{{
+  "hs_code": "6-digit HS code for {product_name}",
+  "hs_chapter": "2-digit chapter code",
+  "hs_chapter_desc": "Chapter description",
+  "hs_heading": "4-digit heading code", 
+  "hs_heading_desc": "Heading description",
+  "product_description": "60-word description of {product_name}, its forms, grades, and uses",
+  "physical_form": "Powder/Liquid/Solid/Granules/etc",
+  "color": "Typical color",
+  "source": "Agricultural/Industrial/Natural/Processed",
+  "chemical_formula": "If applicable, else null",
+  "variants": [
+    {{"variant": "Grade 1 name for {product_name}", "application": "Primary use"}},
+    {{"variant": "Grade 2 name for {product_name}", "application": "Secondary use"}},
+    {{"variant": "Grade 3 name for {product_name}", "application": "Specialty use"}}
+  ],
+  "executive_summary": "2-3 sentence summary of {product_name}'s global export potential and key opportunities"
+}}
+Return valid JSON only."""
+    
+    return await _call_llm(session_id, prompt, max_tokens=1500)
+
+
+async def _get_trade_data(product_name: str, session_id: str) -> dict:
+    """LLM Call 2: Get trade statistics - importers, exporters, market values."""
+    prompt = f"""For "{product_name}", provide realistic global trade statistics.
+Return JSON with actual major traders of {product_name}:
+{{
+  "global_market_value_billion": 0.0,
+  "market_cagr_percent": 0.0,
+  "avg_price_per_ton": 0,
+  "min_price_per_ton": 0,
+  "max_price_per_ton": 0,
+  "top_importing_countries": [
+    {{"country": "Country name", "import_value_billion": 0.0, "growth_percent": 0.0}},
+    {{"country": "Country name", "import_value_billion": 0.0, "growth_percent": 0.0}},
+    {{"country": "Country name", "import_value_billion": 0.0, "growth_percent": 0.0}},
+    {{"country": "Country name", "import_value_billion": 0.0, "growth_percent": 0.0}},
+    {{"country": "Country name", "import_value_billion": 0.0, "growth_percent": 0.0}}
+  ],
+  "top_exporting_countries": [
+    {{"country": "Country name", "export_value_billion": 0.0, "share_percent": 0.0}},
+    {{"country": "Country name", "export_value_billion": 0.0, "share_percent": 0.0}},
+    {{"country": "Country name", "export_value_billion": 0.0, "share_percent": 0.0}},
+    {{"country": "Country name", "export_value_billion": 0.0, "share_percent": 0.0}},
+    {{"country": "Country name", "export_value_billion": 0.0, "share_percent": 0.0}}
+  ],
+  "buyer_industries": [
+    {{"industry": "Industry using {product_name}", "share_percent": 0.0}},
+    {{"industry": "Industry using {product_name}", "share_percent": 0.0}},
+    {{"industry": "Industry using {product_name}", "share_percent": 0.0}},
+    {{"industry": "Industry using {product_name}", "share_percent": 0.0}},
+    {{"industry": "Industry using {product_name}", "share_percent": 0.0}}
+  ],
+  "fastest_growing_markets": [
+    {{"country": "Country", "growth_percent": 0.0, "import_value_million": 0.0}},
+    {{"country": "Country", "growth_percent": 0.0, "import_value_million": 0.0}},
+    {{"country": "Country", "growth_percent": 0.0, "import_value_million": 0.0}}
+  ],
+  "top_producing_countries": [
+    {{"country": "Producer country", "production_share": 0.0}},
+    {{"country": "Producer country", "production_share": 0.0}},
+    {{"country": "Producer country", "production_share": 0.0}}
+  ]
+}}
+Use realistic trade data for {product_name}. Return valid JSON only."""
+    
+    return await _call_llm(session_id, prompt, max_tokens=2000)
+
+
+async def _get_market_analysis(product_name: str, session_id: str) -> dict:
+    """LLM Call 3: Get certifications, trade shows, barriers - simplified prompt."""
+    prompt = f"""For "{product_name}" exports, provide key market data. Return JSON:
+{{
+  "certifications": [
+    {{"name": "ISO 9001", "markets": "Global", "reason": "Quality management"}},
+    {{"name": "FDA", "markets": "USA", "reason": "Import compliance"}},
+    {{"name": "CE", "markets": "EU", "reason": "EU market access"}}
+  ],
+  "trade_shows": [
+    {{"name": "Event for {product_name}", "location": "City, Country", "month": "Month"}},
+    {{"name": "Second event", "location": "City, Country", "month": "Month"}},
+    {{"name": "Third event", "location": "City, Country", "month": "Month"}}
+  ],
+  "applications": [
+    {{"industry": "Main industry for {product_name}", "use": "How used", "buyers": "Buyer types"}},
+    {{"industry": "Second industry", "use": "How used", "buyers": "Buyer types"}},
+    {{"industry": "Third industry", "use": "How used", "buyers": "Buyer types"}}
+  ],
+  "barriers": "Export challenges for {product_name}",
+  "govt_support": "Indian government support for {product_name} exporters",
+  "readiness": "Export requirements for {product_name}"
+}}
+Return valid JSON only."""
+    
+    return await _call_llm(session_id, prompt, max_tokens=1500)
+
+
 async def _generate_detailed_report(product_name: str, session_owner: str) -> DetailedExportReport:
+    """Generate report using multiple focused LLM calls for reliability."""
     seed = int(hashlib.sha256(product_name.lower().encode()).hexdigest()[:8], 16)
     rng = random.Random(seed)
-
+    
+    base_session_id = f"{session_owner}-{uuid.uuid4()}"
+    
+    # Initialize data containers
+    product_basics = {}
+    trade_data = {}
+    market_analysis = {}
+    
+    # Make 3 separate LLM calls - each focused and smaller
+    # This is more reliable than one massive call
+    
+    # Call 1: Product basics
+    try:
+        logger.info(f"LLM Call 1: Getting product basics for {product_name}")
+        product_basics = await _get_product_basics(product_name, f"{base_session_id}-basics")
+        logger.info(f"LLM Call 1 SUCCESS: Got product basics")
+    except Exception as e:
+        logger.warning(f"LLM Call 1 FAILED: {str(e)[:200]}")
+        product_basics = {}
+    
+    # Call 2: Trade data
+    try:
+        logger.info(f"LLM Call 2: Getting trade data for {product_name}")
+        trade_data = await _get_trade_data(product_name, f"{base_session_id}-trade")
+        logger.info(f"LLM Call 2 SUCCESS: Got trade data")
+    except Exception as e:
+        logger.warning(f"LLM Call 2 FAILED: {str(e)[:200]}")
+        trade_data = {}
+    
+    # Call 3: Market analysis
+    try:
+        logger.info(f"LLM Call 3: Getting market analysis for {product_name}")
+        market_analysis = await _get_market_analysis(product_name, f"{base_session_id}-analysis")
+        logger.info(f"LLM Call 3 SUCCESS: Got market analysis")
+    except Exception as e:
+        logger.warning(f"LLM Call 3 FAILED: {str(e)[:200]}")
+        market_analysis = {}
+    
+    # Check if we got enough data - at least trade data should be present
+    if not trade_data.get("top_importing_countries") and not trade_data.get("top_exporting_countries"):
+        logger.error(f"Insufficient LLM data for {product_name} - trade data missing")
+        raise ValueError("Unable to generate product-specific data. Please try again.")
+    
+    # Extract and process LLM data
+    hs_code = str(product_basics.get("hs_code", "000000"))
+    hs_chapter = str(product_basics.get("hs_chapter", hs_code[:2]))
+    hs_heading = str(product_basics.get("hs_heading", hs_code[:4]))
+    
+    # Process importing countries
+    llm_importers = trade_data.get("top_importing_countries", [])
+    if isinstance(llm_importers, list) and len(llm_importers) >= 3:
+        raw_import_values = [float(c.get("import_value_billion", rng.uniform(1, 5))) for c in llm_importers[:5]]
+        total_import = sum(raw_import_values)
+        top_importing = []
+        for i, c in enumerate(llm_importers[:5]):
+            value = raw_import_values[i]
+            share = round((value / total_import) * 100, 1) if total_import > 0 else 20.0
+            top_importing.append({
+                "country": c.get("country", f"Country {i+1}"),
+                "import_value_usd_billion": round(value, 2),
+                "growth_percent": round(float(c.get("growth_percent", rng.uniform(3, 12))), 1),
+                "share_percent": share,
+            })
+        top_importing.sort(key=lambda x: x["import_value_usd_billion"], reverse=True)
+    else:
+        raise ValueError("Unable to get importing countries data. Please try again.")
+    
+    total_import = sum(c["import_value_usd_billion"] for c in top_importing)
+    
+    # Process exporting countries
+    llm_exporters = trade_data.get("top_exporting_countries", [])
+    if isinstance(llm_exporters, list) and len(llm_exporters) >= 3:
+        raw_export_values = [float(c.get("export_value_billion", rng.uniform(1, 5))) for c in llm_exporters[:5]]
+        total_export = sum(raw_export_values)
+        top_exporting = []
+        for i, c in enumerate(llm_exporters[:5]):
+            value = raw_export_values[i]
+            share = round((value / total_export) * 100, 1) if total_export > 0 else 20.0
+            top_exporting.append({
+                "country": c.get("country", f"Country {i+1}"),
+                "export_value_usd_billion": round(value, 2),
+                "share_percent": share,
+            })
+        top_exporting.sort(key=lambda x: x["export_value_usd_billion"], reverse=True)
+    else:
+        raise ValueError("Unable to get exporting countries data. Please try again.")
+    
+    total_export = sum(c["export_value_usd_billion"] for c in top_exporting)
+    
+    # Process buyer industries
+    llm_industries = trade_data.get("buyer_industries", [])
+    if isinstance(llm_industries, list) and len(llm_industries) >= 3:
+        raw_shares = [float(c.get("share_percent", rng.uniform(10, 30))) for c in llm_industries[:5]]
+        share_total = sum(raw_shares)
+        buyer_industries = [
+            {"industry": c.get("industry", f"Industry {i+1}"), "share_percent": round((raw_shares[i] / share_total) * 100, 1) if share_total > 0 else 20.0}
+            for i, c in enumerate(llm_industries[:5])
+        ]
+    else:
+        buyer_industries = [
+            {"industry": f"{product_name} Processing", "share_percent": 35.0},
+            {"industry": "Manufacturing", "share_percent": 25.0},
+            {"industry": "Retail & Distribution", "share_percent": 20.0},
+            {"industry": "Industrial Applications", "share_percent": 12.0},
+            {"industry": "Other Sectors", "share_percent": 8.0},
+        ]
+    
+    # Price data
+    avg_price = float(trade_data.get("avg_price_per_ton", rng.uniform(1000, 3000)))
+    min_price = float(trade_data.get("min_price_per_ton", avg_price * 0.7))
+    max_price = float(trade_data.get("max_price_per_ton", avg_price * 1.4))
+    
+    # Market data
+    global_market_value = float(trade_data.get("global_market_value_billion", total_import * 2.2))
+    market_cagr = float(trade_data.get("market_cagr_percent", rng.uniform(4, 8)))
+    
+    # Generate import trends
     years = ["2020", "2021", "2022", "2023", "2024"]
-    base_import = rng.uniform(6.0, 18.0)
+    base_import = total_import * 0.75
     import_trends = []
     for index, year in enumerate(years):
-        growth_factor = 1 + (0.05 * index) + rng.uniform(-0.01, 0.03)
+        growth_factor = 1 + (market_cagr / 100 * index)
         import_trends.append({
             "year": year,
             "import_value_usd_billion": round(base_import * growth_factor, 2),
         })
-
-    importer_pool = ["United States", "Germany", "China", "UAE", "Japan", "Netherlands", "United Kingdom"]
-    exporter_pool = ["India", "Vietnam", "Brazil", "China", "Indonesia", "Turkey", "Thailand"]
-    industry_pool = ["Food Processing", "Retail", "Hospitality", "Nutraceuticals", "E-commerce"]
-
-    # Generate import data with proper share calculation
-    selected_importers = rng.sample(importer_pool, 5)
-    raw_import_values = [rng.uniform(2.5, 12.0) for _ in range(5)]
-    total_import = sum(raw_import_values)
     
-    top_importing = []
-    for country, raw_value in zip(selected_importers, raw_import_values):
-        share_percent = round((raw_value / total_import) * 100, 1)
-        top_importing.append({
-            "country": country,
-            "import_value_usd_billion": round(raw_value, 2),
-            "growth_percent": round(rng.uniform(2.0, 14.0), 1),
-            "share_percent": share_percent,
-        })
+    # Process product variants
+    llm_variants = product_basics.get("variants", [])
+    if isinstance(llm_variants, list) and len(llm_variants) >= 2:
+        variants = [
+            {"variant": v.get("variant", f"{product_name} Grade {i+1}"), "application": v.get("application", "General use")}
+            for i, v in enumerate(llm_variants[:4])
+        ]
+    else:
+        variants = [
+            {"variant": f"Standard {product_name}", "application": "General industrial use"},
+            {"variant": f"Premium {product_name}", "application": "Food and retail markets"},
+            {"variant": f"Export Grade {product_name}", "application": "International trade compliance"},
+        ]
     
-    # Sort by value descending
-    top_importing.sort(key=lambda x: x["import_value_usd_billion"], reverse=True)
-
-    # Generate export data with proper share calculation  
-    selected_exporters = rng.sample(exporter_pool, 5)
-    raw_export_values = [rng.uniform(2.0, 11.0) for _ in range(5)]
-    total_export = sum(raw_export_values)
-    
-    top_exporting = []
-    for country, raw_value in zip(selected_exporters, raw_export_values):
-        share_percent = round((raw_value / total_export) * 100, 1)
-        top_exporting.append({
-            "country": country,
-            "export_value_usd_billion": round(raw_value, 2),
-            "share_percent": share_percent,
-        })
-    
-    # Sort by value descending
-    top_exporting.sort(key=lambda x: x["export_value_usd_billion"], reverse=True)
-
-    raw_shares = [rng.uniform(10, 30) for _ in range(5)]
-    share_total = sum(raw_shares)
-    buyer_industries = []
-    for industry, raw_value in zip(industry_pool, raw_shares):
-        buyer_industries.append({
-            "industry": industry,
-            "share_percent": round((raw_value / share_total) * 100, 1),
-        })
-
-    min_price = round(rng.uniform(900, 2200), 2)
-    max_price = round(min_price * rng.uniform(1.2, 1.6), 2)
-    avg_price = round((min_price + max_price) / 2, 2)
-
-    # Generate Product Overview Data
-    hs_chapter = str(rng.randint(1, 99)).zfill(2)
-    hs_heading = hs_chapter + str(rng.randint(1, 99)).zfill(2)
-    hs_primary = hs_heading + str(rng.randint(10, 99))
-    
+    # Build Product Overview Data
     product_overview_data = {
-        "hs_code_primary": hs_primary,
+        "hs_code_primary": hs_code,
         "hs_code_alternate": [hs_heading + str(rng.randint(10, 99)) for _ in range(2)],
         "hs_code_hierarchy": [
-            {"level": "Chapter", "code": hs_chapter, "description": f"{product_name} Related Products"},
-            {"level": "Heading", "code": hs_heading, "description": f"{product_name} and Derivatives"},
-            {"level": "Subheading", "code": hs_primary, "description": product_name},
+            {"level": "Chapter", "code": hs_chapter, "description": product_basics.get("hs_chapter_desc", f"{product_name} Related Products")},
+            {"level": "Heading", "code": hs_heading, "description": product_basics.get("hs_heading_desc", f"{product_name} and Derivatives")},
+            {"level": "Subheading", "code": hs_code, "description": product_name},
         ],
-        "product_description": f"{product_name} is a globally traded commodity with applications across multiple industries including food processing, manufacturing, and specialty markets. It is sourced from various production regions and available in multiple grades to meet diverse buyer requirements.",
-        "chemical_formula": None,
-        "physical_form": rng.choice(["Powder", "Granules", "Liquid", "Solid", "Paste"]),
-        "color": rng.choice(["White", "Brown", "Yellow", "Natural", "Golden"]),
-        "source": rng.choice(["Agricultural", "Industrial", "Natural Extraction", "Processing"]),
-        "variants": [
-            {"variant": "Standard Grade", "application": "General industrial use"},
-            {"variant": "Premium Grade", "application": "Food and retail markets"},
-            {"variant": "Export Grade", "application": "International trade compliance"},
-        ],
+        "product_description": product_basics.get("product_description", f"{product_name} is a globally traded commodity with diverse applications across multiple industries. Available in various grades and forms to meet international quality standards and buyer specifications."),
+        "chemical_formula": product_basics.get("chemical_formula"),
+        "physical_form": product_basics.get("physical_form", rng.choice(["Powder", "Granules", "Liquid", "Solid"])),
+        "color": product_basics.get("color", rng.choice(["White", "Brown", "Natural", "Golden"])),
+        "source": product_basics.get("source", rng.choice(["Agricultural", "Industrial", "Natural"])),
+        "variants": variants,
         "global_market_size": {
-            "market_value_billion": round(total_import * rng.uniform(1.8, 2.5), 1),
-            "cagr_percent": round(rng.uniform(4.0, 8.0), 1),
-            "forecast_2030_billion": round(total_import * rng.uniform(2.5, 3.5), 1),
+            "market_value_billion": round(global_market_value, 1),
+            "cagr_percent": round(market_cagr, 1),
+            "forecast_2030_billion": round(global_market_value * (1 + market_cagr/100) ** 5, 1),
             "market_trend": import_trends,
         },
         "global_trade_volume": {
             "global_export_value_billion": round(total_export, 2),
             "global_import_value_billion": round(total_import, 2),
-            "average_price_per_ton": avg_price,
-            "trade_growth_rate": round(rng.uniform(3.0, 9.0), 1),
+            "average_price_per_ton": round(avg_price, 0),
+            "trade_growth_rate": round(market_cagr, 1),
         },
-        "top_producing_countries": [
-            {"country": c["country"], "production_share": round(c["share_percent"] * rng.uniform(0.9, 1.1), 1)}
-            for c in top_exporting[:5]
-        ],
+        "top_producing_countries": _process_producing_countries(trade_data.get("top_producing_countries", []), top_exporting, rng),
         "export_standards": [
             {"market": "USA", "standard": "FDA Compliance", "authority": "US FDA"},
             {"market": "EU", "standard": "REACH / CE", "authority": "European Commission"},
@@ -578,15 +767,84 @@ async def _generate_detailed_report(product_name: str, session_owner: str) -> De
         "competition_level": rng.choice(["Medium", "Medium-High", "Moderate"]),
         "entry_barriers": rng.choice(["Low", "Low-Medium", "Moderate"]),
     }
+    
+    # Build Global Demand Intelligence
+    global_demand_intelligence = _build_global_demand_intelligence(
+        product_name, total_import, avg_price, market_cagr, trade_data, rng
+    )
+    
+    # Build Competitive Landscape
+    competitive_landscape = _build_competitive_landscape(
+        product_name, total_export, avg_price, top_exporting, rng
+    )
+    
+    # Build Major Applications
+    major_applications = _build_major_applications(product_name, market_analysis, rng)
+    
+    # Process certifications
+    certifications_list = _process_certifications(product_name, market_analysis)
+    
+    # Process trade shows
+    key_trade_shows = _process_trade_shows(product_name, market_analysis)
+    
+    # Build export opportunities
+    export_opportunities, country_ranking = _build_export_opportunities(product_name, top_importing, rng)
+    
+    # Build final report
+    report_payload = {
+        "executive_summary": product_basics.get("executive_summary", f"{product_name} presents significant global export potential with strong demand across developed and emerging markets. Strategic market entry focusing on quality compliance and buyer relationships can drive sustainable export growth."),
+        "product_overview": product_basics.get("product_description", f"{product_name} is a globally traded product with diverse applications. Key quality parameters include purity, consistency, packaging standards, and compliance documentation."),
+        "product_overview_data": product_overview_data,
+        "global_demand_intelligence": global_demand_intelligence,
+        "competitive_landscape": competitive_landscape,
+        "major_applications": major_applications,
+        "global_market_size": f"The global {product_name} market is valued at ${global_market_value:.1f} billion with a CAGR of {market_cagr:.1f}%. Trade flows indicate steady growth with opportunities for quality-focused exporters.",
+        "import_trends_last_5_years": import_trends,
+        "top_importing_countries": top_importing,
+        "buyer_industries": buyer_industries,
+        "top_exporting_countries": top_exporting,
+        "pricing_analysis_estimated_export_prices": {
+            "min_price_usd_per_ton": round(min_price, 0),
+            "max_price_usd_per_ton": round(max_price, 0),
+            "avg_price_usd_per_ton": round(avg_price, 0),
+            "notes": market_analysis.get("pricing_notes", f"{product_name} pricing varies by grade, quality specifications, order volume, and destination market."),
+        },
+        "key_trade_shows": key_trade_shows,
+        "export_opportunities": export_opportunities,
+        "country_ranking": country_ranking,
+        "scoring_methodology_explanation": "Demand Score (50%): Based on import size, market growth, and industry usage. Competition Score (30%): Based on supplier concentration and market saturation. Logistics Score (20%): Based on shipping cost, distance, and trade agreements.",
+        "barriers_for_manufacturers": market_analysis.get("barriers", market_analysis.get("barriers_for_manufacturers", f"{product_name} manufacturers face challenges including quality consistency, meeting international standards, export documentation, and discovering qualified buyers.")),
+        "certifications_required": certifications_list,
+        "indian_government_and_institutional_support": market_analysis.get("govt_support", market_analysis.get("indian_government_support", f"Indian {product_name} exporters can leverage Export Promotion Councils, MEIS/RoDTEP schemes, ECGC insurance, and support from FIEO and industry associations.")),
+        "export_readiness_requirements": market_analysis.get("readiness", market_analysis.get("export_readiness_requirements", f"To export {product_name} successfully: consistent production capacity, quality documentation, compliant packaging, clear pricing strategy, and logistics partnerships.")),
+        "role_of_altus_exports": f"Altus Connect helps {product_name} exporters with market intelligence, buyer discovery, compliance planning, documentation support, and conversion strategy to accelerate global market entry.",
+        "buyer_conversion_strategy": f"For {product_name}: use segmented buyer outreach by industry vertical, share quality certifications, offer pilot shipment terms, and maintain structured follow-up to convert leads.",
+    }
+    
+    return DetailedExportReport.model_validate(report_payload)
 
-    # Generate Global Demand Intelligence data
+
+def _process_producing_countries(llm_data: list, top_exporting: list, rng) -> list:
+    """Process top producing countries from LLM data."""
+    if isinstance(llm_data, list) and len(llm_data) >= 2:
+        return [
+            {"country": c.get("country", "Unknown"), "production_share": round(float(c.get("production_share", 20)), 1)}
+            for c in llm_data[:5]
+        ]
+    return [
+        {"country": c["country"], "production_share": round(c["share_percent"] * rng.uniform(0.9, 1.1), 1)}
+        for c in top_exporting[:5]
+    ]
+
+
+def _build_global_demand_intelligence(product_name: str, total_import: float, avg_price: float, market_cagr: float, trade_data: dict, rng) -> dict:
+    """Build the Global Demand Intelligence section."""
     months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-    base_monthly_volume = total_import * 1000 / 12  # Convert billions to millions and divide by 12
+    base_monthly_volume = total_import * 1000 / 12
     
     seasonal_demand = []
     for i, month in enumerate(months):
-        # Create realistic seasonal variation
-        seasonal_factor = 1.0 + 0.3 * math.sin((i - 2) * math.pi / 6)  # Peak around Sep
+        seasonal_factor = 1.0 + 0.3 * math.sin((i - 2) * math.pi / 6)
         volume = round(base_monthly_volume * seasonal_factor * rng.uniform(0.9, 1.1), 1)
         
         if seasonal_factor > 1.2:
@@ -603,30 +861,35 @@ async def _generate_detailed_report(product_name: str, session_owner: str) -> De
             "import_volume_million_tons": volume,
             "demand_intensity": intensity,
         })
-
-    # Generate 10-year import trend
-    base_value = total_import * 0.55  # Start from lower value 10 years ago
+    
+    # 10-year import trend
+    base_value = total_import * 0.55
     import_trend_10_years = []
     for year_offset in range(10):
         year = 2015 + year_offset
-        growth_factor = 1 + (year_offset * 0.065)  # ~6.5% annual growth
+        growth_factor = 1 + (year_offset * 0.065)
         value = round(base_value * growth_factor * rng.uniform(0.95, 1.05), 2)
         import_trend_10_years.append({
             "year": str(year),
             "import_value_usd_billion": value,
         })
-
-    # Fastest growing markets
-    fastest_growing_markets = [
-        {"country": "Vietnam", "growth_percent": round(rng.uniform(35, 50), 0), "import_value_million": round(rng.uniform(250, 450), 0)},
-        {"country": "Mexico", "growth_percent": round(rng.uniform(30, 45), 0), "import_value_million": round(rng.uniform(350, 550), 0)},
-        {"country": "Poland", "growth_percent": round(rng.uniform(28, 40), 0), "import_value_million": round(rng.uniform(220, 380), 0)},
-        {"country": "UAE", "growth_percent": round(rng.uniform(25, 38), 0), "import_value_million": round(rng.uniform(150, 300), 0)},
-        {"country": "Indonesia", "growth_percent": round(rng.uniform(22, 35), 0), "import_value_million": round(rng.uniform(180, 320), 0)},
-    ]
+    
+    # Fastest growing markets from LLM or generate
+    llm_fastest = trade_data.get("fastest_growing_markets", [])
+    if isinstance(llm_fastest, list) and len(llm_fastest) >= 2:
+        fastest_growing_markets = [
+            {"country": m.get("country", "Unknown"), "growth_percent": round(float(m.get("growth_percent", 25)), 0), "import_value_million": round(float(m.get("import_value_million", 300)), 0)}
+            for m in llm_fastest[:5]
+        ]
+    else:
+        fastest_growing_markets = [
+            {"country": "Vietnam", "growth_percent": round(rng.uniform(35, 50), 0), "import_value_million": round(rng.uniform(250, 450), 0)},
+            {"country": "Mexico", "growth_percent": round(rng.uniform(30, 45), 0), "import_value_million": round(rng.uniform(350, 550), 0)},
+            {"country": "Poland", "growth_percent": round(rng.uniform(28, 40), 0), "import_value_million": round(rng.uniform(220, 380), 0)},
+        ]
     fastest_growing_markets.sort(key=lambda x: x["growth_percent"], reverse=True)
-
-    # Import dependency by country
+    
+    # Import dependency
     import_dependency = [
         {"country": "UAE", "dependency_percent": rng.randint(95, 100), "domestic_production": "None"},
         {"country": "Singapore", "dependency_percent": rng.randint(90, 98), "domestic_production": "None"},
@@ -636,21 +899,21 @@ async def _generate_detailed_report(product_name: str, session_owner: str) -> De
         {"country": "China", "dependency_percent": rng.randint(10, 25), "domestic_production": "High"},
     ]
     import_dependency.sort(key=lambda x: x["dependency_percent"], reverse=True)
-
+    
     # Demand scores
     demand_score_global = rng.randint(3, 4)
     demand_score_growth = rng.randint(2, 4)
     demand_score_dependency = rng.randint(3, 4)
     demand_score_stability = rng.randint(2, 4)
     overall_demand_score = round((demand_score_global + demand_score_growth + demand_score_dependency + demand_score_stability) / 4 * 2.5, 1)
-
-    global_demand_intelligence = {
+    
+    return {
         "global_import_value_billion": round(total_import, 2),
         "global_import_volume_million_tons": round(total_import * rng.uniform(3.5, 5.5), 1),
-        "average_import_price_per_ton": avg_price,
+        "average_import_price_per_ton": round(avg_price, 0),
         "importing_countries_count": rng.randint(145, 185),
         "import_growth_5_year_percent": round(rng.uniform(18, 32), 0),
-        "import_cagr_percent": round(rng.uniform(3.5, 6.5), 1),
+        "import_cagr_percent": round(market_cagr, 1),
         "import_trend_10_years": import_trend_10_years,
         "fastest_growing_markets": fastest_growing_markets,
         "seasonal_demand": seasonal_demand,
@@ -662,7 +925,9 @@ async def _generate_detailed_report(product_name: str, session_owner: str) -> De
         "overall_demand_score": overall_demand_score,
     }
 
-    # Generate Competitive Landscape data
+
+def _build_competitive_landscape(product_name: str, total_export: float, avg_price: float, top_exporting: list, rng) -> dict:
+    """Build the Competitive Landscape section."""
     # 10-year export trend
     export_base_value = total_export * 0.5
     export_trend_10_years = []
@@ -674,8 +939,8 @@ async def _generate_detailed_report(product_name: str, session_owner: str) -> De
             "year": str(year),
             "export_value_usd_billion": value,
         })
-
-    # Market share distribution for donut chart
+    
+    # Market share distribution
     top_exporter = top_exporting[0] if top_exporting else {"country": "Unknown", "share_percent": 25}
     market_share_distribution = [
         {"segment": top_exporting[i]["country"] if i < len(top_exporting) else "Other", 
@@ -684,7 +949,7 @@ async def _generate_detailed_report(product_name: str, session_owner: str) -> De
     ]
     others_share = max(0, 100 - sum(m["share"] for m in market_share_distribution[:4]))
     market_share_distribution[4] = {"segment": "Others", "share": round(others_share, 1)}
-
+    
     # Buyer-Supplier Gap Analysis
     buyer_supplier_gaps = [
         {"country": "UAE", "import_demand_million": round(rng.uniform(350, 500), 0), "domestic_supply": "None", "supply_gap": "High Opportunity", "opportunity_score": 9},
@@ -694,8 +959,8 @@ async def _generate_detailed_report(product_name: str, session_owner: str) -> De
         {"country": "Germany", "import_demand_million": round(rng.uniform(800, 1100), 0), "domestic_supply": "High", "supply_gap": "Low Opportunity", "opportunity_score": 5},
         {"country": "China", "import_demand_million": round(rng.uniform(700, 950), 0), "domestic_supply": "High", "supply_gap": "Saturated", "opportunity_score": 3},
     ]
-
-    # Price competitiveness by country
+    
+    # Price competitiveness
     price_base = avg_price
     price_competitiveness = [
         {"country": "Germany", "avg_export_price_per_ton": round(price_base * 1.35, 0), "price_tier": "Premium"},
@@ -706,8 +971,8 @@ async def _generate_detailed_report(product_name: str, session_owner: str) -> De
         {"country": "India", "avg_export_price_per_ton": round(price_base * 0.72, 0), "price_tier": "Budget"},
     ]
     price_competitiveness.sort(key=lambda x: x["avg_export_price_per_ton"], reverse=True)
-
-    # Competitive positioning (for scatter plot)
+    
+    # Competitive positioning
     competitive_positioning = [
         {"country": "China", "export_volume_million": round(total_export * 0.32 * 1000, 0), "avg_price_per_ton": round(price_base * 0.78, 0), "position": "Low Cost Leader"},
         {"country": "India", "export_volume_million": round(total_export * 0.18 * 1000, 0), "avg_price_per_ton": round(price_base * 0.72, 0), "position": "Low Cost Leader"},
@@ -715,18 +980,17 @@ async def _generate_detailed_report(product_name: str, session_owner: str) -> De
         {"country": "USA", "export_volume_million": round(total_export * 0.12 * 1000, 0), "avg_price_per_ton": round(price_base * 1.15, 0), "position": "Volume Player"},
         {"country": "Japan", "export_volume_million": round(total_export * 0.08 * 1000, 0), "avg_price_per_ton": round(price_base * 1.25, 0), "position": "Niche Player"},
     ]
-
+    
     # Supply concentration
     supply_concentration_top3 = round(sum(e["share_percent"] for e in top_exporting[:3]), 1)
     supply_concentration_top5 = round(sum(e["share_percent"] for e in top_exporting[:5]), 1)
     supply_concentration_top10 = min(95, supply_concentration_top5 + rng.uniform(10, 18))
-
+    
     # Competition scores
     competition_score_exporters = "High" if len(top_exporting) > 4 else "Medium"
     competition_score_concentration = "High" if supply_concentration_top3 > 55 else "Medium" if supply_concentration_top3 > 40 else "Low"
     competition_score_price = "High" if (price_competitiveness[0]["avg_export_price_per_ton"] - price_competitiveness[-1]["avg_export_price_per_ton"]) > price_base * 0.5 else "Medium"
     
-    # Overall competition score (higher = more competitive/harder market)
     comp_score_values = {"Low": 2, "Medium": 5, "High": 8}
     overall_competition_score = round(
         (comp_score_values[competition_score_exporters] + 
@@ -734,8 +998,8 @@ async def _generate_detailed_report(product_name: str, session_owner: str) -> De
          comp_score_values[competition_score_price]) / 3, 1
     )
     competition_level = "Very High" if overall_competition_score >= 7 else "High" if overall_competition_score >= 5.5 else "Medium" if overall_competition_score >= 3.5 else "Low"
-
-    competitive_landscape = {
+    
+    return {
         "global_export_value_billion": round(total_export, 2),
         "exporting_countries_count": rng.randint(75, 120),
         "top_exporter": top_exporter["country"],
@@ -755,44 +1019,161 @@ async def _generate_detailed_report(product_name: str, session_owner: str) -> De
         "competition_level": competition_level,
     }
 
-    major_applications = [
+
+def _build_major_applications(product_name: str, market_analysis: dict, rng) -> list:
+    """Build major applications from LLM data."""
+    # Try new simplified format first
+    llm_apps = market_analysis.get("applications", [])
+    if isinstance(llm_apps, list) and len(llm_apps) >= 2:
+        return [
+            {
+                "application_end_use_industry": app.get("industry", f"{product_name} Industry"),
+                "how_the_product_is_used": app.get("use", f"{product_name} is used in this industry."),
+                "required_properties": "Quality consistency, compliance documentation",
+                "typical_buyer_type": app.get("buyers", "Industrial buyers, distributors"),
+                "key_markets": "USA, Germany, UAE",
+            }
+            for app in llm_apps[:5]
+        ]
+    
+    # Fallback to old format
+    llm_apps = market_analysis.get("major_applications", [])
+    if isinstance(llm_apps, list) and len(llm_apps) >= 3:
+        return [
+            {
+                "application_end_use_industry": app.get("industry", f"{product_name} Industry"),
+                "how_the_product_is_used": app.get("how_used", f"{product_name} is used in this industry for core applications."),
+                "required_properties": app.get("properties_needed", "Quality consistency, compliance documentation"),
+                "typical_buyer_type": app.get("buyer_type", "Industrial buyers, distributors"),
+                "key_markets": app.get("key_markets", "USA, Germany, UAE"),
+            }
+            for app in llm_apps[:5]
+        ]
+    
+    return [
         {
             "application_end_use_industry": "Food Processing",
             "how_the_product_is_used": f"{product_name} is used as a core ingredient for flavor, functionality, and product differentiation.",
-            "required_properties": "Consistent quality, moisture control, and food-grade compliance",
+            "required_properties": "Consistent quality, moisture control, food-grade compliance",
             "typical_buyer_type": "Food manufacturers and private-label processors",
             "key_markets": "USA, Germany, UAE",
         },
         {
-            "application_end_use_industry": "Retail & Packaged Consumer Goods",
-            "how_the_product_is_used": "Used in branded and private-label packs for supermarkets and e-commerce channels.",
-            "required_properties": "Shelf stability, retail packaging quality, traceability",
+            "application_end_use_industry": "Retail & Consumer Goods",
+            "how_the_product_is_used": f"{product_name} used in branded and private-label packs for supermarkets and e-commerce.",
+            "required_properties": "Shelf stability, retail packaging, traceability",
             "typical_buyer_type": "Retail chains and import distributors",
             "key_markets": "UK, Netherlands, Japan",
         },
         {
             "application_end_use_industry": "Hospitality / HoReCa",
-            "how_the_product_is_used": "Used in high-volume culinary operations and ingredient-standardized menu systems.",
+            "how_the_product_is_used": f"{product_name} used in high-volume culinary operations.",
             "required_properties": "Standardized grade, bulk supply consistency",
             "typical_buyer_type": "Hotel supply vendors and foodservice aggregators",
             "key_markets": "UAE, Singapore, France",
         },
         {
-            "application_end_use_industry": "Nutraceutical & Wellness",
-            "how_the_product_is_used": "Applied in wellness-oriented formulations where quality and origin story drive premium pricing.",
-            "required_properties": "Purity, lab-tested quality, certification readiness",
-            "typical_buyer_type": "Nutraceutical brands and specialty importers",
-            "key_markets": "USA, Canada, Australia",
-        },
-        {
-            "application_end_use_industry": "Industrial Ingredient Blending",
-            "how_the_product_is_used": "Included in formulation pipelines for B2B processed ingredient mixes.",
+            "application_end_use_industry": "Industrial Manufacturing",
+            "how_the_product_is_used": f"{product_name} applied in industrial formulations and processing.",
             "required_properties": "Particle consistency, stable sourcing, documentation",
             "typical_buyer_type": "Industrial ingredient houses",
             "key_markets": "Germany, Poland, Turkey",
         },
+        {
+            "application_end_use_industry": "Specialty & Wellness",
+            "how_the_product_is_used": f"{product_name} used in wellness-oriented formulations.",
+            "required_properties": "Purity, lab-tested quality, certification readiness",
+            "typical_buyer_type": "Specialty importers and wellness brands",
+            "key_markets": "USA, Canada, Australia",
+        },
     ]
 
+
+def _process_certifications(product_name: str, market_analysis: dict) -> list:
+    """Process certifications from LLM data."""
+    # Try new simplified format first
+    llm_certs = market_analysis.get("certifications", [])
+    if isinstance(llm_certs, list) and len(llm_certs) >= 2:
+        return [
+            {
+                "certification": cert.get("name", "Industry Standard"),
+                "required_in": cert.get("markets", "Global"),
+                "industry": f"{product_name} Industry",
+                "why_required": cert.get("reason", "Compliance requirement"),
+                "how_to_obtain": "Third-party certification body",
+            }
+            for cert in llm_certs[:6]
+        ]
+    
+    # Fallback to old format
+    llm_certs = market_analysis.get("certifications_required", [])
+    if isinstance(llm_certs, list) and len(llm_certs) >= 3:
+        return [
+            {
+                "certification": cert.get("certification", "Industry Standard"),
+                "required_in": cert.get("required_in", "Global"),
+                "industry": cert.get("industry", f"{product_name} Industry"),
+                "why_required": cert.get("why_required", "Compliance requirement"),
+                "how_to_obtain": cert.get("how_to_obtain", "Third-party certification body"),
+            }
+            for cert in llm_certs[:6]
+        ]
+    
+    return [
+        {"certification": "ISO 9001", "required_in": "Global", "industry": f"{product_name} Manufacturing", "why_required": f"Quality management for {product_name} production", "how_to_obtain": "Accredited certification body audit"},
+        {"certification": "ISO 14001", "required_in": "EU, USA, Japan", "industry": f"{product_name} Industry", "why_required": f"Environmental management for {product_name} facilities", "how_to_obtain": "Environmental compliance audit"},
+        {"certification": "BIS Certification", "required_in": "India Export", "industry": f"{product_name} Export", "why_required": f"Indian standards for {product_name}", "how_to_obtain": "Bureau of Indian Standards application"},
+        {"certification": "CE Marking", "required_in": "European Union", "industry": f"{product_name} Trade", "why_required": f"EU market access for {product_name}", "how_to_obtain": "Conformity assessment procedure"},
+        {"certification": "FDA Registration", "required_in": "United States", "industry": f"{product_name} Import", "why_required": f"US import clearance for {product_name}", "how_to_obtain": "FDA facility registration"},
+    ]
+
+
+def _process_trade_shows(product_name: str, market_analysis: dict) -> list:
+    """Process trade shows from LLM data."""
+    # Try new simplified format first
+    llm_shows = market_analysis.get("trade_shows", [])
+    if isinstance(llm_shows, list) and len(llm_shows) >= 2:
+        return [
+            {
+                "trade_show": show.get("name", f"{product_name} Trade Event"),
+                "industry": f"{product_name} Industry",
+                "location": show.get("location", "International"),
+                "month": show.get("month", "TBD"),
+                "organizer": "Industry Association",
+                "website": "https://example.com",
+                "importance": f"Key event for {product_name} industry.",
+            }
+            for show in llm_shows[:8]
+        ]
+    
+    # Fallback to old format
+    llm_shows = market_analysis.get("key_trade_shows", [])
+    if isinstance(llm_shows, list) and len(llm_shows) >= 4:
+        return [
+            {
+                "trade_show": show.get("trade_show", f"{product_name} Trade Event"),
+                "industry": show.get("industry", "General Trade"),
+                "location": show.get("location", "International"),
+                "month": show.get("month", "TBD"),
+                "organizer": show.get("organizer", "Industry Association"),
+                "website": show.get("website", "https://example.com"),
+                "importance": show.get("importance", f"Key event for {product_name} industry."),
+            }
+            for show in llm_shows[:8]
+        ]
+    
+    return [
+        {"trade_show": f"{product_name} International Expo", "industry": f"{product_name} Industry", "location": "Dubai, UAE", "month": "February", "organizer": "Global Trade Events", "website": "https://example.com", "importance": f"Major {product_name} sourcing event."},
+        {"trade_show": f"Global {product_name} Summit", "industry": f"{product_name} Trade", "location": "Frankfurt, Germany", "month": "May", "organizer": "Industry Council", "website": "https://example.com", "importance": f"European hub for {product_name} importers."},
+        {"trade_show": f"{product_name} Asia Connect", "industry": f"{product_name} Manufacturing", "location": "Singapore", "month": "September", "organizer": "Asia Trade Group", "website": "https://example.com", "importance": f"APAC buyer access for {product_name}."},
+        {"trade_show": f"Americas {product_name} Fair", "industry": f"{product_name} Distribution", "location": "Chicago, USA", "month": "October", "organizer": "Trade Americas", "website": "https://example.com", "importance": f"North American market entry."},
+        {"trade_show": f"India {product_name} Expo", "industry": f"{product_name} Export", "location": "Mumbai, India", "month": "January", "organizer": "Export Promotion Council", "website": "https://example.com", "importance": f"Indian exporters showcase."},
+        {"trade_show": f"{product_name} World Congress", "industry": f"{product_name} Global Trade", "location": "London, UK", "month": "March", "organizer": "World Trade Forum", "website": "https://example.com", "importance": f"Premium B2B networking."},
+    ]
+
+
+def _build_export_opportunities(product_name: str, top_importing: list, rng) -> tuple:
+    """Build export opportunities and country ranking."""
     logistics_base_by_country = {
         "United States": 6.5,
         "Germany": 7.2,
@@ -802,166 +1183,40 @@ async def _generate_detailed_report(product_name: str, session_owner: str) -> De
         "Netherlands": 7.1,
         "United Kingdom": 7.0,
     }
-
+    
     export_opportunities = []
     for row in top_importing:
         demand_score = round(min(10.0, max(4.5, (row["import_value_usd_billion"] / 1.6) + (row["growth_percent"] / 3.5))), 1)
         competition_score = round(min(10.0, max(4.0, rng.uniform(5.5, 8.8))), 1)
         logistics_score = round(logistics_base_by_country.get(row["country"], 6.8), 1)
         overall_score = round((0.5 * demand_score) + (0.3 * competition_score) + (0.2 * logistics_score), 1)
-
-        export_opportunities.append(
-            {
-                "target_country": row["country"],
-                "opportunity": "High-growth import demand with room for premium or value-segment positioning.",
-                "buyer_segments": "Import distributors, private label brands, industrial processors",
-                "import_dependency": "High",
-                "typical_order_size": "1-2 x 20ft containers",
-                "frequency": "Monthly / Bi-monthly",
-                "demand_score": demand_score,
-                "competition_score": competition_score,
-                "logistics_score": logistics_score,
-                "overall_score": overall_score,
-                "market_entry_tip": "Start with a pilot shipment + compliance dossier and secure one anchor distributor.",
-            }
-        )
-
+        
+        export_opportunities.append({
+            "target_country": row["country"],
+            "opportunity": f"High-growth import demand with room for premium or value-segment positioning in {product_name}.",
+            "buyer_segments": "Import distributors, private label brands, industrial processors",
+            "import_dependency": "High",
+            "typical_order_size": "1-2 x 20ft containers",
+            "frequency": "Monthly / Bi-monthly",
+            "demand_score": demand_score,
+            "competition_score": competition_score,
+            "logistics_score": logistics_score,
+            "overall_score": overall_score,
+            "market_entry_tip": "Start with pilot shipment + compliance dossier and secure one anchor distributor.",
+        })
+    
     ranked_opportunities = sorted(export_opportunities, key=lambda x: x["overall_score"], reverse=True)
     country_ranking = []
     for index, row in enumerate(ranked_opportunities, start=1):
-        country_ranking.append(
-            {
-                "rank": index,
-                "country": row["target_country"],
-                "score": row["overall_score"],
-                "key_industries": "Food Processing, Retail, Hospitality",
-                "why_attractive": "Strong import demand, active buyer ecosystem, and scalable B2B repeat order potential.",
-            }
-        )
-
-    scoring_methodology = (
-        "Demand Score (50%): Based on import size, market growth, and number of industries using the product. "
-        "Competition Score (30%): Based on number of suppliers, strength of major exporters, and market saturation; lower competition yields higher score. "
-        "Logistics Score (20%): Based on distance from India, shipping cost dynamics, port connectivity, tariffs, and trade agreements. "
-        "Higher overall score indicates better export opportunity."
-    )
-
-    chat = LlmChat(
-        api_key=emergent_llm_key,
-        session_id=f"{session_owner}-{uuid.uuid4()}",
-        system_message=LLM_SYSTEM_PROMPT,
-    ).with_model("openai", "gpt-5.2").with_params(
-        max_tokens=2500,
-        timeout=60,
-    )
-
-    prompt = f"""For "{product_name}", return JSON with these keys:
-- executive_summary: 2 sentences about {product_name}'s export potential
-- product_overview: {product_name} description, grades, applications (50 words)
-- global_market_size: {product_name} market size info (30 words)
-- barriers_for_manufacturers: Export challenges for {product_name} (40 words)
-- indian_government_support: Support for {product_name} exporters (30 words)
-- export_readiness_requirements: What {product_name} manufacturers need (30 words)
-- role_of_altus_exports: How Altus helps {product_name} exporters (30 words)
-- buyer_conversion_strategy: Lead conversion for {product_name} (30 words)
-- pricing_analysis_notes: {product_name} pricing factors (30 words)
-- certifications_required: Array of 5 objects with certification_name, required_in, industry, why_required, how_to_obtain - specific to {product_name} industry
-- key_trade_shows: Array of 8 objects with trade_show, industry, location, month, organizer, website, importance - specific to {product_name} industry
-
-Return valid JSON only, no markdown."""
-
-    response = await chat.send_message(UserMessage(text=prompt))
-    raw_text = response if isinstance(response, str) else getattr(response, "text", str(response))
-    if not raw_text or not raw_text.strip():
-        logger.warning("Empty LLM response for product=%s session_owner=%s", product_name, session_owner)
-        raise ValueError("Empty response from GPT-5.2")
-
-    try:
-        base_payload = _extract_json_from_text(raw_text)
-    except ValueError as exc:
-        logger.warning("Raw LLM response snippet: %s", raw_text[:1200])
-        raise ValueError("No valid JSON from LLM") from exc
-
-    # Parse LLM-generated trade shows or use fallback
-    llm_trade_shows = base_payload.get("key_trade_shows", [])
-    if isinstance(llm_trade_shows, list) and len(llm_trade_shows) >= 5:
-        key_trade_shows = [
-            {
-                "trade_show": show.get("trade_show", f"{product_name} Trade Event"),
-                "industry": show.get("industry", "General"),
-                "location": show.get("location", "International"),
-                "month": show.get("month", "TBD"),
-                "organizer": show.get("organizer", "Industry Association"),
-                "website": show.get("website", "https://example.com"),
-                "importance": show.get("importance", f"Key event for {product_name} buyers and suppliers."),
-            }
-            for show in llm_trade_shows[:10]
-        ]
-    else:
-        key_trade_shows = [
-            {"trade_show": f"{product_name} International Expo", "industry": f"{product_name} Industry", "location": "Dubai, UAE", "month": "February", "organizer": "Global Trade Events", "website": "https://example.com", "importance": f"Major {product_name} sourcing event for global buyers."},
-            {"trade_show": f"Global {product_name} Summit", "industry": f"{product_name} Trade", "location": "Frankfurt, Germany", "month": "May", "organizer": "Industry Council", "website": "https://example.com", "importance": f"European hub for {product_name} importers and distributors."},
-            {"trade_show": f"{product_name} Asia Connect", "industry": f"{product_name} Manufacturing", "location": "Singapore", "month": "September", "organizer": "Asia Trade Group", "website": "https://example.com", "importance": f"APAC buyer access for {product_name} exporters."},
-            {"trade_show": f"Americas {product_name} Fair", "industry": f"{product_name} Distribution", "location": "Chicago, USA", "month": "October", "organizer": "Trade Americas", "website": "https://example.com", "importance": f"North American market entry point for {product_name}."},
-            {"trade_show": f"India {product_name} Expo", "industry": f"{product_name} Export", "location": "Mumbai, India", "month": "January", "organizer": "Export Promotion Council", "website": "https://example.com", "importance": f"Indian {product_name} exporters showcase event."},
-            {"trade_show": f"{product_name} World Congress", "industry": f"{product_name} Global Trade", "location": "London, UK", "month": "March", "organizer": "World Trade Forum", "website": "https://example.com", "importance": f"Premium B2B networking for {product_name} trade."},
-            {"trade_show": f"MENA {product_name} Forum", "industry": f"{product_name} MENA Trade", "location": "Riyadh, Saudi Arabia", "month": "November", "organizer": "MENA Business Group", "website": "https://example.com", "importance": f"Middle East gateway for {product_name} suppliers."},
-            {"trade_show": f"{product_name} Innovation Summit", "industry": f"{product_name} Technology", "location": "Shanghai, China", "month": "June", "organizer": "China Trade Council", "website": "https://example.com", "importance": f"China market access for {product_name} exporters."},
-        ]
-
-    # Parse LLM-generated certifications or use fallback
-    llm_certifications = base_payload.get("certifications_required", [])
-    if isinstance(llm_certifications, list) and len(llm_certifications) >= 3:
-        certifications_list = [
-            {
-                "certification": cert.get("certification_name", cert.get("certification", "Industry Standard")),
-                "required_in": cert.get("required_in", "Global"),
-                "industry": cert.get("industry", f"{product_name} Industry"),
-                "why_required": cert.get("why_required", "Compliance requirement"),
-                "how_to_obtain": cert.get("how_to_obtain", "Third-party certification body"),
-            }
-            for cert in llm_certifications[:6]
-        ]
-    else:
-        certifications_list = [
-            {"certification": "ISO 9001", "required_in": "Global", "industry": f"{product_name} Manufacturing", "why_required": f"Quality management system for {product_name} production", "how_to_obtain": "Accredited certification body audit"},
-            {"certification": "ISO 14001", "required_in": "EU, USA, Japan", "industry": f"{product_name} Industry", "why_required": f"Environmental management for {product_name} facilities", "how_to_obtain": "Environmental compliance audit"},
-            {"certification": "BIS Certification", "required_in": "India Export", "industry": f"{product_name} Export", "why_required": f"Indian standards compliance for {product_name}", "how_to_obtain": "Bureau of Indian Standards application"},
-            {"certification": "CE Marking", "required_in": "European Union", "industry": f"{product_name} Trade", "why_required": f"EU market access for {product_name} products", "how_to_obtain": "Conformity assessment procedure"},
-            {"certification": "FDA Registration", "required_in": "United States", "industry": f"{product_name} Import", "why_required": f"US import clearance for {product_name}", "how_to_obtain": "FDA facility registration"},
-        ]
-
-    report_payload = {
-        "executive_summary": base_payload.get("executive_summary", f"{product_name} presents significant global export potential with strong demand across developed and emerging markets. Strategic market entry focusing on quality compliance and buyer relationships can drive sustainable export growth for {product_name} manufacturers."),
-        "product_overview": base_payload.get("product_overview", f"{product_name} is a globally traded product with diverse applications across multiple industries. Key quality parameters for {product_name} include purity, consistency, packaging standards, and compliance documentation that international buyers require."),
-        "product_overview_data": product_overview_data,
-        "global_demand_intelligence": global_demand_intelligence,
-        "competitive_landscape": competitive_landscape,
-        "major_applications": major_applications,
-        "global_market_size": base_payload.get("global_market_size", f"The global {product_name} market continues to expand driven by industrial demand and consumer applications. {product_name} trade flows indicate steady growth with opportunities for quality-focused exporters."),
-        "import_trends_last_5_years": import_trends,
-        "top_importing_countries": top_importing,
-        "buyer_industries": buyer_industries,
-        "top_exporting_countries": top_exporting,
-        "pricing_analysis_estimated_export_prices": {
-            "min_price_usd_per_ton": min_price,
-            "max_price_usd_per_ton": max_price,
-            "avg_price_usd_per_ton": avg_price,
-            "notes": base_payload.get("pricing_analysis_notes", f"{product_name} pricing varies by grade, quality specifications, order volume, and destination market. Premium grades of {product_name} command higher prices in developed markets."),
-        },
-        "key_trade_shows": key_trade_shows,
-        "export_opportunities": export_opportunities,
-        "country_ranking": country_ranking,
-        "scoring_methodology_explanation": scoring_methodology,
-        "barriers_for_manufacturers": base_payload.get("barriers_for_manufacturers", f"{product_name} manufacturers face challenges including quality consistency across batches, meeting international packaging standards, preparing export documentation, and discovering qualified buyers in target markets."),
-        "certifications_required": certifications_list,
-        "indian_government_and_institutional_support": base_payload.get("indian_government_support", base_payload.get("indian_government_and_institutional_support", f"Indian {product_name} exporters can leverage Export Promotion Councils, MEIS/RoDTEP schemes, ECGC insurance, and institutional support from bodies like FIEO and relevant industry associations for market development.")),
-        "export_readiness_requirements": base_payload.get("export_readiness_requirements", f"To export {product_name} successfully, manufacturers need consistent production capacity, quality documentation (COA, test reports), compliant packaging meeting destination standards, clear pricing strategy, and logistics partnerships."),
-        "role_of_altus_exports": base_payload.get("role_of_altus_exports", f"Altus Connect helps {product_name} exporters with market intelligence, buyer discovery, compliance planning, documentation support, and conversion strategy to accelerate global market entry."),
-        "buyer_conversion_strategy": base_payload.get("buyer_conversion_strategy", f"For {product_name}, use segmented buyer outreach based on industry verticals, share quality certifications and test reports, offer pilot shipment terms, and maintain structured follow-up cadence to convert leads into long-term buyers."),
-    }
-
-    return DetailedExportReport.model_validate(report_payload)
+        country_ranking.append({
+            "rank": index,
+            "country": row["target_country"],
+            "score": row["overall_score"],
+            "key_industries": "Food Processing, Retail, Hospitality",
+            "why_attractive": "Strong import demand, active buyer ecosystem, and scalable B2B potential.",
+        })
+    
+    return export_opportunities, country_ranking
 
 
 async def get_current_user(token: str = Depends(oauth2_scheme)) -> UserResponse:
@@ -1044,16 +1299,16 @@ async def generate_report(
     try:
         report_content = await _generate_detailed_report(payload.product_name.strip(), session_owner)
     except ValueError as exc:
-        logger.warning("Invalid JSON structure returned from GPT-5.2", extra={"session_owner": session_owner})
-        raise HTTPException(status_code=502, detail="AI response format error. Please retry") from exc
+        logger.warning("Report generation failed: %s", str(exc), extra={"session_owner": session_owner})
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
     except Exception as exc:
         if "Budget has been exceeded" in str(exc):
             raise HTTPException(
                 status_code=402,
                 detail="AI key budget exceeded. Please add balance to your universal key and try again.",
             ) from exc
-        logger.exception("Failed to generate detailed export report", exc_info=exc)
-        raise HTTPException(status_code=502, detail="Unable to generate report right now. Please try again") from exc
+        logger.exception("Failed to generate export report", exc_info=exc)
+        raise HTTPException(status_code=502, detail="Unable to generate report. Please try again.") from exc
 
     report_doc = {
         "id": str(uuid.uuid4()),

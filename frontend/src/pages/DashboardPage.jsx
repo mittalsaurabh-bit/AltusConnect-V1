@@ -88,7 +88,7 @@ export default function DashboardPage() {
   });
 
   const report = reportData?.report;
-  const productLabel = reportData?.product_name || queryProduct || "the product";
+  const productLabel = generating ? queryProduct : (reportData?.product_name || queryProduct || "the product");
 
   const executivePoints = [
     `Prioritize the top two destination markets by overall opportunity score for ${productLabel}.`,

@@ -87,7 +87,7 @@ Create a web application called "Altus Connect" that allows users to enter a pro
 - P3: Compare multiple products side-by-side
 
 ## Recently Completed (March 7, 2026)
-- PDF Download feature with cover page, table of contents, and all sections
-- Footer on all PDF pages with Altus Connect contact info
-- Fixed sidebar layout - "Search Another Product" no longer overlaps with menu items
-- Removed redundant "Current product" text from sidebar
+- **Landing Page Redesign**: Dark blue hero section (#0a1628), "Find Global Buyers for Your Product in Seconds" headline, "AI-POWERED EXPORT INTELLIGENCE" badge, feature badges (195 Countries, Trade Intelligence, Instant AI Report)
+- **Animated Loading State**: Dashboard shows spinner with progress bar during report generation
+- **PDF Download Feature**: Cover page, Table of Contents, all 17 sections with tables, footer with contact info on all pages
+- **UI Improvements**: Removed old empty state message, fixed sidebar layout, removed redundant "Current product" text

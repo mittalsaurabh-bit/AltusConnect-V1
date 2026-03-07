@@ -123,6 +123,10 @@ export default function DashboardPage() {
     ? (report.top_importing_countries.reduce((sum, row) => sum + row.import_value_usd_billion, 0) * 2.2).toFixed(1)
     : "0.0";
 
+  const total_import = report ? report.top_importing_countries.reduce((sum, row) => sum + row.import_value_usd_billion, 0).toFixed(2) : "0.00";
+  const total_export = report ? report.top_exporting_countries.reduce((sum, row) => sum + row.export_value_usd_billion, 0).toFixed(2) : "0.00";
+  const avg_price = report?.pricing_analysis_estimated_export_prices?.avg_price_usd_per_ton || 0;
+
   const executiveIntro = report?.executive_summary
     ? report.executive_summary.split(". ").slice(0, 2).join(". ")
     : "";
@@ -411,92 +415,237 @@ export default function DashboardPage() {
                 </SectionCard>
 
                 <SectionCard activeSection={activeSection} id="product_overview" title="Product Overview">
-                  <p className="text-slate-700" data-testid="product-overview-text">{productOverviewIntro}</p>
-                  <div className="mt-4 overflow-x-auto" data-testid="product-overview-table-wrap">
-                    <table className="w-full text-left text-sm" data-testid="product-overview-table">
-                      <thead className="border-b border-slate-200 text-slate-600">
-                        <tr>
-                          <th className="py-2">Parameter</th>
-                          <th className="py-2">Details</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr className="border-b border-slate-100"><td className="py-2">Product</td><td className="py-2">{productLabel}</td></tr>
-                        <tr className="border-b border-slate-100"><td className="py-2">Top Demand Regions</td><td className="py-2">{report.top_importing_countries.map((c) => c.country).join(", ")}</td></tr>
-                        <tr className="border-b border-slate-100"><td className="py-2">Primary Buyer Segments</td><td className="py-2">{report.buyer_industries.map((b) => b.industry).join(", ")}</td></tr>
-                        <tr className="border-b border-slate-100"><td className="py-2">Indicative Price Band</td><td className="py-2">${report.pricing_analysis_estimated_export_prices.min_price_usd_per_ton} - ${report.pricing_analysis_estimated_export_prices.max_price_usd_per_ton} / ton</td></tr>
-                        <tr><td className="py-2">Export Readiness Signal</td><td className="py-2">Medium-to-high readiness with compliance-focused market selection.</td></tr>
-                      </tbody>
-                    </table>
+                  {/* Header with Product Name, HS Code, and Export Opportunity Score */}
+                  <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6 p-4 bg-gradient-to-r from-blue-50 to-slate-50 rounded-lg border border-slate-200" data-testid="product-overview-header">
+                    <div>
+                      <h2 className="text-2xl font-bold text-slate-900">{productLabel}</h2>
+                      <p className="text-sm text-slate-600">HS Code: <span className="font-mono font-semibold text-blue-700">{report.product_overview_data?.hs_code_primary || "N/A"}</span></p>
+                    </div>
+                    <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-lg border border-green-200">
+                      <span className="text-sm text-slate-600">Export Opportunity Score</span>
+                      <span className="text-2xl font-bold text-green-600">{report.product_overview_data?.export_opportunity_score || 7}</span>
+                      <span className="text-slate-400">/ 10</span>
+                    </div>
                   </div>
 
-                  {/* Major Applications Section */}
-                  <div className="mt-8" data-testid="major-applications-section">
-                    <h3 className="text-lg font-semibold text-slate-800 mb-3">Major Applications</h3>
+                  {/* Product Summary and Global Market Snapshot - 2 columns */}
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                    {/* Left: Product Summary */}
+                    <div className="space-y-4" data-testid="product-summary">
+                      <h3 className="text-lg font-semibold text-slate-800 border-b pb-2">Product Summary</h3>
+                      <p className="text-slate-700">{report.product_overview_data?.product_description || report.product_overview}</p>
+                      
+                      {/* Product Properties with Icons */}
+                      <div className="grid grid-cols-2 gap-3 mt-4">
+                        <div className="flex items-center gap-2 text-sm">
+                          <span className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-lg">⚪</span>
+                          <div><span className="text-slate-500">Form:</span> <span className="font-medium">{report.product_overview_data?.physical_form || "Various"}</span></div>
+                        </div>
+                        <div className="flex items-center gap-2 text-sm">
+                          <span className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-lg">🎨</span>
+                          <div><span className="text-slate-500">Color:</span> <span className="font-medium">{report.product_overview_data?.color || "Natural"}</span></div>
+                        </div>
+                        <div className="flex items-center gap-2 text-sm">
+                          <span className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-lg">🏭</span>
+                          <div><span className="text-slate-500">Source:</span> <span className="font-medium">{report.product_overview_data?.source || "Industrial"}</span></div>
+                        </div>
+                        <div className="flex items-center gap-2 text-sm">
+                          <span className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-lg">💰</span>
+                          <div><span className="text-slate-500">Avg Price:</span> <span className="font-medium">${report.product_overview_data?.global_trade_volume?.average_price_per_ton || avg_price}/ton</span></div>
+                        </div>
+                      </div>
+
+                      {/* Product Variants */}
+                      <div className="mt-4">
+                        <h4 className="text-sm font-semibold text-slate-700 mb-2">Product Variants</h4>
+                        <div className="flex flex-wrap gap-2">
+                          {(report.product_overview_data?.variants || []).map((v, idx) => (
+                            <span key={idx} className="px-3 py-1 bg-blue-50 text-blue-700 rounded-full text-xs font-medium">{v.variant}</span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Right: Global Market Snapshot Chart */}
+                    <div data-testid="market-snapshot">
+                      <h3 className="text-lg font-semibold text-slate-800 border-b pb-2 mb-4">Global Market Snapshot</h3>
+                      <div className="grid grid-cols-2 gap-3 mb-4">
+                        <div className="bg-blue-50 p-3 rounded-lg text-center">
+                          <p className="text-xs text-slate-600">Market Value</p>
+                          <p className="text-xl font-bold text-blue-700">${report.product_overview_data?.global_market_size?.market_value_billion || marketValueEstimate}B</p>
+                        </div>
+                        <div className="bg-green-50 p-3 rounded-lg text-center">
+                          <p className="text-xs text-slate-600">CAGR</p>
+                          <p className="text-xl font-bold text-green-700">{report.product_overview_data?.global_market_size?.cagr_percent || 5.5}%</p>
+                        </div>
+                        <div className="bg-orange-50 p-3 rounded-lg text-center">
+                          <p className="text-xs text-slate-600">2030 Forecast</p>
+                          <p className="text-xl font-bold text-orange-700">${report.product_overview_data?.global_market_size?.forecast_2030_billion || (marketValueEstimate * 1.5).toFixed(1)}B</p>
+                        </div>
+                        <div className="bg-purple-50 p-3 rounded-lg text-center">
+                          <p className="text-xs text-slate-600">Trade Growth</p>
+                          <p className="text-xl font-bold text-purple-700">{report.product_overview_data?.global_trade_volume?.trade_growth_rate || 6.2}%</p>
+                        </div>
+                      </div>
+                      <div className="h-48">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <BarChart data={report.import_trends_last_5_years}>
+                            <XAxis dataKey="year" tick={{ fontSize: 11 }} />
+                            <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `$${v}B`} />
+                            <Tooltip formatter={(value) => [`$${value}B`, "Import Value"]} />
+                            <Bar dataKey="import_value_usd_billion" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* HS Code Hierarchy */}
+                  <div className="mb-6 p-4 bg-slate-50 rounded-lg border border-slate-200" data-testid="hs-code-section">
+                    <h3 className="text-lg font-semibold text-slate-800 mb-3">HS Code Classification</h3>
+                    <div className="flex flex-wrap items-center gap-2 text-sm">
+                      {(report.product_overview_data?.hs_code_hierarchy || []).map((h, idx) => (
+                        <div key={idx} className="flex items-center gap-2">
+                          <div className="bg-white px-3 py-2 rounded border border-slate-200">
+                            <p className="text-xs text-slate-500">{h.level}</p>
+                            <p className="font-mono font-semibold text-blue-700">{h.code}</p>
+                          </div>
+                          {idx < (report.product_overview_data?.hs_code_hierarchy?.length || 0) - 1 && (
+                            <span className="text-slate-400">→</span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                    <p className="text-xs text-slate-500 mt-2">Primary HS Code determines import duties, documentation requirements, and trade statistics.</p>
+                  </div>
+
+                  {/* Applications | Producing Countries | Standards - 3 columns */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                    {/* Applications Pie Chart */}
+                    <div data-testid="applications-chart">
+                      <h3 className="text-lg font-semibold text-slate-800 border-b pb-2 mb-3">Industry Demand</h3>
+                      <div className="h-56">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <PieChart>
+                            <Pie data={report.buyer_industries} dataKey="share_percent" nameKey="industry" cx="50%" cy="50%" outerRadius={70} label={false}>
+                              {report.buyer_industries.map((entry, index) => (
+                                <Cell key={`pie-app-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+                              ))}
+                            </Pie>
+                            <Tooltip formatter={(value) => `${value}%`} />
+                            <Legend wrapperStyle={{ fontSize: '11px' }} />
+                          </PieChart>
+                        </ResponsiveContainer>
+                      </div>
+                    </div>
+
+                    {/* Top Producing Countries */}
+                    <div data-testid="producing-countries">
+                      <h3 className="text-lg font-semibold text-slate-800 border-b pb-2 mb-3">Top Producers</h3>
+                      <div className="space-y-2">
+                        {(report.product_overview_data?.top_producing_countries || report.top_exporting_countries.slice(0, 5)).map((c, idx) => (
+                          <div key={idx} className="flex items-center justify-between text-sm">
+                            <span className="text-slate-700">{c.country}</span>
+                            <div className="flex items-center gap-2">
+                              <div className="w-24 bg-slate-100 rounded-full h-2">
+                                <div className="bg-blue-600 h-2 rounded-full" style={{ width: `${Math.min((c.production_share || c.share_percent), 100)}%` }}></div>
+                              </div>
+                              <span className="font-medium text-slate-800 w-12 text-right">{(c.production_share || c.share_percent)}%</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Export Standards */}
+                    <div data-testid="export-standards">
+                      <h3 className="text-lg font-semibold text-slate-800 border-b pb-2 mb-3">Key Standards</h3>
+                      <div className="flex flex-wrap gap-2">
+                        {(report.product_overview_data?.export_standards || []).map((s, idx) => (
+                          <div key={idx} className="flex items-center gap-1 px-2 py-1 bg-green-50 border border-green-200 rounded text-xs">
+                            <span className="text-green-600">✔</span>
+                            <span className="font-medium text-green-800">{s.standard}</span>
+                          </div>
+                        ))}
+                      </div>
+                      <p className="text-xs text-slate-500 mt-3">Standards vary by destination market. Verify specific requirements before export.</p>
+                    </div>
+                  </div>
+
+                  {/* Global Trade Volume */}
+                  <div className="mb-6 p-4 bg-slate-50 rounded-lg border border-slate-200" data-testid="trade-volume-section">
+                    <h3 className="text-lg font-semibold text-slate-800 mb-3">Global Trade Volume</h3>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                      <div className="text-center">
+                        <p className="text-xs text-slate-500">Global Exports</p>
+                        <p className="text-lg font-bold text-blue-700">${report.product_overview_data?.global_trade_volume?.global_export_value_billion || total_export}B</p>
+                      </div>
+                      <div className="text-center">
+                        <p className="text-xs text-slate-500">Global Imports</p>
+                        <p className="text-lg font-bold text-green-700">${report.product_overview_data?.global_trade_volume?.global_import_value_billion || total_import}B</p>
+                      </div>
+                      <div className="text-center">
+                        <p className="text-xs text-slate-500">Avg Import Price</p>
+                        <p className="text-lg font-bold text-orange-700">${report.product_overview_data?.global_trade_volume?.average_price_per_ton || avg_price}/ton</p>
+                      </div>
+                      <div className="text-center">
+                        <p className="text-xs text-slate-500">Trade Growth</p>
+                        <p className="text-lg font-bold text-purple-700">{report.product_overview_data?.global_trade_volume?.trade_growth_rate || 6.2}%</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Quick Export Snapshot */}
+                  <div className="p-4 bg-gradient-to-r from-green-50 to-blue-50 rounded-lg border border-green-200" data-testid="export-snapshot">
+                    <h3 className="text-lg font-semibold text-slate-800 mb-3">Quick Export Snapshot</h3>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                      <div className="flex items-center gap-2">
+                        <span className="w-3 h-3 rounded-full bg-green-500"></span>
+                        <span className="text-sm text-slate-600">Demand:</span>
+                        <span className="font-semibold text-slate-800">{report.product_overview_data?.demand_level || "High"}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="w-3 h-3 rounded-full bg-blue-500"></span>
+                        <span className="text-sm text-slate-600">Growth:</span>
+                        <span className="font-semibold text-slate-800">{report.product_overview_data?.market_growth || "Stable"}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="w-3 h-3 rounded-full bg-orange-500"></span>
+                        <span className="text-sm text-slate-600">Competition:</span>
+                        <span className="font-semibold text-slate-800">{report.product_overview_data?.competition_level || "Medium"}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="w-3 h-3 rounded-full bg-purple-500"></span>
+                        <span className="text-sm text-slate-600">Barriers:</span>
+                        <span className="font-semibold text-slate-800">{report.product_overview_data?.entry_barriers || "Low"}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Major Applications Table */}
+                  <div className="mt-6" data-testid="major-applications-section">
+                    <h3 className="text-lg font-semibold text-slate-800 border-b pb-2 mb-3">Major Applications</h3>
                     <div className="overflow-x-auto" data-testid="major-applications-table-wrap">
                       <table className="w-full text-left text-sm" data-testid="major-applications-table">
-                        <thead className="border-b border-slate-200 text-slate-600">
+                        <thead className="border-b border-slate-200 text-slate-600 bg-slate-50">
                           <tr>
-                            <th className="py-2">Application / End-Use Industry</th>
-                            <th className="py-2">How the Product Is Used</th>
-                            <th className="py-2">Required Properties</th>
-                            <th className="py-2">Typical Buyer Type</th>
-                            <th className="py-2">Key Markets</th>
+                            <th className="py-2 px-3">Industry</th>
+                            <th className="py-2 px-3">Use Case</th>
+                            <th className="py-2 px-3">Buyer Type</th>
+                            <th className="py-2 px-3">Markets</th>
                           </tr>
                         </thead>
                         <tbody>
                           {report.major_applications.map((item, index) => (
                             <tr key={`${item.application_end_use_industry}-${index}`} className="border-b border-slate-100" data-testid={`major-application-row-${index}`}>
-                              <td className="py-2">{item.application_end_use_industry}</td>
-                              <td className="py-2">{item.how_the_product_is_used}</td>
-                              <td className="py-2">{item.required_properties}</td>
-                              <td className="py-2">{item.typical_buyer_type}</td>
-                              <td className="py-2">{item.key_markets}</td>
+                              <td className="py-2 px-3 font-medium">{item.application_end_use_industry}</td>
+                              <td className="py-2 px-3 text-slate-600">{item.how_the_product_is_used}</td>
+                              <td className="py-2 px-3 text-slate-600">{item.typical_buyer_type}</td>
+                              <td className="py-2 px-3 text-slate-600">{item.key_markets}</td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
-                    </div>
-                  </div>
-
-                  {/* Buyer Industries Section */}
-                  <div className="mt-8" data-testid="buyer-industries-section">
-                    <h3 className="text-lg font-semibold text-slate-800 mb-3">Buyer Industries</h3>
-                    <p className="mb-3 text-slate-700" data-testid="buyer-industries-intro">
-                      Buyer demand for {productLabel} is distributed across multiple industries, allowing diversified market-entry strategies.
-                    </p>
-                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2" data-testid="buyer-industries-split-layout">
-                      <div className="overflow-x-auto" data-testid="buyer-industries-table-wrap">
-                        <table className="w-full text-left text-sm" data-testid="buyer-industries-table">
-                          <thead className="border-b border-slate-200 text-slate-600">
-                            <tr>
-                              <th className="py-2">Industry</th>
-                              <th className="py-2">Share</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {report.buyer_industries.map((row, index) => (
-                              <tr key={`${row.industry}-${index}`} className="border-b border-slate-100" data-testid={`buyer-industry-row-${index}`}>
-                                <td className="py-2">{row.industry}</td>
-                                <td className="py-2">{row.share_percent}%</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                      <div className="h-72" data-testid="buyer-industries-chart-wrap">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <PieChart>
-                            <Pie data={report.buyer_industries} dataKey="share_percent" nameKey="industry" cx="50%" cy="50%" outerRadius={90} label={(entry) => `${entry.industry}`}>
-                              {report.buyer_industries.map((entry, index) => (
-                                <Cell key={`pie-cell-${entry.industry}-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
-                              ))}
-                            </Pie>
-                            <Tooltip formatter={(value) => `${value}%`} />
-                            <Legend />
-                          </PieChart>
-                        </ResponsiveContainer>
-                      </div>
                     </div>
                   </div>
                 </SectionCard>

@@ -98,6 +98,63 @@ class TrendPoint(BaseModel):
     import_value_usd_billion: float
 
 
+class HSCodeEntry(BaseModel):
+    level: str
+    code: str
+    description: str
+
+
+class ProductVariant(BaseModel):
+    variant: str
+    application: str
+
+
+class ExportStandard(BaseModel):
+    market: str
+    standard: str
+    authority: str
+
+
+class ProducingCountry(BaseModel):
+    country: str
+    production_share: float
+
+
+class GlobalTradeVolume(BaseModel):
+    global_export_value_billion: float
+    global_import_value_billion: float
+    average_price_per_ton: float
+    trade_growth_rate: float
+
+
+class GlobalMarketSize(BaseModel):
+    market_value_billion: float
+    cagr_percent: float
+    forecast_2030_billion: float
+    market_trend: List[TrendPoint]
+
+
+class ProductOverviewData(BaseModel):
+    hs_code_primary: str
+    hs_code_alternate: List[str]
+    hs_code_hierarchy: List[HSCodeEntry]
+    product_description: str
+    chemical_formula: Optional[str] = None
+    physical_form: str
+    color: str
+    source: str
+    variants: List[ProductVariant]
+    global_market_size: GlobalMarketSize
+    global_trade_volume: GlobalTradeVolume
+    top_producing_countries: List[ProducingCountry]
+    export_standards: List[ExportStandard]
+    export_opportunity_score: int
+    demand_level: str
+    market_growth: str
+    competition_level: str
+    entry_barriers: str
+
+
 class CountryImportStat(BaseModel):
     country: str
     import_value_usd_billion: float
@@ -174,6 +231,7 @@ class CertificationEntry(BaseModel):
 class DetailedExportReport(BaseModel):
     executive_summary: str
     product_overview: str
+    product_overview_data: ProductOverviewData
     major_applications: List[MajorApplicationEntry]
     global_market_size: str
     import_trends_last_5_years: List[TrendPoint]
@@ -378,6 +436,59 @@ async def _generate_detailed_report(product_name: str, session_owner: str) -> De
     max_price = round(min_price * rng.uniform(1.2, 1.6), 2)
     avg_price = round((min_price + max_price) / 2, 2)
 
+    # Generate Product Overview Data
+    hs_chapter = str(rng.randint(1, 99)).zfill(2)
+    hs_heading = hs_chapter + str(rng.randint(1, 99)).zfill(2)
+    hs_primary = hs_heading + str(rng.randint(10, 99))
+    
+    product_overview_data = {
+        "hs_code_primary": hs_primary,
+        "hs_code_alternate": [hs_heading + str(rng.randint(10, 99)) for _ in range(2)],
+        "hs_code_hierarchy": [
+            {"level": "Chapter", "code": hs_chapter, "description": f"{product_name} Related Products"},
+            {"level": "Heading", "code": hs_heading, "description": f"{product_name} and Derivatives"},
+            {"level": "Subheading", "code": hs_primary, "description": product_name},
+        ],
+        "product_description": f"{product_name} is a globally traded commodity with applications across multiple industries including food processing, manufacturing, and specialty markets. It is sourced from various production regions and available in multiple grades to meet diverse buyer requirements.",
+        "chemical_formula": None,
+        "physical_form": rng.choice(["Powder", "Granules", "Liquid", "Solid", "Paste"]),
+        "color": rng.choice(["White", "Brown", "Yellow", "Natural", "Golden"]),
+        "source": rng.choice(["Agricultural", "Industrial", "Natural Extraction", "Processing"]),
+        "variants": [
+            {"variant": "Standard Grade", "application": "General industrial use"},
+            {"variant": "Premium Grade", "application": "Food and retail markets"},
+            {"variant": "Export Grade", "application": "International trade compliance"},
+        ],
+        "global_market_size": {
+            "market_value_billion": round(total_import * rng.uniform(1.8, 2.5), 1),
+            "cagr_percent": round(rng.uniform(4.0, 8.0), 1),
+            "forecast_2030_billion": round(total_import * rng.uniform(2.5, 3.5), 1),
+            "market_trend": import_trends,
+        },
+        "global_trade_volume": {
+            "global_export_value_billion": round(total_export, 2),
+            "global_import_value_billion": round(total_import, 2),
+            "average_price_per_ton": avg_price,
+            "trade_growth_rate": round(rng.uniform(3.0, 9.0), 1),
+        },
+        "top_producing_countries": [
+            {"country": c["country"], "production_share": round(c["share_percent"] * rng.uniform(0.9, 1.1), 1)}
+            for c in top_exporting[:5]
+        ],
+        "export_standards": [
+            {"market": "USA", "standard": "FDA Compliance", "authority": "US FDA"},
+            {"market": "EU", "standard": "REACH / CE", "authority": "European Commission"},
+            {"market": "Global", "standard": "ISO 9001", "authority": "ISO"},
+            {"market": "Food Grade", "standard": "HACCP / FSSAI", "authority": "Food Safety Authority"},
+            {"market": "Quality", "standard": "GMP", "authority": "Industry Standard"},
+        ],
+        "export_opportunity_score": rng.randint(6, 9),
+        "demand_level": rng.choice(["High", "Medium-High", "Growing"]),
+        "market_growth": rng.choice(["Stable", "Growing", "Accelerating"]),
+        "competition_level": rng.choice(["Medium", "Medium-High", "Moderate"]),
+        "entry_barriers": rng.choice(["Low", "Low-Medium", "Moderate"]),
+    }
+
     major_applications = [
         {
             "application_end_use_industry": "Food Processing",
@@ -557,6 +668,7 @@ Return valid JSON only, no markdown."""
     report_payload = {
         "executive_summary": base_payload.get("executive_summary", f"{product_name} presents significant global export potential with strong demand across developed and emerging markets. Strategic market entry focusing on quality compliance and buyer relationships can drive sustainable export growth for {product_name} manufacturers."),
         "product_overview": base_payload.get("product_overview", f"{product_name} is a globally traded product with diverse applications across multiple industries. Key quality parameters for {product_name} include purity, consistency, packaging standards, and compliance documentation that international buyers require."),
+        "product_overview_data": product_overview_data,
         "major_applications": major_applications,
         "global_market_size": base_payload.get("global_market_size", f"The global {product_name} market continues to expand driven by industrial demand and consumer applications. {product_name} trade flows indicate steady growth with opportunities for quality-focused exporters."),
         "import_trends_last_5_years": import_trends,

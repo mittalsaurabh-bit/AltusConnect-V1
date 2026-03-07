@@ -1,12 +1,17 @@
-# PRD - Key Trade Shows Table Enhancement
-
-## Request
-- Convert Key Trade Shows into a structured table with columns:
-  Trade Show, Industry, Location, Month, Organizer, Website, Importance
-- Minimum 8 entries, maximum 20 entries.
+# PRD - Tables & Scoring Upgrade
 
 ## Implemented
-- Updated backend schema: `key_trade_shows` is now a list of structured objects.
-- Added 10 high-quality entries (within 8–20 range).
-- Updated dashboard UI section to render a full table with all requested columns.
-- Verified via API test + screenshot that table renders correctly.
+- Sidebar card now shows:
+  - Current product
+  - Search Another Product button
+- Major Applications converted to required table format with 5 entries.
+- Import Trends section changed to split view:
+  - Left: table with year + value (formatted like $11.8B)
+  - Right: bar chart
+- Buyer Industries section changed to split view:
+  - Left: table with industry + value
+  - Right: pie chart
+- Export Opportunities converted to detailed table with required columns.
+- Added country ranking table with rank/country/score/industries/attractiveness.
+- Added scoring methodology explanation section with weighted model context.
+- Backend schema updated to deliver structured data for all above views.

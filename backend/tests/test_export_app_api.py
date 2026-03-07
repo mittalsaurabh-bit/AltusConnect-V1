@@ -84,6 +84,8 @@ def generated_report(api_client, auth_headers):
         "top_exporting_countries",
         "pricing_analysis_estimated_export_prices",
         "export_opportunities",
+        "country_ranking",
+        "scoring_methodology_explanation",
         "barriers_for_manufacturers",
         "certifications_required",
         "key_trade_shows",
@@ -96,11 +98,15 @@ def generated_report(api_client, auth_headers):
         assert section in report_sections, f"Missing report section: {section}"
 
     assert isinstance(report_sections["import_trends_last_5_years"], list)
+    assert isinstance(report_sections["major_applications"], list)
     assert isinstance(report_sections["top_importing_countries"], list)
     assert isinstance(report_sections["buyer_industries"], list)
     assert isinstance(report_sections["top_exporting_countries"], list)
     assert isinstance(report_sections["pricing_analysis_estimated_export_prices"], dict)
     assert isinstance(report_sections["key_trade_shows"], list)
+    assert isinstance(report_sections["export_opportunities"], list)
+    assert isinstance(report_sections["country_ranking"], list)
+    assert isinstance(report_sections["scoring_methodology_explanation"], str)
 
     return report
 
@@ -181,9 +187,12 @@ def test_generate_report_returns_required_sections(generated_report):
             "executive_summary",
             "product_overview",
             "import_trends_last_5_years",
+            "major_applications",
             "top_importing_countries",
             "buyer_industries",
             "pricing_analysis_estimated_export_prices",
+            "export_opportunities",
+            "country_ranking",
             "role_of_altus_exports",
             "buyer_conversion_strategy",
         ]

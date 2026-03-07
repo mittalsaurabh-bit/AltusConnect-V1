@@ -207,6 +207,12 @@ export default function DashboardPage() {
             <Card className="bg-white border border-slate-200" data-testid="left-menu-card">
               <CardHeader>
                 <CardTitle className="text-lg" data-testid="left-menu-title">Report Menu</CardTitle>
+                <p className="text-xs text-slate-500" data-testid="left-menu-current-product">
+                  {queryProduct ? `Current product: ${queryProduct}` : "Current product: Not selected"}
+                </p>
+                <Button asChild variant="outline" className="w-full" data-testid="left-menu-go-home-button">
+                  <Link to="/" data-testid="left-menu-go-home-link">Search Another Product</Link>
+                </Button>
               </CardHeader>
               <CardContent className="space-y-1" data-testid="left-menu-items">
                 {SIDEBAR_SECTIONS.map((item) => (
@@ -224,17 +230,6 @@ export default function DashboardPage() {
                     {item.label}
                   </button>
                 ))}
-              </CardContent>
-            </Card>
-
-            <Card className="bg-white border border-slate-200" data-testid="left-menu-home-card">
-              <CardContent className="pt-6" data-testid="left-menu-home-card-content">
-                <p className="text-sm text-slate-600" data-testid="left-menu-current-product">
-                  {queryProduct ? `Current product: ${queryProduct}` : "No product selected"}
-                </p>
-                <Button asChild variant="outline" className="mt-3 w-full" data-testid="left-menu-go-home-button">
-                  <Link to="/" data-testid="left-menu-go-home-link">Go to Home</Link>
-                </Button>
               </CardContent>
             </Card>
           </aside>
@@ -289,7 +284,30 @@ export default function DashboardPage() {
                 </SectionCard>
 
                 <SectionCard id="major_applications" title="Major Applications">
-                  <p className="text-slate-700" data-testid="major-applications-text">{report.major_applications}</p>
+                  <div className="overflow-x-auto" data-testid="major-applications-table-wrap">
+                    <table className="w-full text-left text-sm" data-testid="major-applications-table">
+                      <thead className="border-b border-slate-200 text-slate-600">
+                        <tr>
+                          <th className="py-2">Application / End-Use Industry</th>
+                          <th className="py-2">How the Product Is Used</th>
+                          <th className="py-2">Required Properties</th>
+                          <th className="py-2">Typical Buyer Type</th>
+                          <th className="py-2">Key Markets</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {report.major_applications.map((item, index) => (
+                          <tr key={`${item.application_end_use_industry}-${index}`} className="border-b border-slate-100" data-testid={`major-application-row-${index}`}>
+                            <td className="py-2">{item.application_end_use_industry}</td>
+                            <td className="py-2">{item.how_the_product_is_used}</td>
+                            <td className="py-2">{item.required_properties}</td>
+                            <td className="py-2">{item.typical_buyer_type}</td>
+                            <td className="py-2">{item.key_markets}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </SectionCard>
 
                 <SectionCard id="global_market_size" title="Global Market Size">
@@ -297,15 +315,36 @@ export default function DashboardPage() {
                 </SectionCard>
 
                 <SectionCard id="import_trends_last_5_years" title="Import Trends (Last 5 Years)">
-                  <div className="h-72" data-testid="import-trends-chart-wrap">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={report.import_trends_last_5_years}>
-                        <XAxis dataKey="year" />
-                        <YAxis />
-                        <Tooltip formatter={(value) => `${value} B USD`} />
-                        <Bar dataKey="import_value_usd_billion" fill="#2563eb" radius={[6, 6, 0, 0]} />
-                      </BarChart>
-                    </ResponsiveContainer>
+                  <div className="grid grid-cols-1 gap-4 lg:grid-cols-2" data-testid="import-trends-split-layout">
+                    <div className="overflow-x-auto" data-testid="import-trends-table-wrap">
+                      <table className="w-full text-left text-sm" data-testid="import-trends-table">
+                        <thead className="border-b border-slate-200 text-slate-600">
+                          <tr>
+                            <th className="py-2">Year</th>
+                            <th className="py-2">Import Value</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {report.import_trends_last_5_years.map((row, index) => (
+                            <tr key={`${row.year}-${index}`} className="border-b border-slate-100" data-testid={`import-trend-row-${index}`}>
+                              <td className="py-2">{row.year}</td>
+                              <td className="py-2">{formatBillions(row.import_value_usd_billion)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div className="h-72" data-testid="import-trends-chart-wrap">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={report.import_trends_last_5_years}>
+                          <XAxis dataKey="year" />
+                          <YAxis />
+                          <Tooltip formatter={(value) => `${value} B USD`} />
+                          <Bar dataKey="import_value_usd_billion" fill="#2563eb" radius={[6, 6, 0, 0]} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
                   </div>
                 </SectionCard>
 
@@ -333,18 +372,39 @@ export default function DashboardPage() {
                 </SectionCard>
 
                 <SectionCard id="buyer_industries" title="Buyer Industries">
-                  <div className="h-72" data-testid="buyer-industries-pie-wrap">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie data={report.buyer_industries} dataKey="share_percent" nameKey="industry" outerRadius={110}>
-                          {report.buyer_industries.map((entry, index) => (
-                            <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+                  <div className="grid grid-cols-1 gap-4 lg:grid-cols-2" data-testid="buyer-industries-split-layout">
+                    <div className="overflow-x-auto" data-testid="buyer-industries-table-wrap">
+                      <table className="w-full text-left text-sm" data-testid="buyer-industries-table">
+                        <thead className="border-b border-slate-200 text-slate-600">
+                          <tr>
+                            <th className="py-2">Industry</th>
+                            <th className="py-2">Share</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {report.buyer_industries.map((row, index) => (
+                            <tr key={`${row.industry}-${index}`} className="border-b border-slate-100" data-testid={`buyer-industry-row-${index}`}>
+                              <td className="py-2">{row.industry}</td>
+                              <td className="py-2">{row.share_percent}%</td>
+                            </tr>
                           ))}
-                        </Pie>
-                        <Tooltip formatter={(value) => `${value}%`} />
-                        <Legend />
-                      </PieChart>
-                    </ResponsiveContainer>
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div className="h-72" data-testid="buyer-industries-pie-wrap">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                          <Pie data={report.buyer_industries} dataKey="share_percent" nameKey="industry" outerRadius={110}>
+                            {report.buyer_industries.map((entry, index) => (
+                              <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+                            ))}
+                          </Pie>
+                          <Tooltip formatter={(value) => `${value}%`} />
+                          <Legend />
+                        </PieChart>
+                      </ResponsiveContainer>
+                    </div>
                   </div>
                 </SectionCard>
 
@@ -384,7 +444,79 @@ export default function DashboardPage() {
                   </div>
                 </SectionCard>
 
-                <SectionCard id="export_opportunities" title="Export Opportunities"><p className="text-slate-700">{report.export_opportunities}</p></SectionCard>
+                <SectionCard id="export_opportunities" title="Export Opportunities">
+                  <div className="space-y-6" data-testid="export-opportunities-wrap">
+                    <div className="overflow-x-auto" data-testid="export-opportunities-table-wrap">
+                      <table className="w-full text-left text-sm" data-testid="export-opportunities-table">
+                        <thead className="border-b border-slate-200 text-slate-600">
+                          <tr>
+                            <th className="py-2">Target Country</th>
+                            <th className="py-2">Opportunity</th>
+                            <th className="py-2">Buyer Segments</th>
+                            <th className="py-2">Import Dependency</th>
+                            <th className="py-2">Typical Order Size</th>
+                            <th className="py-2">Frequency</th>
+                            <th className="py-2">Demand Score</th>
+                            <th className="py-2">Competition Score</th>
+                            <th className="py-2">Logistics Score</th>
+                            <th className="py-2">Overall Score</th>
+                            <th className="py-2">Market Entry Tip</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {report.export_opportunities.map((row, index) => (
+                            <tr key={`${row.target_country}-${index}`} className="border-b border-slate-100" data-testid={`export-opportunity-row-${index}`}>
+                              <td className="py-2">{row.target_country}</td>
+                              <td className="py-2">{row.opportunity}</td>
+                              <td className="py-2">{row.buyer_segments}</td>
+                              <td className="py-2">{row.import_dependency}</td>
+                              <td className="py-2">{row.typical_order_size}</td>
+                              <td className="py-2">{row.frequency}</td>
+                              <td className="py-2">{row.demand_score}</td>
+                              <td className="py-2">{row.competition_score}</td>
+                              <td className="py-2">{row.logistics_score}</td>
+                              <td className="py-2 font-semibold">{row.overall_score}</td>
+                              <td className="py-2">{row.market_entry_tip}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div className="overflow-x-auto" data-testid="country-ranking-table-wrap">
+                      <p className="mb-2 text-base font-semibold" data-testid="country-ranking-title">Country Ranking</p>
+                      <table className="w-full text-left text-sm" data-testid="country-ranking-table">
+                        <thead className="border-b border-slate-200 text-slate-600">
+                          <tr>
+                            <th className="py-2">Rank</th>
+                            <th className="py-2">Country</th>
+                            <th className="py-2">Score</th>
+                            <th className="py-2">Key Industries</th>
+                            <th className="py-2">Why Attractive</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {report.country_ranking.map((row, index) => (
+                            <tr key={`${row.country}-rank-${index}`} className="border-b border-slate-100" data-testid={`country-ranking-row-${index}`}>
+                              <td className="py-2">{row.rank}</td>
+                              <td className="py-2">{row.country}</td>
+                              <td className="py-2">{row.score}</td>
+                              <td className="py-2">{row.key_industries}</td>
+                              <td className="py-2">{row.why_attractive}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3" data-testid="scoring-methodology-card">
+                      <p className="text-base font-semibold" data-testid="scoring-methodology-title">Scoring Methodology Explanation</p>
+                      <p className="mt-2 text-sm text-slate-700" data-testid="scoring-methodology-text">
+                        {report.scoring_methodology_explanation}
+                      </p>
+                    </div>
+                  </div>
+                </SectionCard>
                 <SectionCard id="barriers_for_manufacturers" title="Barriers for Manufacturers"><p className="text-slate-700">{report.barriers_for_manufacturers}</p></SectionCard>
                 <SectionCard id="certifications_required" title="Certifications Required"><p className="text-slate-700">{report.certifications_required}</p></SectionCard>
                 <SectionCard id="key_trade_shows" title="Key Trade Shows">

@@ -40,38 +40,29 @@ Create a web application called "Altus Connect" that allows users to enter a pro
    - Readiness Checklist
 5. Trade Development Resources (SINGLE ITEM - consolidated)
 6. Market Entry Strategy (SINGLE ITEM - consolidated)
-7. **HOW ALTUS CONNECT HELPS** (header with sub-items)
-   - Market Opportunity
-   - Targeted Outreach
-   - Inquiry & Leads
-   - Buyer Introductions
 
-### Major UI Refactor (Completed March 7, 2026)
+**REMOVED**: How Altus Connect Helps section (Market Opportunity, Targeted Outreach, Inquiry & Leads, Buyer Introductions)
+
+### UI Improvements (March 7, 2026)
+- **Left Menu**: Improved styling with gradient header, better visual hierarchy, blue active state with shadow
+- **Download Section**: Simplified to show only "Download PDF" button (removed Copy Link, Share via Email)
+- **Contact Form**: Concise 2-column layout, centered, no photo, dynamic product name subtitle
+
+### Major Report Refactor (March 7, 2026)
 
 **Competitive Landscape (Simplified)**
 - REMOVED: Global Supply Overview, Price Competitiveness by Country, Major Global Suppliers, Supply Concentration & Market Dominance, Competitive Positioning Analysis
 - RETAINED: Top Exporting Countries (bar chart + donut)
 - ENHANCED: Buyer-Supplier Gap Analysis expanded to 10+ countries with Market Type column (Trading Hub, Re-export Hub, End User)
-- ENHANCED: Competition Intensity Score with detailed explanation ("What does this score mean?" and "How is it calculated?" sections)
+- ENHANCED: Competition Intensity Score with detailed explanation
 
 **Trade Development Resources (Consolidated)**
 - REMOVED: Embassy Trade Offices subsection
-- CONSOLIDATED: All 4 categories on single screen with detailed tables:
-  1. Major Trade Shows (with websites)
-  2. Industry Associations (with websites)
-  3. Government Export Schemes (with websites, eligibility, how to apply)
-  4. Export Promotion Councils (with websites)
+- CONSOLIDATED: All 4 categories on single screen with detailed tables (Trade Shows, Associations, Govt Schemes, Export Councils)
 
 **Market Entry Strategy (Consolidated)**
 - REMOVED: Distribution Channels, Local Partner Opportunities
-- CONSOLIDATED: 3 categories on single screen:
-  1. Best Entry Markets (with Opportunity Score, Why This Market, Entry Strategy)
-  2. Target Countries (Phased Expansion - Tier 1/2/3 cards)
-  3. Trade Routes & Logistics (transit times, ports, cost levels)
-
-**How Altus Connect Helps**
-- REMOVED: Buyer Identification subsection
-- RETAINED: Market Opportunity, Targeted Outreach, Inquiry & Leads, Buyer Introductions
+- CONSOLIDATED: 3 categories on single screen (Best Entry Markets, Target Countries, Trade Routes & Logistics)
 
 ### Export Readiness Section (7 Sub-sections)
 1. **Certifications Required** - Green badge icons, certification table
@@ -83,22 +74,20 @@ Create a web application called "Altus Connect" that allows users to enter a pro
 7. **Readiness Checklist** - 10 interactive items with category tags
 
 ## Testing Status (March 7, 2026)
-- Frontend: 100% (All 9 refactored features verified - iteration_7.json)
+- Frontend: 100% (iterations 7 & 8 passed - all UI changes verified)
 - Backend: 100% (Progressive generation working)
-- Product-specific data: PASS (Coffee tested)
+- Product-specific data: PASS (Turmeric, Coffee verified)
 
 ## Verified Features
-- [x] Sidebar: Trade Development Resources as single item (not header)
-- [x] Sidebar: Market Entry Strategy as single item (not header)
-- [x] Sidebar: No Buyer Identification under How Altus Connect Helps
-- [x] Competitive Landscape simplified (removed 5 sections)
-- [x] Buyer-Supplier Gap: 12 countries with Market Type badges
-- [x] Competition Score: Detailed explanation with calculation breakdown
-- [x] Trade Dev Resources: 4 categories consolidated with websites
-- [x] Market Entry: 3 categories consolidated (Channels/Partners removed)
+- [x] Sidebar: No "How Altus Connect Helps" section
+- [x] Sidebar: Ends at "Market Entry Strategy"
+- [x] Download section: Only "Download PDF" button
+- [x] Contact form: Compact 2-column, no photo, dynamic product subtitle
+- [x] Left menu: Improved styling with gradient header
+- [x] Product-specific data: HS codes, descriptions, variants match product
 
 ## Backlog / Future Enhancements
-- P1: Implement Share Report functionality (link generation, email)
+- P1: None currently
 - P2: Add AI-generated data disclaimer
 - P2: User verification of PDF content and formatting
 - P3: Refactor DashboardPage.jsx into smaller components

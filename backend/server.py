@@ -9,6 +9,7 @@ import json
 import re
 import hashlib
 import random
+import math
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict, EmailStr
 from typing import List, Optional
@@ -127,6 +128,47 @@ class GlobalTradeVolume(BaseModel):
     trade_growth_rate: float
 
 
+class ImportTrendPoint(BaseModel):
+    year: str
+    import_value_usd_billion: float
+
+
+class FastestGrowingMarket(BaseModel):
+    country: str
+    growth_percent: float
+    import_value_million: float
+
+
+class SeasonalDemand(BaseModel):
+    month: str
+    import_volume_million_tons: float
+    demand_intensity: str  # Low, Medium, High, Peak
+
+
+class ImportDependency(BaseModel):
+    country: str
+    dependency_percent: float
+    domestic_production: str  # None, Low, Medium, High
+
+
+class GlobalDemandIntelligence(BaseModel):
+    global_import_value_billion: float
+    global_import_volume_million_tons: float
+    average_import_price_per_ton: float
+    importing_countries_count: int
+    import_growth_5_year_percent: float
+    import_cagr_percent: float
+    import_trend_10_years: List[ImportTrendPoint]
+    fastest_growing_markets: List[FastestGrowingMarket]
+    seasonal_demand: List[SeasonalDemand]
+    import_dependency: List[ImportDependency]
+    demand_score_global: int
+    demand_score_growth: int
+    demand_score_dependency: int
+    demand_score_stability: int
+    overall_demand_score: float
+
+
 class GlobalMarketSize(BaseModel):
     market_value_billion: float
     cagr_percent: float
@@ -232,6 +274,7 @@ class DetailedExportReport(BaseModel):
     executive_summary: str
     product_overview: str
     product_overview_data: ProductOverviewData
+    global_demand_intelligence: GlobalDemandIntelligence
     major_applications: List[MajorApplicationEntry]
     global_market_size: str
     import_trends_last_5_years: List[TrendPoint]
@@ -489,6 +532,89 @@ async def _generate_detailed_report(product_name: str, session_owner: str) -> De
         "entry_barriers": rng.choice(["Low", "Low-Medium", "Moderate"]),
     }
 
+    # Generate Global Demand Intelligence data
+    months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    base_monthly_volume = total_import * 1000 / 12  # Convert billions to millions and divide by 12
+    
+    seasonal_demand = []
+    for i, month in enumerate(months):
+        # Create realistic seasonal variation
+        seasonal_factor = 1.0 + 0.3 * math.sin((i - 2) * math.pi / 6)  # Peak around Sep
+        volume = round(base_monthly_volume * seasonal_factor * rng.uniform(0.9, 1.1), 1)
+        
+        if seasonal_factor > 1.2:
+            intensity = "Peak"
+        elif seasonal_factor > 1.0:
+            intensity = "High"
+        elif seasonal_factor > 0.85:
+            intensity = "Medium"
+        else:
+            intensity = "Low"
+        
+        seasonal_demand.append({
+            "month": month,
+            "import_volume_million_tons": volume,
+            "demand_intensity": intensity,
+        })
+
+    # Generate 10-year import trend
+    base_value = total_import * 0.55  # Start from lower value 10 years ago
+    import_trend_10_years = []
+    for year_offset in range(10):
+        year = 2015 + year_offset
+        growth_factor = 1 + (year_offset * 0.065)  # ~6.5% annual growth
+        value = round(base_value * growth_factor * rng.uniform(0.95, 1.05), 2)
+        import_trend_10_years.append({
+            "year": str(year),
+            "import_value_usd_billion": value,
+        })
+
+    # Fastest growing markets
+    fastest_growing_markets = [
+        {"country": "Vietnam", "growth_percent": round(rng.uniform(35, 50), 0), "import_value_million": round(rng.uniform(250, 450), 0)},
+        {"country": "Mexico", "growth_percent": round(rng.uniform(30, 45), 0), "import_value_million": round(rng.uniform(350, 550), 0)},
+        {"country": "Poland", "growth_percent": round(rng.uniform(28, 40), 0), "import_value_million": round(rng.uniform(220, 380), 0)},
+        {"country": "UAE", "growth_percent": round(rng.uniform(25, 38), 0), "import_value_million": round(rng.uniform(150, 300), 0)},
+        {"country": "Indonesia", "growth_percent": round(rng.uniform(22, 35), 0), "import_value_million": round(rng.uniform(180, 320), 0)},
+    ]
+    fastest_growing_markets.sort(key=lambda x: x["growth_percent"], reverse=True)
+
+    # Import dependency by country
+    import_dependency = [
+        {"country": "UAE", "dependency_percent": rng.randint(95, 100), "domestic_production": "None"},
+        {"country": "Singapore", "dependency_percent": rng.randint(90, 98), "domestic_production": "None"},
+        {"country": "Germany", "dependency_percent": rng.randint(70, 88), "domestic_production": "Low"},
+        {"country": "Japan", "dependency_percent": rng.randint(60, 75), "domestic_production": "Low"},
+        {"country": "USA", "dependency_percent": rng.randint(35, 55), "domestic_production": "Medium"},
+        {"country": "China", "dependency_percent": rng.randint(10, 25), "domestic_production": "High"},
+    ]
+    import_dependency.sort(key=lambda x: x["dependency_percent"], reverse=True)
+
+    # Demand scores
+    demand_score_global = rng.randint(3, 4)
+    demand_score_growth = rng.randint(2, 4)
+    demand_score_dependency = rng.randint(3, 4)
+    demand_score_stability = rng.randint(2, 4)
+    overall_demand_score = round((demand_score_global + demand_score_growth + demand_score_dependency + demand_score_stability) / 4 * 2.5, 1)
+
+    global_demand_intelligence = {
+        "global_import_value_billion": round(total_import, 2),
+        "global_import_volume_million_tons": round(total_import * rng.uniform(3.5, 5.5), 1),
+        "average_import_price_per_ton": avg_price,
+        "importing_countries_count": rng.randint(145, 185),
+        "import_growth_5_year_percent": round(rng.uniform(18, 32), 0),
+        "import_cagr_percent": round(rng.uniform(3.5, 6.5), 1),
+        "import_trend_10_years": import_trend_10_years,
+        "fastest_growing_markets": fastest_growing_markets,
+        "seasonal_demand": seasonal_demand,
+        "import_dependency": import_dependency,
+        "demand_score_global": demand_score_global,
+        "demand_score_growth": demand_score_growth,
+        "demand_score_dependency": demand_score_dependency,
+        "demand_score_stability": demand_score_stability,
+        "overall_demand_score": overall_demand_score,
+    }
+
     major_applications = [
         {
             "application_end_use_industry": "Food Processing",
@@ -669,6 +795,7 @@ Return valid JSON only, no markdown."""
         "executive_summary": base_payload.get("executive_summary", f"{product_name} presents significant global export potential with strong demand across developed and emerging markets. Strategic market entry focusing on quality compliance and buyer relationships can drive sustainable export growth for {product_name} manufacturers."),
         "product_overview": base_payload.get("product_overview", f"{product_name} is a globally traded product with diverse applications across multiple industries. Key quality parameters for {product_name} include purity, consistency, packaging standards, and compliance documentation that international buyers require."),
         "product_overview_data": product_overview_data,
+        "global_demand_intelligence": global_demand_intelligence,
         "major_applications": major_applications,
         "global_market_size": base_payload.get("global_market_size", f"The global {product_name} market continues to expand driven by industrial demand and consumer applications. {product_name} trade flows indicate steady growth with opportunities for quality-focused exporters."),
         "import_trends_last_5_years": import_trends,

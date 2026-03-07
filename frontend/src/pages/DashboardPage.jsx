@@ -28,6 +28,7 @@ import { generateExportReportPDF } from "@/utils/generatePDF";
 const SIDEBAR_SECTIONS = [
   { id: "executive_summary", label: "Executive Summary", category: null },
   { id: "product_overview", label: "Product Overview", category: null },
+  { id: "global_demand_intelligence", label: "Global Demand Intelligence", category: null },
   { id: "global_market_size", label: "Global Market Size", category: null },
   { id: "import_intelligence", label: "Import Intelligence", category: "header" },
   { id: "import_trends_last_5_years", label: "Import Trends (Last 5 Years)", category: "import_intelligence" },
@@ -46,6 +47,7 @@ const SIDEBAR_SECTIONS = [
 ];
 
 const PIE_COLORS = ["#2563eb", "#38bdf8", "#14b8a6", "#f59e0b", "#f97316"];
+const SEASONAL_COLORS = { "Low": "#e2e8f0", "Medium": "#93c5fd", "High": "#3b82f6", "Peak": "#1d4ed8" };
 
 const formatBillions = (value) => `$${value.toFixed(1)}B`;
 
@@ -646,6 +648,213 @@ export default function DashboardPage() {
                           ))}
                         </tbody>
                       </table>
+                    </div>
+                  </div>
+                </SectionCard>
+
+                {/* GLOBAL DEMAND INTELLIGENCE SECTION */}
+                <SectionCard activeSection={activeSection} id="global_demand_intelligence" title="Global Demand Intelligence">
+                  {/* Global Import Snapshot */}
+                  <div className="p-4 bg-gradient-to-r from-blue-50 to-slate-50 rounded-lg border border-slate-200 mb-6" data-testid="import-snapshot">
+                    <h3 className="text-lg font-semibold text-slate-800 mb-4">Global Import Snapshot</h3>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                      <div className="bg-white p-3 rounded-lg border border-slate-100 text-center">
+                        <p className="text-xs text-slate-500">Import Value</p>
+                        <p className="text-xl font-bold text-blue-700">${report.global_demand_intelligence?.global_import_value_billion || total_import}B</p>
+                      </div>
+                      <div className="bg-white p-3 rounded-lg border border-slate-100 text-center">
+                        <p className="text-xs text-slate-500">Volume</p>
+                        <p className="text-xl font-bold text-green-700">{report.global_demand_intelligence?.global_import_volume_million_tons || "N/A"}M Tons</p>
+                      </div>
+                      <div className="bg-white p-3 rounded-lg border border-slate-100 text-center">
+                        <p className="text-xs text-slate-500">Avg Price</p>
+                        <p className="text-xl font-bold text-orange-700">${report.global_demand_intelligence?.average_import_price_per_ton || avg_price}/ton</p>
+                      </div>
+                      <div className="bg-white p-3 rounded-lg border border-slate-100 text-center">
+                        <p className="text-xs text-slate-500">Countries</p>
+                        <p className="text-xl font-bold text-purple-700">{report.global_demand_intelligence?.importing_countries_count || 162}</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Import Value & Growth Charts */}
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                    {/* 10-Year Import Trend */}
+                    <div data-testid="import-trend-chart">
+                      <h3 className="text-lg font-semibold text-slate-800 border-b pb-2 mb-3">Import Value Trend (10 Years)</h3>
+                      <div className="h-64">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <BarChart data={report.global_demand_intelligence?.import_trend_10_years || []}>
+                            <XAxis dataKey="year" tick={{ fontSize: 10 }} />
+                            <YAxis tick={{ fontSize: 10 }} tickFormatter={(v) => `$${v}B`} />
+                            <Tooltip formatter={(value) => [`$${value}B`, "Import Value"]} />
+                            <Bar dataKey="import_value_usd_billion" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </div>
+                    </div>
+
+                    {/* Growth Indicators */}
+                    <div data-testid="growth-indicators">
+                      <h3 className="text-lg font-semibold text-slate-800 border-b pb-2 mb-3">Import Growth</h3>
+                      <div className="space-y-4">
+                        <div className="p-4 bg-green-50 rounded-lg border border-green-200">
+                          <div className="flex items-center justify-between">
+                            <span className="text-sm text-slate-600">5-Year Growth</span>
+                            <span className="text-2xl font-bold text-green-600">
+                              ▲ {report.global_demand_intelligence?.import_growth_5_year_percent || 22}%
+                            </span>
+                          </div>
+                        </div>
+                        <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
+                          <div className="flex items-center justify-between">
+                            <span className="text-sm text-slate-600">CAGR</span>
+                            <span className="text-2xl font-bold text-blue-600">
+                              {report.global_demand_intelligence?.import_cagr_percent || 4.1}%
+                            </span>
+                          </div>
+                        </div>
+                        <p className="text-xs text-slate-500 mt-2">Compound Annual Growth Rate indicates sustainable market expansion for {productLabel}.</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Top Importing Countries & Fastest Growing */}
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                    {/* Top Importing Countries Bar Chart */}
+                    <div data-testid="top-importers-chart">
+                      <h3 className="text-lg font-semibold text-slate-800 border-b pb-2 mb-3">Top Importing Countries</h3>
+                      <div className="space-y-3">
+                        {report.top_importing_countries.slice(0, 6).map((country, idx) => (
+                          <div key={idx} className="flex items-center gap-3">
+                            <span className="w-20 text-sm text-slate-700 truncate">{country.country}</span>
+                            <div className="flex-1 bg-slate-100 rounded-full h-6 overflow-hidden">
+                              <div 
+                                className="bg-gradient-to-r from-blue-500 to-blue-600 h-full rounded-full flex items-center justify-end pr-2"
+                                style={{ width: `${Math.min(country.share_percent * 3.5, 100)}%` }}
+                              >
+                                <span className="text-xs text-white font-medium">${country.import_value_usd_billion}B</span>
+                              </div>
+                            </div>
+                            <span className="w-12 text-sm font-medium text-slate-700 text-right">{country.share_percent}%</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Fastest Growing Markets */}
+                    <div data-testid="fastest-growing">
+                      <h3 className="text-lg font-semibold text-slate-800 border-b pb-2 mb-3">Fastest Growing Markets</h3>
+                      <div className="space-y-3">
+                        {(report.global_demand_intelligence?.fastest_growing_markets || []).map((market, idx) => (
+                          <div key={idx} className="flex items-center gap-3">
+                            <span className="w-20 text-sm text-slate-700 truncate">{market.country}</span>
+                            <div className="flex-1 bg-slate-100 rounded-full h-6 overflow-hidden">
+                              <div 
+                                className="bg-gradient-to-r from-green-500 to-green-600 h-full rounded-full flex items-center justify-end pr-2"
+                                style={{ width: `${Math.min(market.growth_percent * 2, 100)}%` }}
+                              >
+                                <span className="text-xs text-white font-medium">{market.growth_percent}%</span>
+                              </div>
+                            </div>
+                            <span className="w-16 text-xs text-slate-500 text-right">${market.import_value_million}M</span>
+                          </div>
+                        ))}
+                      </div>
+                      <p className="text-xs text-slate-500 mt-3">High-growth markets represent emerging opportunities for early market entry.</p>
+                    </div>
+                  </div>
+
+                  {/* Seasonal Demand & Import Dependency */}
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                    {/* Seasonal Demand Pattern */}
+                    <div data-testid="seasonal-demand">
+                      <h3 className="text-lg font-semibold text-slate-800 border-b pb-2 mb-3">Seasonal Demand Pattern</h3>
+                      <div className="grid grid-cols-6 gap-1">
+                        {(report.global_demand_intelligence?.seasonal_demand || []).map((month, idx) => (
+                          <div key={idx} className="text-center">
+                            <div 
+                              className="h-20 rounded-t flex items-end justify-center"
+                              style={{ backgroundColor: SEASONAL_COLORS[month.demand_intensity] || "#e2e8f0" }}
+                            >
+                              <span className="text-xs text-white font-medium pb-1" style={{ textShadow: '0 1px 2px rgba(0,0,0,0.3)' }}>
+                                {month.import_volume_million_tons}
+                              </span>
+                            </div>
+                            <span className="text-xs text-slate-600">{month.month}</span>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="flex items-center gap-4 mt-3 text-xs">
+                        <span className="flex items-center gap-1"><span className="w-3 h-3 rounded" style={{ backgroundColor: SEASONAL_COLORS.Low }}></span> Low</span>
+                        <span className="flex items-center gap-1"><span className="w-3 h-3 rounded" style={{ backgroundColor: SEASONAL_COLORS.Medium }}></span> Medium</span>
+                        <span className="flex items-center gap-1"><span className="w-3 h-3 rounded" style={{ backgroundColor: SEASONAL_COLORS.High }}></span> High</span>
+                        <span className="flex items-center gap-1"><span className="w-3 h-3 rounded" style={{ backgroundColor: SEASONAL_COLORS.Peak }}></span> Peak</span>
+                      </div>
+                    </div>
+
+                    {/* Import Dependency Analysis */}
+                    <div data-testid="import-dependency">
+                      <h3 className="text-lg font-semibold text-slate-800 border-b pb-2 mb-3">Import Dependency Ratio</h3>
+                      <p className="text-xs text-slate-500 mb-3">Markets highly dependent on imports offer better entry opportunities.</p>
+                      <div className="space-y-2">
+                        {(report.global_demand_intelligence?.import_dependency || []).map((item, idx) => (
+                          <div key={idx} className="flex items-center gap-3">
+                            <span className="w-24 text-sm text-slate-700 truncate">{item.country}</span>
+                            <div className="flex-1 bg-slate-100 rounded-full h-4 overflow-hidden">
+                              <div 
+                                className={`h-full rounded-full ${item.dependency_percent > 80 ? 'bg-green-500' : item.dependency_percent > 50 ? 'bg-blue-500' : 'bg-slate-400'}`}
+                                style={{ width: `${item.dependency_percent}%` }}
+                              />
+                            </div>
+                            <span className="w-12 text-sm font-medium text-slate-700 text-right">{item.dependency_percent}%</span>
+                            <span className="w-16 text-xs text-slate-400">{item.domestic_production}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Demand Opportunity Score */}
+                  <div className="p-5 bg-gradient-to-r from-green-50 to-blue-50 rounded-lg border border-green-200" data-testid="demand-opportunity-score">
+                    <h3 className="text-lg font-semibold text-slate-800 mb-4">Demand Opportunity Score</h3>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                      <div className="text-center">
+                        <p className="text-xs text-slate-500 mb-1">Global Demand</p>
+                        <div className="flex justify-center gap-1">
+                          {[1, 2, 3, 4].map(i => (
+                            <span key={i} className={`text-lg ${i <= (report.global_demand_intelligence?.demand_score_global || 3) ? 'text-yellow-500' : 'text-slate-300'}`}>★</span>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="text-center">
+                        <p className="text-xs text-slate-500 mb-1">Market Growth</p>
+                        <div className="flex justify-center gap-1">
+                          {[1, 2, 3, 4].map(i => (
+                            <span key={i} className={`text-lg ${i <= (report.global_demand_intelligence?.demand_score_growth || 3) ? 'text-yellow-500' : 'text-slate-300'}`}>★</span>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="text-center">
+                        <p className="text-xs text-slate-500 mb-1">Import Dependency</p>
+                        <div className="flex justify-center gap-1">
+                          {[1, 2, 3, 4].map(i => (
+                            <span key={i} className={`text-lg ${i <= (report.global_demand_intelligence?.demand_score_dependency || 3) ? 'text-yellow-500' : 'text-slate-300'}`}>★</span>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="text-center">
+                        <p className="text-xs text-slate-500 mb-1">Market Stability</p>
+                        <div className="flex justify-center gap-1">
+                          {[1, 2, 3, 4].map(i => (
+                            <span key={i} className={`text-lg ${i <= (report.global_demand_intelligence?.demand_score_stability || 3) ? 'text-yellow-500' : 'text-slate-300'}`}>★</span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="text-center p-4 bg-white rounded-lg border border-green-200">
+                      <p className="text-sm text-slate-600 mb-1">Overall Demand Opportunity Score</p>
+                      <p className="text-4xl font-bold text-green-600">{report.global_demand_intelligence?.overall_demand_score || 8.3} <span className="text-xl text-slate-400">/ 10</span></p>
                     </div>
                   </div>
                 </SectionCard>

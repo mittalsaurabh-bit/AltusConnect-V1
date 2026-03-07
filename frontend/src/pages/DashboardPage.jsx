@@ -29,6 +29,7 @@ const SIDEBAR_SECTIONS = [
   { id: "executive_summary", label: "Executive Summary", category: null },
   { id: "product_overview", label: "Product Overview", category: null },
   { id: "global_demand_intelligence", label: "Global Demand Intelligence", category: null },
+  { id: "competitive_landscape", label: "Competitive Landscape", category: null },
   { id: "global_market_size", label: "Global Market Size", category: null },
   { id: "import_intelligence", label: "Import Intelligence", category: "header" },
   { id: "import_trends_last_5_years", label: "Import Trends (Last 5 Years)", category: "import_intelligence" },
@@ -48,6 +49,8 @@ const SIDEBAR_SECTIONS = [
 
 const PIE_COLORS = ["#2563eb", "#38bdf8", "#14b8a6", "#f59e0b", "#f97316"];
 const SEASONAL_COLORS = { "Low": "#e2e8f0", "Medium": "#93c5fd", "High": "#3b82f6", "Peak": "#1d4ed8" };
+const OPPORTUNITY_COLORS = { "High Opportunity": "#22c55e", "Medium Opportunity": "#f59e0b", "Low Opportunity": "#94a3b8", "Saturated": "#ef4444" };
+const PRICE_TIER_COLORS = { "Premium": "#8b5cf6", "Competitive": "#3b82f6", "Budget": "#22c55e" };
 
 const formatBillions = (value) => `$${value.toFixed(1)}B`;
 
@@ -855,6 +858,267 @@ export default function DashboardPage() {
                     <div className="text-center p-4 bg-white rounded-lg border border-green-200">
                       <p className="text-sm text-slate-600 mb-1">Overall Demand Opportunity Score</p>
                       <p className="text-4xl font-bold text-green-600">{report.global_demand_intelligence?.overall_demand_score || 8.3} <span className="text-xl text-slate-400">/ 10</span></p>
+                    </div>
+                  </div>
+                </SectionCard>
+
+                {/* COMPETITIVE LANDSCAPE SECTION */}
+                <SectionCard activeSection={activeSection} id="competitive_landscape" title="Competitive Landscape">
+                  <p className="text-slate-700 mb-4">
+                    Understanding the competitive landscape for {productLabel} helps exporters identify where competition is weak and where supply gaps create opportunities. This section analyzes global supply dynamics, market concentration, and competitive positioning.
+                  </p>
+
+                  {/* Global Supply Overview */}
+                  <div className="p-4 bg-gradient-to-r from-orange-50 to-slate-50 rounded-lg border border-slate-200 mb-6" data-testid="supply-overview">
+                    <h3 className="text-lg font-semibold text-slate-800 mb-4">Global Supply Overview</h3>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                      <div className="bg-white p-3 rounded-lg border border-slate-100 text-center">
+                        <p className="text-xs text-slate-500">Export Value</p>
+                        <p className="text-xl font-bold text-orange-700">${report.competitive_landscape?.global_export_value_billion || total_export}B</p>
+                      </div>
+                      <div className="bg-white p-3 rounded-lg border border-slate-100 text-center">
+                        <p className="text-xs text-slate-500">Exporting Countries</p>
+                        <p className="text-xl font-bold text-blue-700">{report.competitive_landscape?.exporting_countries_count || 95}</p>
+                      </div>
+                      <div className="bg-white p-3 rounded-lg border border-slate-100 text-center">
+                        <p className="text-xs text-slate-500">Top Exporter</p>
+                        <p className="text-xl font-bold text-green-700">{report.competitive_landscape?.top_exporter || "China"}</p>
+                      </div>
+                      <div className="bg-white p-3 rounded-lg border border-slate-100 text-center">
+                        <p className="text-xs text-slate-500">Top 5 Share</p>
+                        <p className="text-xl font-bold text-purple-700">{report.competitive_landscape?.top_5_exporters_share || 74}%</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Export Trend & Market Share */}
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                    {/* 10-Year Export Trend */}
+                    <div data-testid="export-trend-chart">
+                      <h3 className="text-lg font-semibold text-slate-800 border-b pb-2 mb-3">Global Supply Trend (10 Years)</h3>
+                      <p className="text-xs text-slate-500 mb-2">Shows whether {productLabel} supply is increasing or tightening globally.</p>
+                      <div className="h-56">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <BarChart data={report.competitive_landscape?.export_trend_10_years || []}>
+                            <XAxis dataKey="year" tick={{ fontSize: 10 }} />
+                            <YAxis tick={{ fontSize: 10 }} tickFormatter={(v) => `$${v}B`} />
+                            <Tooltip formatter={(value) => [`$${value}B`, "Export Value"]} />
+                            <Bar dataKey="export_value_usd_billion" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </div>
+                    </div>
+
+                    {/* Market Share Distribution (Donut) */}
+                    <div data-testid="market-share-donut">
+                      <h3 className="text-lg font-semibold text-slate-800 border-b pb-2 mb-3">Market Share Distribution</h3>
+                      <p className="text-xs text-slate-500 mb-2">Shows whether the {productLabel} market is fragmented, moderately concentrated, or dominated by few suppliers.</p>
+                      <div className="h-56">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <PieChart>
+                            <Pie 
+                              data={report.competitive_landscape?.market_share_distribution || []} 
+                              dataKey="share" 
+                              nameKey="segment" 
+                              cx="50%" 
+                              cy="50%" 
+                              innerRadius={50}
+                              outerRadius={80}
+                            >
+                              {(report.competitive_landscape?.market_share_distribution || []).map((entry, index) => (
+                                <Cell key={`donut-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+                              ))}
+                            </Pie>
+                            <Tooltip formatter={(value) => `${value}%`} />
+                            <Legend wrapperStyle={{ fontSize: '11px' }} />
+                          </PieChart>
+                        </ResponsiveContainer>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Top Exporters & Price Competitiveness */}
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                    {/* Top Exporting Countries */}
+                    <div data-testid="top-exporters-bars">
+                      <h3 className="text-lg font-semibold text-slate-800 border-b pb-2 mb-3">Top Exporting Countries</h3>
+                      <p className="text-xs text-slate-500 mb-3">Shows where {productLabel} supply originates globally.</p>
+                      <div className="space-y-2">
+                        {report.top_exporting_countries.slice(0, 6).map((country, idx) => (
+                          <div key={idx} className="flex items-center gap-3">
+                            <span className="w-16 text-sm text-slate-700 truncate">{country.country}</span>
+                            <div className="flex-1 bg-slate-100 rounded-full h-5 overflow-hidden">
+                              <div 
+                                className="bg-gradient-to-r from-orange-500 to-orange-600 h-full rounded-full flex items-center justify-end pr-2"
+                                style={{ width: `${Math.min(country.share_percent * 3, 100)}%` }}
+                              >
+                                <span className="text-xs text-white font-medium">${country.export_value_usd_billion}B</span>
+                              </div>
+                            </div>
+                            <span className="w-12 text-sm font-medium text-slate-700 text-right">{country.share_percent}%</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Price Competitiveness */}
+                    <div data-testid="price-competitiveness">
+                      <h3 className="text-lg font-semibold text-slate-800 border-b pb-2 mb-3">Price Competitiveness by Country</h3>
+                      <p className="text-xs text-slate-500 mb-3">Reveals premium vs budget exporters in the {productLabel} market.</p>
+                      <div className="space-y-2">
+                        {(report.competitive_landscape?.price_competitiveness || []).map((item, idx) => (
+                          <div key={idx} className="flex items-center gap-3">
+                            <span className="w-16 text-sm text-slate-700 truncate">{item.country}</span>
+                            <div className="flex-1 bg-slate-100 rounded-full h-5 overflow-hidden">
+                              <div 
+                                className="h-full rounded-full flex items-center justify-end pr-2"
+                                style={{ 
+                                  width: `${Math.min((item.avg_export_price_per_ton / (report.competitive_landscape?.price_competitiveness?.[0]?.avg_export_price_per_ton || 1)) * 100, 100)}%`,
+                                  backgroundColor: PRICE_TIER_COLORS[item.price_tier] || "#3b82f6"
+                                }}
+                              >
+                                <span className="text-xs text-white font-medium">${item.avg_export_price_per_ton}</span>
+                              </div>
+                            </div>
+                            <span className="w-20 text-xs font-medium px-2 py-0.5 rounded" style={{ backgroundColor: PRICE_TIER_COLORS[item.price_tier] + "20", color: PRICE_TIER_COLORS[item.price_tier] }}>{item.price_tier}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Buyer-Supplier Gap Analysis */}
+                  <div className="mb-6 p-4 bg-green-50 rounded-lg border border-green-200" data-testid="buyer-supplier-gap">
+                    <h3 className="text-lg font-semibold text-slate-800 mb-2">Buyer–Supplier Gap Analysis (Opportunity Engine)</h3>
+                    <p className="text-sm text-slate-600 mb-4">
+                      This analysis compares import demand against local production to identify supply gaps. Countries with large supply gaps and high import dependency represent the strongest export opportunities for {productLabel} suppliers.
+                    </p>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-sm">
+                        <thead className="border-b border-green-300 text-slate-600">
+                          <tr>
+                            <th className="py-2 px-2">Country</th>
+                            <th className="py-2 px-2">Import Demand</th>
+                            <th className="py-2 px-2">Domestic Supply</th>
+                            <th className="py-2 px-2">Supply Gap</th>
+                            <th className="py-2 px-2">Score</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(report.competitive_landscape?.buyer_supplier_gaps || []).map((gap, idx) => (
+                            <tr key={idx} className="border-b border-green-100">
+                              <td className="py-2 px-2 font-medium">{gap.country}</td>
+                              <td className="py-2 px-2">${gap.import_demand_million}M</td>
+                              <td className="py-2 px-2">{gap.domestic_supply}</td>
+                              <td className="py-2 px-2">
+                                <span className="px-2 py-0.5 rounded text-xs font-medium text-white" style={{ backgroundColor: OPPORTUNITY_COLORS[gap.supply_gap] || "#94a3b8" }}>
+                                  {gap.supply_gap}
+                                </span>
+                              </td>
+                              <td className="py-2 px-2 font-bold text-green-700">{gap.opportunity_score}/10</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <p className="text-xs text-slate-500 mt-3">
+                      <strong>Key insight:</strong> High Demand + Low Supply = Best Export Opportunity. Prioritize markets where supply gap is "High Opportunity" for faster market penetration.
+                    </p>
+                  </div>
+
+                  {/* Major Global Suppliers Note */}
+                  <div className="mb-6 p-4 bg-slate-50 rounded-lg border border-slate-200" data-testid="major-suppliers-note">
+                    <h3 className="text-lg font-semibold text-slate-800 mb-2">Major Global Suppliers</h3>
+                    <p className="text-sm text-slate-600">
+                      <span className="inline-block px-2 py-1 bg-yellow-100 text-yellow-800 rounded text-xs font-medium mr-2">Data Not Available</span>
+                      Detailed company-level supplier data (manufacturer names, production capacities, export markets) requires premium trade database integration. Contact our advisory team for customized competitor intelligence reports on specific {productLabel} suppliers.
+                    </p>
+                  </div>
+
+                  {/* Supply Concentration */}
+                  <div className="mb-6" data-testid="supply-concentration">
+                    <h3 className="text-lg font-semibold text-slate-800 border-b pb-2 mb-3">Supply Concentration & Market Dominance</h3>
+                    <p className="text-xs text-slate-500 mb-3">Measures how much {productLabel} supply is controlled by top exporters. High concentration = harder market entry.</p>
+                    <div className="grid grid-cols-3 gap-4">
+                      <div className="text-center p-4 bg-white rounded-lg border border-slate-200">
+                        <p className="text-xs text-slate-500 mb-2">Top 3 Exporters</p>
+                        <div className="w-full bg-slate-100 rounded-full h-4 mb-2">
+                          <div className="bg-red-500 h-4 rounded-full" style={{ width: `${report.competitive_landscape?.supply_concentration_top3 || 60}%` }}></div>
+                        </div>
+                        <p className="text-lg font-bold text-slate-800">{report.competitive_landscape?.supply_concentration_top3 || 60}%</p>
+                      </div>
+                      <div className="text-center p-4 bg-white rounded-lg border border-slate-200">
+                        <p className="text-xs text-slate-500 mb-2">Top 5 Exporters</p>
+                        <div className="w-full bg-slate-100 rounded-full h-4 mb-2">
+                          <div className="bg-orange-500 h-4 rounded-full" style={{ width: `${report.competitive_landscape?.supply_concentration_top5 || 75}%` }}></div>
+                        </div>
+                        <p className="text-lg font-bold text-slate-800">{report.competitive_landscape?.supply_concentration_top5 || 75}%</p>
+                      </div>
+                      <div className="text-center p-4 bg-white rounded-lg border border-slate-200">
+                        <p className="text-xs text-slate-500 mb-2">Top 10 Exporters</p>
+                        <div className="w-full bg-slate-100 rounded-full h-4 mb-2">
+                          <div className="bg-yellow-500 h-4 rounded-full" style={{ width: `${report.competitive_landscape?.supply_concentration_top10 || 90}%` }}></div>
+                        </div>
+                        <p className="text-lg font-bold text-slate-800">{report.competitive_landscape?.supply_concentration_top10 || 90}%</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Competitive Positioning Map Note */}
+                  <div className="mb-6 p-4 bg-blue-50 rounded-lg border border-blue-200" data-testid="competitive-positioning">
+                    <h3 className="text-lg font-semibold text-slate-800 mb-2">Competitive Positioning Analysis</h3>
+                    <p className="text-sm text-slate-600 mb-3">
+                      The competitive positioning for {productLabel} exporters reveals distinct market segments:
+                    </p>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                      {(report.competitive_landscape?.competitive_positioning || []).map((pos, idx) => (
+                        <div key={idx} className="bg-white p-3 rounded-lg border border-blue-100 text-center">
+                          <p className="font-semibold text-slate-800">{pos.country}</p>
+                          <p className="text-xs text-slate-500">${pos.avg_price_per_ton}/ton</p>
+                          <p className="text-xs font-medium mt-1 px-2 py-0.5 rounded" style={{ backgroundColor: pos.position === "Low Cost Leader" ? "#dcfce7" : pos.position === "Premium Supplier" ? "#ede9fe" : "#dbeafe", color: pos.position === "Low Cost Leader" ? "#166534" : pos.position === "Premium Supplier" ? "#5b21b6" : "#1e40af" }}>
+                            {pos.position}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                    <p className="text-xs text-slate-500 mt-3">
+                      • <strong>Low Cost Leader:</strong> Compete on price, high volume markets<br/>
+                      • <strong>Premium Supplier:</strong> Quality-focused, higher margins<br/>
+                      • <strong>Volume Player:</strong> Balanced price and volume strategy<br/>
+                      • <strong>Niche Player:</strong> Specialized segments, smaller volumes
+                    </p>
+                  </div>
+
+                  {/* Competition Intensity Score */}
+                  <div className="p-5 bg-gradient-to-r from-red-50 to-orange-50 rounded-lg border border-red-200" data-testid="competition-score">
+                    <h3 className="text-lg font-semibold text-slate-800 mb-4">Competition Intensity Score</h3>
+                    <div className="grid grid-cols-3 gap-4 mb-4">
+                      <div className="text-center p-3 bg-white rounded-lg border border-slate-100">
+                        <p className="text-xs text-slate-500 mb-1">Number of Exporters</p>
+                        <p className={`text-lg font-bold ${report.competitive_landscape?.competition_score_exporters === "High" ? "text-red-600" : report.competitive_landscape?.competition_score_exporters === "Medium" ? "text-orange-600" : "text-green-600"}`}>
+                          {report.competitive_landscape?.competition_score_exporters || "Medium"}
+                        </p>
+                      </div>
+                      <div className="text-center p-3 bg-white rounded-lg border border-slate-100">
+                        <p className="text-xs text-slate-500 mb-1">Supply Concentration</p>
+                        <p className={`text-lg font-bold ${report.competitive_landscape?.competition_score_concentration === "High" ? "text-red-600" : report.competitive_landscape?.competition_score_concentration === "Medium" ? "text-orange-600" : "text-green-600"}`}>
+                          {report.competitive_landscape?.competition_score_concentration || "Medium"}
+                        </p>
+                      </div>
+                      <div className="text-center p-3 bg-white rounded-lg border border-slate-100">
+                        <p className="text-xs text-slate-500 mb-1">Price Competition</p>
+                        <p className={`text-lg font-bold ${report.competitive_landscape?.competition_score_price === "High" ? "text-red-600" : report.competitive_landscape?.competition_score_price === "Medium" ? "text-orange-600" : "text-green-600"}`}>
+                          {report.competitive_landscape?.competition_score_price || "High"}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="text-center p-4 bg-white rounded-lg border border-red-200">
+                      <p className="text-sm text-slate-600 mb-1">Competition Level</p>
+                      <p className={`text-lg font-bold ${report.competitive_landscape?.competition_level === "Very High" || report.competitive_landscape?.competition_level === "High" ? "text-red-600" : "text-orange-600"}`}>
+                        {report.competitive_landscape?.competition_level || "HIGH"}
+                      </p>
+                      <p className="text-4xl font-bold text-red-600 mt-2">{report.competitive_landscape?.overall_competition_score || 6.5} <span className="text-xl text-slate-400">/ 10</span></p>
+                      <p className="text-xs text-slate-500 mt-2">Higher score indicates more competitive market. Focus on differentiation and niche positioning.</p>
                     </div>
                   </div>
                 </SectionCard>

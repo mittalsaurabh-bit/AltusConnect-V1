@@ -169,6 +169,52 @@ class GlobalDemandIntelligence(BaseModel):
     overall_demand_score: float
 
 
+class ExportTrendPoint(BaseModel):
+    year: str
+    export_value_usd_billion: float
+
+
+class BuyerSupplierGap(BaseModel):
+    country: str
+    import_demand_million: float
+    domestic_supply: str  # None, Low, Moderate, High
+    supply_gap: str  # High Opportunity, Medium Opportunity, Low Opportunity, Saturated
+    opportunity_score: int  # 1-10
+
+
+class PriceCompetitiveness(BaseModel):
+    country: str
+    avg_export_price_per_ton: float
+    price_tier: str  # Budget, Competitive, Premium
+
+
+class CompetitivePositioning(BaseModel):
+    country: str
+    export_volume_million: float
+    avg_price_per_ton: float
+    position: str  # Low Cost Leader, Volume Player, Premium Supplier, Niche Player
+
+
+class CompetitiveLandscape(BaseModel):
+    global_export_value_billion: float
+    exporting_countries_count: int
+    top_exporter: str
+    top_5_exporters_share: float
+    export_trend_10_years: List[ExportTrendPoint]
+    market_share_distribution: List[dict]  # For donut chart
+    buyer_supplier_gaps: List[BuyerSupplierGap]
+    price_competitiveness: List[PriceCompetitiveness]
+    competitive_positioning: List[CompetitivePositioning]
+    supply_concentration_top3: float
+    supply_concentration_top5: float
+    supply_concentration_top10: float
+    competition_score_exporters: str  # Low, Medium, High
+    competition_score_concentration: str
+    competition_score_price: str
+    overall_competition_score: float
+    competition_level: str  # Low, Medium, High, Very High
+
+
 class GlobalMarketSize(BaseModel):
     market_value_billion: float
     cagr_percent: float
@@ -275,6 +321,7 @@ class DetailedExportReport(BaseModel):
     product_overview: str
     product_overview_data: ProductOverviewData
     global_demand_intelligence: GlobalDemandIntelligence
+    competitive_landscape: CompetitiveLandscape
     major_applications: List[MajorApplicationEntry]
     global_market_size: str
     import_trends_last_5_years: List[TrendPoint]
@@ -615,6 +662,99 @@ async def _generate_detailed_report(product_name: str, session_owner: str) -> De
         "overall_demand_score": overall_demand_score,
     }
 
+    # Generate Competitive Landscape data
+    # 10-year export trend
+    export_base_value = total_export * 0.5
+    export_trend_10_years = []
+    for year_offset in range(10):
+        year = 2015 + year_offset
+        growth_factor = 1 + (year_offset * 0.058)
+        value = round(export_base_value * growth_factor * rng.uniform(0.92, 1.08), 2)
+        export_trend_10_years.append({
+            "year": str(year),
+            "export_value_usd_billion": value,
+        })
+
+    # Market share distribution for donut chart
+    top_exporter = top_exporting[0] if top_exporting else {"country": "Unknown", "share_percent": 25}
+    market_share_distribution = [
+        {"segment": top_exporting[i]["country"] if i < len(top_exporting) else "Other", 
+         "share": top_exporting[i]["share_percent"] if i < len(top_exporting) else 100 - sum(e["share_percent"] for e in top_exporting[:4])}
+        for i in range(5)
+    ]
+    others_share = max(0, 100 - sum(m["share"] for m in market_share_distribution[:4]))
+    market_share_distribution[4] = {"segment": "Others", "share": round(others_share, 1)}
+
+    # Buyer-Supplier Gap Analysis
+    buyer_supplier_gaps = [
+        {"country": "UAE", "import_demand_million": round(rng.uniform(350, 500), 0), "domestic_supply": "None", "supply_gap": "High Opportunity", "opportunity_score": 9},
+        {"country": "Singapore", "import_demand_million": round(rng.uniform(280, 420), 0), "domestic_supply": "None", "supply_gap": "High Opportunity", "opportunity_score": 9},
+        {"country": "Vietnam", "import_demand_million": round(rng.uniform(250, 380), 0), "domestic_supply": "Low", "supply_gap": "High Opportunity", "opportunity_score": 8},
+        {"country": "Mexico", "import_demand_million": round(rng.uniform(350, 480), 0), "domestic_supply": "Moderate", "supply_gap": "Medium Opportunity", "opportunity_score": 7},
+        {"country": "Germany", "import_demand_million": round(rng.uniform(800, 1100), 0), "domestic_supply": "High", "supply_gap": "Low Opportunity", "opportunity_score": 5},
+        {"country": "China", "import_demand_million": round(rng.uniform(700, 950), 0), "domestic_supply": "High", "supply_gap": "Saturated", "opportunity_score": 3},
+    ]
+
+    # Price competitiveness by country
+    price_base = avg_price
+    price_competitiveness = [
+        {"country": "Germany", "avg_export_price_per_ton": round(price_base * 1.35, 0), "price_tier": "Premium"},
+        {"country": "Japan", "avg_export_price_per_ton": round(price_base * 1.25, 0), "price_tier": "Premium"},
+        {"country": "USA", "avg_export_price_per_ton": round(price_base * 1.15, 0), "price_tier": "Competitive"},
+        {"country": "Brazil", "avg_export_price_per_ton": round(price_base * 0.95, 0), "price_tier": "Competitive"},
+        {"country": "China", "avg_export_price_per_ton": round(price_base * 0.78, 0), "price_tier": "Budget"},
+        {"country": "India", "avg_export_price_per_ton": round(price_base * 0.72, 0), "price_tier": "Budget"},
+    ]
+    price_competitiveness.sort(key=lambda x: x["avg_export_price_per_ton"], reverse=True)
+
+    # Competitive positioning (for scatter plot)
+    competitive_positioning = [
+        {"country": "China", "export_volume_million": round(total_export * 0.32 * 1000, 0), "avg_price_per_ton": round(price_base * 0.78, 0), "position": "Low Cost Leader"},
+        {"country": "India", "export_volume_million": round(total_export * 0.18 * 1000, 0), "avg_price_per_ton": round(price_base * 0.72, 0), "position": "Low Cost Leader"},
+        {"country": "Germany", "export_volume_million": round(total_export * 0.15 * 1000, 0), "avg_price_per_ton": round(price_base * 1.35, 0), "position": "Premium Supplier"},
+        {"country": "USA", "export_volume_million": round(total_export * 0.12 * 1000, 0), "avg_price_per_ton": round(price_base * 1.15, 0), "position": "Volume Player"},
+        {"country": "Japan", "export_volume_million": round(total_export * 0.08 * 1000, 0), "avg_price_per_ton": round(price_base * 1.25, 0), "position": "Niche Player"},
+    ]
+
+    # Supply concentration
+    supply_concentration_top3 = round(sum(e["share_percent"] for e in top_exporting[:3]), 1)
+    supply_concentration_top5 = round(sum(e["share_percent"] for e in top_exporting[:5]), 1)
+    supply_concentration_top10 = min(95, supply_concentration_top5 + rng.uniform(10, 18))
+
+    # Competition scores
+    competition_score_exporters = "High" if len(top_exporting) > 4 else "Medium"
+    competition_score_concentration = "High" if supply_concentration_top3 > 55 else "Medium" if supply_concentration_top3 > 40 else "Low"
+    competition_score_price = "High" if (price_competitiveness[0]["avg_export_price_per_ton"] - price_competitiveness[-1]["avg_export_price_per_ton"]) > price_base * 0.5 else "Medium"
+    
+    # Overall competition score (higher = more competitive/harder market)
+    comp_score_values = {"Low": 2, "Medium": 5, "High": 8}
+    overall_competition_score = round(
+        (comp_score_values[competition_score_exporters] + 
+         comp_score_values[competition_score_concentration] + 
+         comp_score_values[competition_score_price]) / 3, 1
+    )
+    competition_level = "Very High" if overall_competition_score >= 7 else "High" if overall_competition_score >= 5.5 else "Medium" if overall_competition_score >= 3.5 else "Low"
+
+    competitive_landscape = {
+        "global_export_value_billion": round(total_export, 2),
+        "exporting_countries_count": rng.randint(75, 120),
+        "top_exporter": top_exporter["country"],
+        "top_5_exporters_share": supply_concentration_top5,
+        "export_trend_10_years": export_trend_10_years,
+        "market_share_distribution": market_share_distribution,
+        "buyer_supplier_gaps": buyer_supplier_gaps,
+        "price_competitiveness": price_competitiveness,
+        "competitive_positioning": competitive_positioning,
+        "supply_concentration_top3": supply_concentration_top3,
+        "supply_concentration_top5": supply_concentration_top5,
+        "supply_concentration_top10": round(supply_concentration_top10, 1),
+        "competition_score_exporters": competition_score_exporters,
+        "competition_score_concentration": competition_score_concentration,
+        "competition_score_price": competition_score_price,
+        "overall_competition_score": overall_competition_score,
+        "competition_level": competition_level,
+    }
+
     major_applications = [
         {
             "application_end_use_industry": "Food Processing",
@@ -796,6 +936,7 @@ Return valid JSON only, no markdown."""
         "product_overview": base_payload.get("product_overview", f"{product_name} is a globally traded product with diverse applications across multiple industries. Key quality parameters for {product_name} include purity, consistency, packaging standards, and compliance documentation that international buyers require."),
         "product_overview_data": product_overview_data,
         "global_demand_intelligence": global_demand_intelligence,
+        "competitive_landscape": competitive_landscape,
         "major_applications": major_applications,
         "global_market_size": base_payload.get("global_market_size", f"The global {product_name} market continues to expand driven by industrial demand and consumer applications. {product_name} trade flows indicate steady growth with opportunities for quality-focused exporters."),
         "import_trends_last_5_years": import_trends,

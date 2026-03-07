@@ -87,16 +87,18 @@ Create a web application called "Altus Connect" that allows users to enter a pro
 - P3: Compare multiple products side-by-side
 
 ## Recently Completed (March 7, 2026)
-- **Global Demand Intelligence Section** - NEW comprehensive section:
-  - Global Import Snapshot (4 metric cards: Import Value, Volume, Avg Price, Countries)
-  - Import Value Trend (10-Year bar chart)
-  - Import Growth indicators (5-Year Growth %, CAGR)
-  - Top Importing Countries (horizontal bar chart with values and shares)
-  - Fastest Growing Markets (bar chart showing growth % and import value)
-  - Seasonal Demand Pattern (heat map by month with intensity colors)
-  - Import Dependency Ratio (progress bars by country)
-  - Demand Opportunity Score (4-star ratings + overall score /10)
+- **Competitive Landscape Section** - NEW comprehensive section:
+  - Global Supply Overview (Export Value, Exporting Countries, Top Exporter, Top 5 Share)
+  - Global Supply Trend (10-Year bar chart)
+  - Market Share Distribution (Donut chart)
+  - Top Exporting Countries (horizontal bar chart)
+  - Price Competitiveness by Country (Premium/Competitive/Budget tiers)
+  - Buyer-Supplier Gap Analysis (Opportunity Engine table)
+  - Major Global Suppliers note (marked as premium data)
+  - Supply Concentration indicators (Top 3/5/10 share)
+  - Competitive Positioning Analysis (Low Cost Leader/Premium Supplier/Volume Player/Niche)
+  - Competition Intensity Score (/10)
+- **Global Demand Intelligence Section**: Import snapshot, 10-year trends, fastest growing markets, seasonal demand, import dependency, demand score
 - **Comprehensive Product Overview**: HS Code hierarchy, properties, variants, market metrics, standards
 - **Share via Link/Email**: Copy Link and Share via Email buttons
-- **Fixed Import/Export Data**: Share percentages calculated from actual values
 - **Dashboard Restructuring**: Import Intelligence, Export Opportunities, Export Readiness categories

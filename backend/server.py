@@ -122,6 +122,16 @@ class PricingAnalysis(BaseModel):
     notes: str
 
 
+class TradeShowEntry(BaseModel):
+    trade_show: str
+    industry: str
+    location: str
+    month: str
+    organizer: str
+    website: str
+    importance: str
+
+
 class DetailedExportReport(BaseModel):
     executive_summary: str
     product_overview: str
@@ -135,7 +145,7 @@ class DetailedExportReport(BaseModel):
     export_opportunities: str
     barriers_for_manufacturers: str
     certifications_required: str
-    key_trade_shows: str
+    key_trade_shows: List[TradeShowEntry]
     indian_government_and_institutional_support: str
     export_readiness_requirements: str
     role_of_altus_exports: str
@@ -351,10 +361,101 @@ async def _generate_detailed_report(product_name: str, session_owner: str) -> De
             "avg_price_usd_per_ton": avg_price,
             "notes": base_payload.get("pricing_analysis_notes", "Pricing varies by quality grade, shipment volume, certification status, and destination market compliance requirements."),
         },
+        "key_trade_shows": [
+            {
+                "trade_show": "SIAL Paris",
+                "industry": "Food & Beverage",
+                "location": "Paris, France",
+                "month": "October",
+                "organizer": "Comexposium",
+                "website": "https://www.sialparis.com",
+                "importance": "Global buyer concentration across retail, private label, and import distribution channels.",
+            },
+            {
+                "trade_show": "Gulfood",
+                "industry": "Food & Beverage",
+                "location": "Dubai, UAE",
+                "month": "February",
+                "organizer": "Dubai World Trade Centre",
+                "website": "https://www.gulfood.com",
+                "importance": "Strong gateway event for MENA, Africa, and re-export trade networks.",
+            },
+            {
+                "trade_show": "Anuga",
+                "industry": "Food & Beverage",
+                "location": "Cologne, Germany",
+                "month": "October",
+                "organizer": "Koelnmesse",
+                "website": "https://www.anuga.com",
+                "importance": "High-value B2B sourcing platform with category-specific buyer programs.",
+            },
+            {
+                "trade_show": "IALS India Food Show",
+                "industry": "Food Processing & Export",
+                "location": "New Delhi, India",
+                "month": "August",
+                "organizer": "India Exposition Mart",
+                "website": "https://www.ials.in",
+                "importance": "Useful for exporter-distributor matchmaking and domestic-to-global scaling partnerships.",
+            },
+            {
+                "trade_show": "Natural Products Expo West",
+                "industry": "Natural & Organic",
+                "location": "California, USA",
+                "month": "March",
+                "organizer": "Informa Markets",
+                "website": "https://www.expowest.com",
+                "importance": "Critical for premium, organic, wellness-focused product category buyers.",
+            },
+            {
+                "trade_show": "Fancy Food Show",
+                "industry": "Specialty Foods",
+                "location": "New York, USA",
+                "month": "June",
+                "organizer": "Specialty Food Association",
+                "website": "https://www.specialtyfood.com",
+                "importance": "Access to specialty food importers, gourmet retail chains, and category curators.",
+            },
+            {
+                "trade_show": "Biofach",
+                "industry": "Organic Foods",
+                "location": "Nuremberg, Germany",
+                "month": "February",
+                "organizer": "NürnbergMesse",
+                "website": "https://www.biofach.de",
+                "importance": "Key event for certified organic buyers and sustainability-led supply chains.",
+            },
+            {
+                "trade_show": "Food Ingredients Europe",
+                "industry": "Ingredients & Processing",
+                "location": "Rotating EU Venues",
+                "month": "November",
+                "organizer": "Informa Markets",
+                "website": "https://www.figlobal.com",
+                "importance": "Strong platform for industrial buyers and formulation partnerships.",
+            },
+            {
+                "trade_show": "THAIFEX - Anuga Asia",
+                "industry": "Food & Beverage",
+                "location": "Bangkok, Thailand",
+                "month": "May",
+                "organizer": "Koelnmesse / DITP",
+                "website": "https://thaifex-anuga.com",
+                "importance": "Excellent for ASEAN buyer access and regional distributor expansion.",
+            },
+            {
+                "trade_show": "WorldFood Istanbul",
+                "industry": "Food Trade",
+                "location": "Istanbul, Türkiye",
+                "month": "September",
+                "organizer": "ICA Events",
+                "website": "https://worldfood-istanbul.com",
+                "importance": "Strategic for Eastern Europe, Middle East, and Central Asia sourcing.",
+            },
+        ],
         "export_opportunities": base_payload.get("export_opportunities", "Opportunities are strongest in premium urban markets and B2B institutional procurement channels."),
         "barriers_for_manufacturers": base_payload.get("barriers_for_manufacturers", "Key barriers include quality consistency, packaging standards, documentation readiness, and partner discovery."),
         "certifications_required": base_payload.get("certifications_required", "Certifications usually include food safety, quality assurance, traceability, and destination-specific import compliance."),
-        "key_trade_shows": base_payload.get("key_trade_shows", "Participation in major global trade expos helps build distributor pipelines and shortlist high-intent buyers."),
         "indian_government_and_institutional_support": base_payload.get("indian_government_and_institutional_support", "Indian exporters can leverage EPCs, subsidy programs, and export facilitation schemes for market development."),
         "export_readiness_requirements": base_payload.get("export_readiness_requirements", "Readiness requires consistent production, quality documentation, compliant packaging, and clear pricing strategy."),
         "role_of_altus_exports": base_payload.get("role_of_altus_exports", "Altus can support exporter positioning, buyer outreach, compliance planning, and conversion workflows."),

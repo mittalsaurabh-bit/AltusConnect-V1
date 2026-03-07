@@ -1,33 +1,12 @@
-# PRD - Altus Dashboard Redesign (Light Theme + Left Menu)
+# PRD - Key Trade Shows Table Enhancement
 
-## Implemented in this iteration
-1. Replaced logo with attached high-resolution file (`/altus-connect-logo.png`).
-2. Made logo clickable to Home where logo appears (Landing, Dashboard, Auth).
-3. Shifted UI to lighter visual theme (updated global tokens + lighter surface styling).
-4. Rebuilt dashboard with **left-side menu** and section structure:
-   - Executive Summary
-   - Product Overview
-   - Major Applications
-   - Global Market Size
-   - Import Trends (Last 5 Years)
-   - Top Importing Countries
-   - Buyer Industries
-   - Top Exporting Countries
-   - Pricing Analysis (Estimated Export Prices)
-   - Export Opportunities
-   - Barriers for Manufacturers
-   - Certifications Required
-   - Key Trade Shows
-   - Indian Government & Institutional Support
-   - Export Readiness Requirements
-   - Role of Altus Exports
-   - Buyer Conversion Strategy
-5. Added visualization-rich dashboard:
-   - Bar chart (Import Trends)
-   - Pie chart (Buyer Industries)
-   - Tables (Top Importing/Exporting Countries + Pricing)
-6. Updated backend report schema to provide chart/table-ready data and validated successful generation.
+## Request
+- Convert Key Trade Shows into a structured table with columns:
+  Trade Show, Industry, Location, Month, Organizer, Website, Importance
+- Minimum 8 entries, maximum 20 entries.
 
-## Validation
-- End-to-end tested: Home -> Dashboard auto-generation.
-- Verified left sidebar navigation, chart rendering, and logo-to-home behavior.
+## Implemented
+- Updated backend schema: `key_trade_shows` is now a list of structured objects.
+- Added 10 high-quality entries (within 8–20 range).
+- Updated dashboard UI section to render a full table with all requested columns.
+- Verified via API test + screenshot that table renders correctly.

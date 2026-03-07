@@ -387,7 +387,36 @@ export default function DashboardPage() {
                 <SectionCard id="export_opportunities" title="Export Opportunities"><p className="text-slate-700">{report.export_opportunities}</p></SectionCard>
                 <SectionCard id="barriers_for_manufacturers" title="Barriers for Manufacturers"><p className="text-slate-700">{report.barriers_for_manufacturers}</p></SectionCard>
                 <SectionCard id="certifications_required" title="Certifications Required"><p className="text-slate-700">{report.certifications_required}</p></SectionCard>
-                <SectionCard id="key_trade_shows" title="Key Trade Shows"><p className="text-slate-700">{report.key_trade_shows}</p></SectionCard>
+                <SectionCard id="key_trade_shows" title="Key Trade Shows">
+                  <div className="overflow-x-auto" data-testid="key-trade-shows-table-wrap">
+                    <table className="w-full text-left text-sm" data-testid="key-trade-shows-table">
+                      <thead className="border-b border-slate-200 text-slate-600">
+                        <tr>
+                          <th className="py-2">Trade Show</th>
+                          <th className="py-2">Industry</th>
+                          <th className="py-2">Location</th>
+                          <th className="py-2">Month</th>
+                          <th className="py-2">Organizer</th>
+                          <th className="py-2">Website</th>
+                          <th className="py-2">Importance</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {report.key_trade_shows.map((show, index) => (
+                          <tr key={`${show.trade_show}-${index}`} className="border-b border-slate-100" data-testid={`key-trade-show-row-${index}`}>
+                            <td className="py-2">{show.trade_show}</td>
+                            <td className="py-2">{show.industry}</td>
+                            <td className="py-2">{show.location}</td>
+                            <td className="py-2">{show.month}</td>
+                            <td className="py-2">{show.organizer}</td>
+                            <td className="py-2 text-blue-700"><a href={show.website} target="_blank" rel="noreferrer" data-testid={`key-trade-show-website-${index}`}>{show.website}</a></td>
+                            <td className="py-2">{show.importance}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </SectionCard>
                 <SectionCard id="indian_government_and_institutional_support" title="Indian Government & Institutional Support"><p className="text-slate-700">{report.indian_government_and_institutional_support}</p></SectionCard>
                 <SectionCard id="export_readiness_requirements" title="Export Readiness Requirements"><p className="text-slate-700">{report.export_readiness_requirements}</p></SectionCard>
                 <SectionCard id="role_of_altus_exports" title="Role of Altus Exports"><p className="text-slate-700">{report.role_of_altus_exports}</p></SectionCard>

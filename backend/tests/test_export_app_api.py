@@ -100,6 +100,7 @@ def generated_report(api_client, auth_headers):
     assert isinstance(report_sections["buyer_industries"], list)
     assert isinstance(report_sections["top_exporting_countries"], list)
     assert isinstance(report_sections["pricing_analysis_estimated_export_prices"], dict)
+    assert isinstance(report_sections["key_trade_shows"], list)
 
     return report
 

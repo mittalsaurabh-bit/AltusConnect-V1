@@ -5,6 +5,7 @@ Create a web application called "Altus Connect" that allows users to enter a pro
 
 ## Core Requirements
 - Homepage with product input form and company branding
+- **Product validation flow with confirmation before report generation**
 - Dashboard with sidebar navigation for report sections
 - AI-powered report generation via GPT-5.2
 - **All data must be specific to the entered product**
@@ -19,6 +20,14 @@ Create a web application called "Altus Connect" that allows users to enter a pro
 
 ## What's Been Implemented
 
+### Product Validation Flow (NEW - March 8, 2026)
+- [x] Landing page accepts both product names and HS codes
+- [x] AI-powered validation via GPT-5.2 to verify tradeable products
+- [x] Confirmation dialog shows: Product Name, HS Code, Description
+- [x] User must confirm before proceeding to dashboard
+- [x] Invalid/gibberish inputs are flagged and rejected with error message
+- [x] Backend endpoint: `POST /api/products/validate`
+
 ### Progressive Report Generation
 - [x] Section-by-section generation (8 sections)
 - [x] Green checkmarks ✓ for completed sections
@@ -26,7 +35,7 @@ Create a web application called "Altus Connect" that allows users to enter a pro
 - [x] Progress counter "X of 8 sections completed"
 - [x] Auto-retry for failed sections (max 2 retries)
 
-### Dashboard Sidebar Structure (Updated March 7, 2026)
+### Dashboard Sidebar Structure
 1. Product Overview
 2. Global Demand Intelligence
 3. Competitive Landscape
@@ -38,56 +47,40 @@ Create a web application called "Altus Connect" that allows users to enter a pro
    - Testing & Quality
    - Barriers for Exporters
    - Readiness Checklist
-5. Trade Development Resources (SINGLE ITEM - consolidated)
-6. Market Entry Strategy (SINGLE ITEM - consolidated)
+5. Trade Development Resources (consolidated)
+6. Market Entry Strategy (consolidated)
 
-**REMOVED**: How Altus Connect Helps section (Market Opportunity, Targeted Outreach, Inquiry & Leads, Buyer Introductions)
+### UI Improvements (March 7-8, 2026)
+- **Left Menu**: Improved styling with gradient header, better visual hierarchy
+- **Download Section**: Only "Download PDF" button
+- **Contact Form**: Concise 2-column layout, centered, no photo
+- **Landing Page**: Product/HS code validation with confirmation dialog
 
-### UI Improvements (March 7, 2026)
-- **Left Menu**: Improved styling with gradient header, better visual hierarchy, blue active state with shadow
-- **Download Section**: Simplified to show only "Download PDF" button (removed Copy Link, Share via Email)
-- **Contact Form**: Concise 2-column layout, centered, no photo, dynamic product name subtitle
-
-### Major Report Refactor (March 7, 2026)
-
+### Report Sections
 **Competitive Landscape (Simplified)**
-- REMOVED: Global Supply Overview, Price Competitiveness by Country, Major Global Suppliers, Supply Concentration & Market Dominance, Competitive Positioning Analysis
-- RETAINED: Top Exporting Countries (bar chart + donut)
-- ENHANCED: Buyer-Supplier Gap Analysis expanded to 10+ countries with Market Type column (Trading Hub, Re-export Hub, End User)
-- ENHANCED: Competition Intensity Score with detailed explanation
+- Top Exporting Countries (bar chart + donut)
+- Buyer-Supplier Gap Analysis (10+ countries with Market Type)
+- Competition Intensity Score with explanation
 
 **Trade Development Resources (Consolidated)**
-- REMOVED: Embassy Trade Offices subsection
-- CONSOLIDATED: All 4 categories on single screen with detailed tables (Trade Shows, Associations, Govt Schemes, Export Councils)
+- Major Trade Shows, Industry Associations, Government Export Schemes, Export Promotion Councils (all with websites)
 
 **Market Entry Strategy (Consolidated)**
-- REMOVED: Distribution Channels, Local Partner Opportunities
-- CONSOLIDATED: 3 categories on single screen (Best Entry Markets, Target Countries, Trade Routes & Logistics)
+- Best Entry Markets, Target Countries, Trade Routes & Logistics
 
-### Export Readiness Section (7 Sub-sections)
-1. **Certifications Required** - Green badge icons, certification table
-2. **Compliance Requirements** - Region-based cards, regulation table
-3. **Export Documentation** - Process flow diagram, document table
-4. **Packaging & Labelling** - Sample label, storage badges, requirements
-5. **Testing & Quality** - QC flow, test types table
-6. **Barriers for Exporters** - Risk cards (High/Medium), 6 barriers
-7. **Readiness Checklist** - 10 interactive items with category tags
-
-## Testing Status (March 7, 2026)
-- Frontend: 100% (iterations 7 & 8 passed - all UI changes verified)
-- Backend: 100% (Progressive generation working)
-- Product-specific data: PASS (Turmeric, Coffee verified)
+## Testing Status (March 8, 2026)
+- Backend: 100% (iteration_9 - 8/8 validation tests pass)
+- Frontend: 100% (all validation flows verified)
+- Product-specific data: PASS
 
 ## Verified Features
-- [x] Sidebar: No "How Altus Connect Helps" section
-- [x] Sidebar: Ends at "Market Entry Strategy"
-- [x] Download section: Only "Download PDF" button
-- [x] Contact form: Compact 2-column, no photo, dynamic product subtitle
-- [x] Left menu: Improved styling with gradient header
-- [x] Product-specific data: HS codes, descriptions, variants match product
+- [x] Product name validation (Coffee → HS 090111)
+- [x] HS code validation (091030 → Turmeric)
+- [x] Invalid input rejection (gibberish flagged)
+- [x] Confirmation dialog before dashboard
+- [x] Dashboard navigation with validated product
 
 ## Backlog / Future Enhancements
-- P1: None currently
 - P2: Add AI-generated data disclaimer
 - P2: User verification of PDF content and formatting
 - P3: Refactor DashboardPage.jsx into smaller components

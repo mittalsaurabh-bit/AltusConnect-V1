@@ -343,6 +343,8 @@ class DetailedExportReport(BaseModel):
 
 class GenerateReportRequest(BaseModel):
     product_name: str = Field(min_length=2, max_length=200)
+    hs_code: Optional[str] = Field(default=None, max_length=20)
+    product_description: Optional[str] = Field(default=None, max_length=500)
 
 
 # Product Validation Models
@@ -533,25 +535,38 @@ async def _call_llm(session_id: str, prompt: str, max_tokens: int = 2000) -> dic
     response = await chat.send_message(UserMessage(text=prompt))
     raw_text = response if isinstance(response, str) else getattr(response, "text", str(response))
     
+    # Better logging for debugging
+    logger.debug(f"LLM response type: {type(response)}, raw_text length: {len(raw_text) if raw_text else 0}")
+    
     if not raw_text or not raw_text.strip():
+        logger.warning(f"Empty LLM response for session {session_id}. Response object: {response}")
         raise ValueError("Empty response from LLM")
     
     return _extract_json_from_text(raw_text)
 
 
-async def _get_product_basics(product_name: str, session_id: str) -> dict:
+async def _get_product_basics(product_name: str, known_hs_code: str, known_description: str, session_id: str) -> dict:
     """LLM Call 1: Get basic product info - HS codes, description, properties."""
+    hs_context = f"\nKnown HS Code: {known_hs_code}" if known_hs_code else ""
+    desc_context = f"\nProduct Description: {known_description}" if known_description else ""
+    
     prompt = f"""For the product "{product_name}", provide accurate trade classification and basic info.
+{hs_context}
+{desc_context}
+
+IMPORTANT: Generate data specifically for "{product_name}" (HS: {known_hs_code if known_hs_code else 'determine'}). 
+All information must be accurate for this specific product, not generic.
+
 Return JSON:
 {{
-  "hs_code": "6-digit HS code for {product_name}",
+  "hs_code": "{known_hs_code if known_hs_code else f'6-digit HS code for {product_name}'}",
   "hs_chapter": "2-digit chapter code",
   "hs_chapter_desc": "Chapter description",
   "hs_heading": "4-digit heading code", 
   "hs_heading_desc": "Heading description",
   "product_description": "60-word description of {product_name}, its forms, grades, and uses",
   "physical_form": "Powder/Liquid/Solid/Granules/etc",
-  "color": "Typical color",
+  "color": "Typical color of {product_name}",
   "source": "Agricultural/Industrial/Natural/Processed",
   "chemical_formula": "If applicable, else null",
   "variants": [
@@ -566,9 +581,16 @@ Return valid JSON only."""
     return await _call_llm(session_id, prompt, max_tokens=1500)
 
 
-async def _get_trade_data(product_name: str, session_id: str) -> dict:
+async def _get_trade_data(product_name: str, known_hs_code: str, known_description: str, session_id: str) -> dict:
     """LLM Call 2: Get trade statistics - importers, exporters, market values."""
-    prompt = f"""For "{product_name}", provide realistic global trade statistics.
+    hs_context = f" (HS Code: {known_hs_code})" if known_hs_code else ""
+    desc_context = f"\nProduct: {known_description}" if known_description else ""
+    
+    prompt = f"""For "{product_name}"{hs_context}, provide realistic global trade statistics.
+{desc_context}
+
+IMPORTANT: Generate data specifically for "{product_name}". All countries, values, and industries must be accurate for this specific product trade.
+
 Return JSON with actual major traders of {product_name}:
 {{
   "global_market_value_billion": 0.0,
@@ -613,9 +635,17 @@ Use realistic trade data for {product_name}. Return valid JSON only."""
     return await _call_llm(session_id, prompt, max_tokens=2000)
 
 
-async def _get_market_analysis(product_name: str, session_id: str) -> dict:
+async def _get_market_analysis(product_name: str, known_hs_code: str, known_description: str, session_id: str) -> dict:
     """LLM Call 3: Get certifications, trade shows, barriers - simplified prompt."""
-    prompt = f"""For "{product_name}" exports, provide key market data. Return JSON:
+    hs_context = f" (HS Code: {known_hs_code})" if known_hs_code else ""
+    desc_context = f"\nProduct: {known_description}" if known_description else ""
+    
+    prompt = f"""For "{product_name}"{hs_context} exports, provide key market data.
+{desc_context}
+
+IMPORTANT: Generate data specifically for "{product_name}". All certifications, trade shows, and barriers must be accurate for this specific product.
+
+Return JSON:
 {{
   "certifications": [
     {{"name": "ISO 9001", "markets": "Global", "reason": "Quality management"}},
@@ -1478,6 +1508,8 @@ async def start_report_session(payload: GenerateReportRequest):
     """Start a new progressive report generation session."""
     session_id = str(uuid.uuid4())
     product_name = payload.product_name.strip()
+    hs_code = payload.hs_code.strip() if payload.hs_code else ""
+    product_description = payload.product_description.strip() if payload.product_description else ""
     
     # Initialize session with all sections in pending state
     sections = [
@@ -1497,13 +1529,15 @@ async def start_report_session(payload: GenerateReportRequest):
     
     report_sessions[session_id] = {
         "product_name": product_name,
+        "hs_code": hs_code,
+        "product_description": product_description,
         "sections": {sec.section_id: sec.model_dump() for sec in sections},
         "created_at": datetime.now(timezone.utc).isoformat(),
         "seed": seed,
         "accumulated_data": {},  # Store data from previous sections for building report
     }
     
-    logger.info(f"Started report session {session_id} for product: {product_name}")
+    logger.info(f"Started report session {session_id} for product: {product_name} (HS: {hs_code})")
     
     return ReportSessionResponse(
         session_id=session_id,
@@ -1545,9 +1579,18 @@ async def generate_section(payload: GenerateSectionRequest):
         raise HTTPException(status_code=404, detail="Section not found")
     
     product_name = session["product_name"]
+    hs_code = session.get("hs_code", "")
+    product_description = session.get("product_description", "")
     seed = session["seed"]
     rng = random.Random(seed)
     base_session_id = f"progressive-{session_id}"
+    
+    # Create product context for LLM prompts
+    product_context = {
+        "name": product_name,
+        "hs_code": hs_code,
+        "description": product_description
+    }
     
     # Update status to generating
     session["sections"][section_id]["status"] = "generating"
@@ -1561,40 +1604,40 @@ async def generate_section(payload: GenerateSectionRequest):
         
         # Generate section based on section_id
         if section_id == "product_basics":
-            section_data = await _generate_product_basics_section(product_name, base_session_id, rng)
+            section_data = await _generate_product_basics_section(product_context, base_session_id, rng)
             session["accumulated_data"]["product_basics"] = section_data
             
         elif section_id == "trade_data":
-            section_data = await _generate_trade_data_section(product_name, base_session_id, rng)
+            section_data = await _generate_trade_data_section(product_context, base_session_id, rng)
             session["accumulated_data"]["trade_data"] = section_data
             
         elif section_id == "market_analysis":
-            section_data = await _generate_market_analysis_section(product_name, base_session_id, rng)
+            section_data = await _generate_market_analysis_section(product_context, base_session_id, rng)
             session["accumulated_data"]["market_analysis"] = section_data
             
         elif section_id == "demand_intelligence":
             trade_data = session["accumulated_data"].get("trade_data", {})
-            section_data = _build_demand_intelligence_section(product_name, trade_data, rng)
+            section_data = _build_demand_intelligence_section(product_context, trade_data, rng)
             session["accumulated_data"]["demand_intelligence"] = section_data
             
         elif section_id == "competitive_landscape":
             trade_data = session["accumulated_data"].get("trade_data", {})
-            section_data = _build_competitive_landscape_section(product_name, trade_data, rng)
+            section_data = _build_competitive_landscape_section(product_context, trade_data, rng)
             session["accumulated_data"]["competitive_landscape"] = section_data
             
         elif section_id == "export_opportunities":
             trade_data = session["accumulated_data"].get("trade_data", {})
-            section_data = _build_export_opportunities_section(product_name, trade_data, rng)
+            section_data = _build_export_opportunities_section(product_context, trade_data, rng)
             session["accumulated_data"]["export_opportunities"] = section_data
             
         elif section_id == "certifications":
             market_data = session["accumulated_data"].get("market_analysis", {})
-            section_data = _build_certifications_section(product_name, market_data)
+            section_data = _build_certifications_section(product_context, market_data)
             session["accumulated_data"]["certifications"] = section_data
             
         elif section_id == "trade_shows":
             market_data = session["accumulated_data"].get("market_analysis", {})
-            section_data = _build_trade_shows_section(product_name, market_data)
+            section_data = _build_trade_shows_section(product_context, market_data)
             session["accumulated_data"]["trade_shows"] = section_data
         
         # Mark as completed
@@ -1643,9 +1686,13 @@ async def generate_section(payload: GenerateSectionRequest):
 
 
 # Section-specific generation functions
-async def _generate_product_basics_section(product_name: str, session_id: str, rng) -> dict:
+async def _generate_product_basics_section(product_context: dict, session_id: str, rng) -> dict:
     """Generate Product Overview section with LLM."""
-    llm_data = await _get_product_basics(product_name, f"{session_id}-basics")
+    product_name = product_context["name"]
+    known_hs_code = product_context.get("hs_code", "")
+    known_description = product_context.get("description", "")
+    
+    llm_data = await _get_product_basics(product_name, known_hs_code, known_description, f"{session_id}-basics")
     
     hs_code = str(llm_data.get("hs_code", "000000"))
     hs_chapter = str(llm_data.get("hs_chapter", hs_code[:2]))
@@ -1676,9 +1723,13 @@ async def _generate_product_basics_section(product_name: str, session_id: str, r
     }
 
 
-async def _generate_trade_data_section(product_name: str, session_id: str, rng) -> dict:
+async def _generate_trade_data_section(product_context: dict, session_id: str, rng) -> dict:
     """Generate Trade Intelligence section with LLM."""
-    llm_data = await _get_trade_data(product_name, f"{session_id}-trade")
+    product_name = product_context["name"]
+    known_hs_code = product_context.get("hs_code", "")
+    known_description = product_context.get("description", "")
+    
+    llm_data = await _get_trade_data(product_name, known_hs_code, known_description, f"{session_id}-trade")
     
     # Process importing countries
     llm_importers = llm_data.get("top_importing_countries", [])
@@ -1752,9 +1803,13 @@ async def _generate_trade_data_section(product_name: str, session_id: str, rng) 
     }
 
 
-async def _generate_market_analysis_section(product_name: str, session_id: str, rng) -> dict:
+async def _generate_market_analysis_section(product_context: dict, session_id: str, rng) -> dict:
     """Generate Market Analysis section with LLM."""
-    llm_data = await _get_market_analysis(product_name, f"{session_id}-analysis")
+    product_name = product_context["name"]
+    known_hs_code = product_context.get("hs_code", "")
+    known_description = product_context.get("description", "")
+    
+    llm_data = await _get_market_analysis(product_name, known_hs_code, known_description, f"{session_id}-analysis")
     
     return {
         "barriers": llm_data.get("barriers", f"{product_name} manufacturers face quality and compliance challenges."),
@@ -1766,8 +1821,9 @@ async def _generate_market_analysis_section(product_name: str, session_id: str, 
     }
 
 
-def _build_demand_intelligence_section(product_name: str, trade_data: dict, rng) -> dict:
+def _build_demand_intelligence_section(product_context: dict, trade_data: dict, rng) -> dict:
     """Build Global Demand Intelligence from trade data."""
+    product_name = product_context["name"] if isinstance(product_context, dict) else product_context
     total_import = trade_data.get("total_import_value", 10.0)
     avg_price = trade_data.get("avg_price_per_ton", 1500)
     market_cagr = trade_data.get("market_cagr_percent", 5.0)
@@ -1821,8 +1877,9 @@ def _build_demand_intelligence_section(product_name: str, trade_data: dict, rng)
     }
 
 
-def _build_competitive_landscape_section(product_name: str, trade_data: dict, rng) -> dict:
+def _build_competitive_landscape_section(product_context: dict, trade_data: dict, rng) -> dict:
     """Build Competitive Landscape from trade data."""
+    product_name = product_context["name"] if isinstance(product_context, dict) else product_context
     total_export = trade_data.get("total_export_value", 10.0)
     avg_price = trade_data.get("avg_price_per_ton", 1500)
     top_exporting = trade_data.get("top_exporting_countries", [])
@@ -1875,8 +1932,9 @@ def _build_competitive_landscape_section(product_name: str, trade_data: dict, rn
     }
 
 
-def _build_export_opportunities_section(product_name: str, trade_data: dict, rng) -> dict:
+def _build_export_opportunities_section(product_context: dict, trade_data: dict, rng) -> dict:
     """Build Export Opportunities from trade data."""
+    product_name = product_context["name"] if isinstance(product_context, dict) else product_context
     top_importing = trade_data.get("top_importing_countries", [])
     
     logistics_scores = {"United States": 6.5, "Germany": 7.2, "China": 8.0, "UAE": 8.7, "Japan": 7.3}
@@ -1913,8 +1971,9 @@ def _build_export_opportunities_section(product_name: str, trade_data: dict, rng
     }
 
 
-def _build_certifications_section(product_name: str, market_data: dict) -> dict:
+def _build_certifications_section(product_context: dict, market_data: dict) -> dict:
     """Build Certifications section."""
+    product_name = product_context["name"] if isinstance(product_context, dict) else product_context
     llm_certs = market_data.get("certifications", [])
     
     if isinstance(llm_certs, list) and len(llm_certs) >= 2:
@@ -1947,8 +2006,9 @@ def _build_certifications_section(product_name: str, market_data: dict) -> dict:
     }
 
 
-def _build_trade_shows_section(product_name: str, market_data: dict) -> dict:
+def _build_trade_shows_section(product_context: dict, market_data: dict) -> dict:
     """Build Trade Shows section."""
+    product_name = product_context["name"] if isinstance(product_context, dict) else product_context
     llm_shows = market_data.get("trade_shows", [])
     
     if isinstance(llm_shows, list) and len(llm_shows) >= 2:

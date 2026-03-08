@@ -23,6 +23,8 @@ export default function LandingPage() {
   });
   const navigate = useNavigate();
 
+  const [validationError, setValidationError] = useState("");
+
   const handleValidate = async (event) => {
     event.preventDefault();
     const trimmed = productInput.trim();
@@ -32,6 +34,7 @@ export default function LandingPage() {
     
     setIsValidating(true);
     setValidationResult(null);
+    setValidationError("");
     
     try {
       const response = await api.post("/products/validate", { input_text: trimmed });
@@ -40,10 +43,10 @@ export default function LandingPage() {
       if (response.data.is_valid) {
         setShowConfirmation(true);
       } else {
-        toast.error(response.data.error_message || "Invalid product. Please try again.");
+        setValidationError(response.data.error_message || "Invalid product. Please try again.");
       }
     } catch (error) {
-      toast.error("Unable to validate product. Please try again.");
+      setValidationError("Unable to validate product. Please try again.");
     } finally {
       setIsValidating(false);
     }
@@ -51,13 +54,23 @@ export default function LandingPage() {
 
   const handleConfirmAndProceed = () => {
     if (validationResult?.product_name) {
-      navigate(`/dashboard?product=${encodeURIComponent(validationResult.product_name)}`);
+      // Pass product name, HS code, and description to dashboard
+      const params = new URLSearchParams({
+        product: validationResult.product_name,
+        hs_code: validationResult.hs_code,
+        description: validationResult.description
+      });
+      navigate(`/dashboard?${params.toString()}`);
     }
   };
 
   const handleCancelConfirmation = () => {
     setShowConfirmation(false);
     setValidationResult(null);
+  };
+  
+  const clearValidationError = () => {
+    setValidationError("");
   };
 
   const updateContactField = (key, value) => {
@@ -194,11 +207,14 @@ export default function LandingPage() {
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
                 <Input
                   value={productInput}
-                  onChange={(event) => setProductInput(event.target.value)}
+                  onChange={(event) => {
+                    setProductInput(event.target.value);
+                    if (validationError) setValidationError("");
+                  }}
                   placeholder="Enter product name or HS code (e.g., Coffee, 090111, Turmeric)"
                   required
                   disabled={isValidating}
-                  className="h-14 w-full pl-12 bg-white/10 border-white/20 text-white placeholder:text-slate-400 text-base focus:bg-white/15 focus:border-blue-500 disabled:opacity-50"
+                  className={`h-14 w-full pl-12 bg-white/10 border-white/20 text-white placeholder:text-slate-400 text-base focus:bg-white/15 focus:border-blue-500 disabled:opacity-50 ${validationError ? 'border-red-500 focus:border-red-500' : ''}`}
                   data-testid="landing-product-input"
                 />
               </div>
@@ -218,9 +234,30 @@ export default function LandingPage() {
                 )}
               </Button>
             </div>
-            <p className="mt-3 text-sm text-slate-400">
-              Enter a product name (e.g., "Organic Honey") or HS code (e.g., "040900")
-            </p>
+            
+            {/* Validation Error Display */}
+            {validationError && (
+              <div className="mt-4 p-4 bg-red-500/20 border border-red-500/50 rounded-lg flex items-start gap-3" data-testid="validation-error">
+                <AlertCircle className="h-5 w-5 text-red-400 flex-shrink-0 mt-0.5" />
+                <div className="flex-1">
+                  <p className="text-red-200 text-sm font-medium">Invalid Product</p>
+                  <p className="text-red-300/80 text-sm mt-1">{validationError}</p>
+                </div>
+                <button 
+                  type="button"
+                  onClick={clearValidationError}
+                  className="text-red-400 hover:text-red-300"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+            
+            {!validationError && (
+              <p className="mt-3 text-sm text-slate-400">
+                Enter a product name (e.g., "Organic Honey") or HS code (e.g., "040900")
+              </p>
+            )}
           </form>
 
           {/* Product Confirmation Dialog */}
@@ -347,69 +384,61 @@ export default function LandingPage() {
       </section>
 
       {/* Contact Form Section */}
-      <section className="bg-white py-16" data-testid="landing-contact-form-section">
-        <div className="mx-auto max-w-7xl px-6 md:px-12">
-          <h2 className="font-['Outfit'] text-3xl font-bold text-slate-900 mb-8" data-testid="landing-contact-form-title">
-            Talk to our export advisory team
-          </h2>
+      <section className="bg-gradient-to-br from-blue-50 via-white to-slate-50 py-16" data-testid="landing-contact-form-section">
+        <div className="mx-auto max-w-3xl px-6 md:px-12">
+          <div className="text-center mb-8">
+            <h2 className="font-['Outfit'] text-3xl font-bold text-slate-900" data-testid="landing-contact-form-title">
+              Talk to Our Export Advisory Team
+            </h2>
+            <p className="mt-2 text-slate-600">Get personalized guidance for your export journey</p>
+          </div>
           
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-2" data-testid="landing-contact-grid">
-            <form className="grid grid-cols-1 gap-4" onSubmit={handleContactSubmit} data-testid="landing-contact-form">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="space-y-2" data-testid="landing-contact-name-wrap">
-                  <label className="text-sm font-medium text-slate-700" data-testid="landing-contact-name-label">Name *</label>
-                  <Input value={contactForm.name} onChange={(event) => updateContactField("name", event.target.value)} required className="border-slate-300" data-testid="landing-contact-name-input" />
-                </div>
-                <div className="space-y-2" data-testid="landing-contact-company-wrap">
-                  <label className="text-sm font-medium text-slate-700" data-testid="landing-contact-company-label">Company</label>
-                  <Input value={contactForm.company} onChange={(event) => updateContactField("company", event.target.value)} className="border-slate-300" data-testid="landing-contact-company-input" />
-                </div>
+          <form className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 md:p-8" onSubmit={handleContactSubmit} data-testid="landing-contact-form">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-2" data-testid="landing-contact-name-wrap">
+                <label className="text-sm font-medium text-slate-700" data-testid="landing-contact-name-label">Name *</label>
+                <Input value={contactForm.name} onChange={(event) => updateContactField("name", event.target.value)} required className="border-slate-300" data-testid="landing-contact-name-input" />
               </div>
-              
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="space-y-2" data-testid="landing-contact-email-wrap">
-                  <label className="text-sm font-medium text-slate-700" data-testid="landing-contact-email-label">Email *</label>
-                  <Input type="email" value={contactForm.email} onChange={(event) => updateContactField("email", event.target.value)} required className="border-slate-300" data-testid="landing-contact-email-input" />
-                </div>
-                <div className="space-y-2" data-testid="landing-contact-phone-wrap">
-                  <label className="text-sm font-medium text-slate-700" data-testid="landing-contact-phone-label">Phone Number *</label>
-                  <Input value={contactForm.phone} onChange={(event) => updateContactField("phone", event.target.value)} required className="border-slate-300" data-testid="landing-contact-phone-input" />
-                </div>
+              <div className="space-y-2" data-testid="landing-contact-email-wrap">
+                <label className="text-sm font-medium text-slate-700" data-testid="landing-contact-email-label">Email *</label>
+                <Input type="email" value={contactForm.email} onChange={(event) => updateContactField("email", event.target.value)} required className="border-slate-300" data-testid="landing-contact-email-input" />
               </div>
-              
-              <div className="space-y-2" data-testid="landing-contact-products-wrap">
-                <label className="text-sm font-medium text-slate-700" data-testid="landing-contact-products-label">Products you want to export *</label>
-                <Input value={contactForm.products} onChange={(event) => updateContactField("products", event.target.value)} required className="border-slate-300" data-testid="landing-contact-products-input" />
+            </div>
+            
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 mt-4">
+              <div className="space-y-2" data-testid="landing-contact-phone-wrap">
+                <label className="text-sm font-medium text-slate-700" data-testid="landing-contact-phone-label">Phone *</label>
+                <Input value={contactForm.phone} onChange={(event) => updateContactField("phone", event.target.value)} required className="border-slate-300" data-testid="landing-contact-phone-input" />
               </div>
-              
-              <div className="space-y-2" data-testid="landing-contact-message-wrap">
-                <label className="text-sm font-medium text-slate-700" data-testid="landing-contact-message-label">Message</label>
-                <Textarea
-                  rows={4}
-                  value={contactForm.message}
-                  onChange={(event) => updateContactField("message", event.target.value)}
-                  placeholder="Share your target countries, quantity plans, or timelines."
-                  className="border-slate-300"
-                  data-testid="landing-contact-message-input"
-                />
+              <div className="space-y-2" data-testid="landing-contact-company-wrap">
+                <label className="text-sm font-medium text-slate-700" data-testid="landing-contact-company-label">Company</label>
+                <Input value={contactForm.company} onChange={(event) => updateContactField("company", event.target.value)} className="border-slate-300" data-testid="landing-contact-company-input" />
               </div>
-              
-              <div data-testid="landing-contact-submit-wrap">
-                <Button type="submit" disabled={submittingContact} className="bg-blue-600 hover:bg-blue-700 px-8" data-testid="landing-contact-submit-button">
-                  {submittingContact ? "Submitting..." : "Submit Inquiry"}
-                </Button>
-              </div>
-            </form>
-
-            <div className="overflow-hidden rounded-xl border border-slate-200 shadow-sm" data-testid="landing-contact-photo-wrap">
-              <img
-                src="/contact-trade-map.jpg"
-                alt="Global map with trade connections"
-                className="h-full min-h-[400px] w-full object-cover object-center"
-                data-testid="landing-contact-photo"
+            </div>
+            
+            <div className="space-y-2 mt-4" data-testid="landing-contact-products-wrap">
+              <label className="text-sm font-medium text-slate-700" data-testid="landing-contact-products-label">Products you want to export *</label>
+              <Input value={contactForm.products} onChange={(event) => updateContactField("products", event.target.value)} required className="border-slate-300" placeholder="e.g., Turmeric, Black Pepper, Rice" data-testid="landing-contact-products-input" />
+            </div>
+            
+            <div className="space-y-2 mt-4" data-testid="landing-contact-message-wrap">
+              <label className="text-sm font-medium text-slate-700" data-testid="landing-contact-message-label">Message (Optional)</label>
+              <Textarea
+                rows={3}
+                value={contactForm.message}
+                onChange={(event) => updateContactField("message", event.target.value)}
+                placeholder="Share your target countries, quantity plans, or timelines."
+                className="border-slate-300"
+                data-testid="landing-contact-message-input"
               />
             </div>
-          </div>
+            
+            <div className="mt-6 flex justify-center" data-testid="landing-contact-submit-wrap">
+              <Button type="submit" disabled={submittingContact} className="bg-blue-600 hover:bg-blue-700 px-10 py-3" data-testid="landing-contact-submit-button">
+                {submittingContact ? "Submitting..." : "Submit Inquiry"}
+              </Button>
+            </div>
+          </form>
         </div>
       </section>
 

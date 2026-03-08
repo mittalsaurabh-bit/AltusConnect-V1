@@ -8,9 +8,9 @@ Create a web application called "Altus Connect" that allows users to enter a pro
 - **Product validation flow with confirmation before report generation**
 - Dashboard with sidebar navigation for report sections
 - AI-powered report generation via GPT-5.2
-- **All data must be specific to the entered product**
+- **All data must be specific to the entered product (HS code and description passed to all LLM calls)**
 - **Progressive section-by-section generation with real-time status**
-- **Streamlined, consolidated report sections for easy navigation**
+- **AI-generated data disclaimer**
 
 ## Tech Stack
 - **Frontend**: React, Tailwind CSS, Shadcn UI, Recharts
@@ -20,20 +20,25 @@ Create a web application called "Altus Connect" that allows users to enter a pro
 
 ## What's Been Implemented
 
-### Product Validation Flow (NEW - March 8, 2026)
+### Product Validation Flow (March 8, 2026)
 - [x] Landing page accepts both product names and HS codes
 - [x] AI-powered validation via GPT-5.2 to verify tradeable products
 - [x] Confirmation dialog shows: Product Name, HS Code, Description
 - [x] User must confirm before proceeding to dashboard
-- [x] Invalid/gibberish inputs are flagged and rejected with error message
+- [x] **Invalid inputs show red error banner** (not just toast)
 - [x] Backend endpoint: `POST /api/products/validate`
 
-### Progressive Report Generation
-- [x] Section-by-section generation (8 sections)
-- [x] Green checkmarks ✓ for completed sections
-- [x] Spinner for generating sections
-- [x] Progress counter "X of 8 sections completed"
-- [x] Auto-retry for failed sections (max 2 retries)
+### Product-Specific Data Generation (March 8, 2026)
+- [x] **HS code and product description passed to backend start-session**
+- [x] **All LLM prompts include product name, HS code, and description**
+- [x] More accurate product-specific data generation
+
+### UI Improvements (March 8, 2026)
+- [x] **Landing page contact form**: Centered, no photo, concise 2-column layout
+- [x] **Invalid product error**: Red banner with clear error message and close button
+- [x] **Left menu**: Taller (min-height: 600px), no scroll needed
+- [x] **AI-Generated Data Disclaimer**: Yellow/amber box on dashboard
+- [x] **PDF download**: Error handling with try/catch and toast notifications
 
 ### Dashboard Sidebar Structure
 1. Product Overview
@@ -50,37 +55,27 @@ Create a web application called "Altus Connect" that allows users to enter a pro
 5. Trade Development Resources (consolidated)
 6. Market Entry Strategy (consolidated)
 
-### UI Improvements (March 7-8, 2026)
-- **Left Menu**: Improved styling with gradient header, better visual hierarchy
-- **Download Section**: Only "Download PDF" button
-- **Contact Form**: Concise 2-column layout, centered, no photo
-- **Landing Page**: Product/HS code validation with confirmation dialog
-
-### Report Sections
-**Competitive Landscape (Simplified)**
-- Top Exporting Countries (bar chart + donut)
-- Buyer-Supplier Gap Analysis (10+ countries with Market Type)
-- Competition Intensity Score with explanation
-
-**Trade Development Resources (Consolidated)**
-- Major Trade Shows, Industry Associations, Government Export Schemes, Export Promotion Councils (all with websites)
-
-**Market Entry Strategy (Consolidated)**
-- Best Entry Markets, Target Countries, Trade Routes & Logistics
+### Progressive Report Generation
+- [x] Section-by-section generation (8 sections)
+- [x] Green checkmarks ✓ for completed sections
+- [x] Red X for failed sections
+- [x] Spinner for generating sections
+- [x] Progress counter "X of 8 sections completed"
+- [x] Auto-retry for failed sections (max 2 retries)
 
 ## Testing Status (March 8, 2026)
-- Backend: 100% (iteration_9 - 8/8 validation tests pass)
-- Frontend: 100% (all validation flows verified)
+- Backend: 100% (10/10 tests pass - iteration_10)
+- Frontend: 100% (all features verified)
 - Product-specific data: PASS
 
 ## Verified Features
-- [x] Product name validation (Coffee → HS 090111)
-- [x] HS code validation (091030 → Turmeric)
-- [x] Invalid input rejection (gibberish flagged)
-- [x] Confirmation dialog before dashboard
-- [x] Dashboard navigation with validated product
+- [x] Invalid product shows red error banner with detailed message
+- [x] Contact form centered without photo
+- [x] AI disclaimer visible on dashboard (yellow/amber box)
+- [x] Left menu taller (874px measured, min 600px)
+- [x] HS code and description passed to backend
+- [x] PDF download has error handling
 
 ## Backlog / Future Enhancements
-- P2: Add AI-generated data disclaimer
 - P2: User verification of PDF content and formatting
 - P3: Refactor DashboardPage.jsx into smaller components

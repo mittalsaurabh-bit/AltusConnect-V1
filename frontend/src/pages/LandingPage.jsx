@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Globe, BarChart3, Zap, Search } from "lucide-react";
+import { Globe, BarChart3, Zap, Search, CheckCircle, AlertCircle, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -8,7 +8,10 @@ import { toast } from "@/components/ui/sonner";
 import { api } from "@/lib/api";
 
 export default function LandingPage() {
-  const [productName, setProductName] = useState("");
+  const [productInput, setProductInput] = useState("");
+  const [isValidating, setIsValidating] = useState(false);
+  const [validationResult, setValidationResult] = useState(null);
+  const [showConfirmation, setShowConfirmation] = useState(false);
   const [submittingContact, setSubmittingContact] = useState(false);
   const [contactForm, setContactForm] = useState({
     name: "",
@@ -20,13 +23,41 @@ export default function LandingPage() {
   });
   const navigate = useNavigate();
 
-  const handleStart = (event) => {
+  const handleValidate = async (event) => {
     event.preventDefault();
-    const trimmed = productName.trim();
+    const trimmed = productInput.trim();
     if (!trimmed) {
       return;
     }
-    navigate(`/dashboard?product=${encodeURIComponent(trimmed)}`);
+    
+    setIsValidating(true);
+    setValidationResult(null);
+    
+    try {
+      const response = await api.post("/products/validate", { input_text: trimmed });
+      setValidationResult(response.data);
+      
+      if (response.data.is_valid) {
+        setShowConfirmation(true);
+      } else {
+        toast.error(response.data.error_message || "Invalid product. Please try again.");
+      }
+    } catch (error) {
+      toast.error("Unable to validate product. Please try again.");
+    } finally {
+      setIsValidating(false);
+    }
+  };
+
+  const handleConfirmAndProceed = () => {
+    if (validationResult?.product_name) {
+      navigate(`/dashboard?product=${encodeURIComponent(validationResult.product_name)}`);
+    }
+  };
+
+  const handleCancelConfirmation = () => {
+    setShowConfirmation(false);
+    setValidationResult(null);
   };
 
   const updateContactField = (key, value) => {
@@ -157,24 +188,120 @@ export default function LandingPage() {
           </div>
 
           {/* Search Form */}
-          <form className="mt-10 max-w-2xl" onSubmit={handleStart} data-testid="landing-product-form">
+          <form className="mt-10 max-w-2xl" onSubmit={handleValidate} data-testid="landing-product-form">
             <div className="flex flex-col gap-3 sm:flex-row" data-testid="landing-search-wrap">
               <div className="relative flex-1">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
                 <Input
-                  value={productName}
-                  onChange={(event) => setProductName(event.target.value)}
-                  placeholder="Enter your product (e.g., Organic Honey, Black Pepper, Carbon Black)"
+                  value={productInput}
+                  onChange={(event) => setProductInput(event.target.value)}
+                  placeholder="Enter product name or HS code (e.g., Coffee, 090111, Turmeric)"
                   required
-                  className="h-14 w-full pl-12 bg-white/10 border-white/20 text-white placeholder:text-slate-400 text-base focus:bg-white/15 focus:border-blue-500"
+                  disabled={isValidating}
+                  className="h-14 w-full pl-12 bg-white/10 border-white/20 text-white placeholder:text-slate-400 text-base focus:bg-white/15 focus:border-blue-500 disabled:opacity-50"
                   data-testid="landing-product-input"
                 />
               </div>
-              <Button type="submit" className="h-14 px-8 bg-blue-600 hover:bg-blue-700 text-base font-semibold whitespace-nowrap" data-testid="landing-generate-button">
-                Generate Report
+              <Button 
+                type="submit" 
+                disabled={isValidating}
+                className="h-14 px-8 bg-blue-600 hover:bg-blue-700 text-base font-semibold whitespace-nowrap disabled:opacity-50" 
+                data-testid="landing-generate-button"
+              >
+                {isValidating ? (
+                  <>
+                    <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+                    Validating...
+                  </>
+                ) : (
+                  "Generate Report"
+                )}
               </Button>
             </div>
+            <p className="mt-3 text-sm text-slate-400">
+              Enter a product name (e.g., "Organic Honey") or HS code (e.g., "040900")
+            </p>
           </form>
+
+          {/* Product Confirmation Dialog */}
+          {showConfirmation && validationResult?.is_valid && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm" data-testid="confirmation-overlay">
+              <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full mx-4 overflow-hidden animate-in fade-in zoom-in duration-200" data-testid="confirmation-dialog">
+                {/* Header */}
+                <div className="bg-gradient-to-r from-blue-600 to-blue-700 px-6 py-4 flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <CheckCircle className="h-6 w-6 text-white" />
+                    <h3 className="text-lg font-semibold text-white">Product Identified</h3>
+                  </div>
+                  <button 
+                    onClick={handleCancelConfirmation}
+                    className="text-white/80 hover:text-white transition-colors"
+                    data-testid="confirmation-close-button"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+                
+                {/* Content */}
+                <div className="px-6 py-5 space-y-4">
+                  <p className="text-slate-600 text-sm">Please confirm this is the product you want to analyze:</p>
+                  
+                  <div className="bg-slate-50 rounded-xl p-5 space-y-4 border border-slate-200">
+                    {/* Product Name */}
+                    <div className="flex items-start gap-3">
+                      <div className="w-24 flex-shrink-0">
+                        <span className="text-xs font-medium text-slate-500 uppercase tracking-wide">Product</span>
+                      </div>
+                      <div>
+                        <p className="text-lg font-bold text-slate-900" data-testid="confirmation-product-name">{validationResult.product_name}</p>
+                      </div>
+                    </div>
+                    
+                    {/* HS Code */}
+                    <div className="flex items-start gap-3">
+                      <div className="w-24 flex-shrink-0">
+                        <span className="text-xs font-medium text-slate-500 uppercase tracking-wide">HS Code</span>
+                      </div>
+                      <div>
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-100 text-blue-800 font-mono font-semibold text-sm" data-testid="confirmation-hs-code">
+                          {validationResult.hs_code}
+                        </span>
+                      </div>
+                    </div>
+                    
+                    {/* Description */}
+                    <div className="flex items-start gap-3">
+                      <div className="w-24 flex-shrink-0">
+                        <span className="text-xs font-medium text-slate-500 uppercase tracking-wide">Description</span>
+                      </div>
+                      <div>
+                        <p className="text-sm text-slate-700 leading-relaxed" data-testid="confirmation-description">{validationResult.description}</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                
+                {/* Footer */}
+                <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-3">
+                  <Button 
+                    variant="outline" 
+                    onClick={handleCancelConfirmation}
+                    className="px-6"
+                    data-testid="confirmation-cancel-button"
+                  >
+                    Try Different Product
+                  </Button>
+                  <Button 
+                    onClick={handleConfirmAndProceed}
+                    className="px-6 bg-blue-600 hover:bg-blue-700"
+                    data-testid="confirmation-proceed-button"
+                  >
+                    Confirm & Generate Report
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </section>
 

@@ -345,6 +345,19 @@ class GenerateReportRequest(BaseModel):
     product_name: str = Field(min_length=2, max_length=200)
 
 
+# Product Validation Models
+class ProductValidationRequest(BaseModel):
+    input_text: str = Field(min_length=2, max_length=200, description="Product name or HS code")
+
+
+class ProductValidationResponse(BaseModel):
+    is_valid: bool
+    product_name: str = ""
+    hs_code: str = ""
+    description: str = ""
+    error_message: str = ""
+
+
 class ReportResponse(BaseModel):
     id: str
     user_id: Optional[str] = None
@@ -1370,6 +1383,92 @@ async def generate_report(
         await db.reports.insert_one(report_doc.copy())
 
     return ReportResponse(**report_doc)
+
+
+# ==================== PRODUCT VALIDATION ====================
+
+@api_router.post("/products/validate", response_model=ProductValidationResponse)
+async def validate_product(payload: ProductValidationRequest):
+    """
+    Validate a product name or HS code and return structured product information.
+    Returns is_valid=True with product details if valid, or is_valid=False with error message.
+    """
+    input_text = payload.input_text.strip()
+    
+    if len(input_text) < 2:
+        return ProductValidationResponse(
+            is_valid=False,
+            error_message="Please enter at least 2 characters."
+        )
+    
+    try:
+        # Use LLM to validate and get product information
+        chat = LlmChat(
+            api_key=emergent_llm_key,
+            session_id=str(uuid.uuid4()),
+            system_message="You are a trade product identification expert. Analyze inputs and identify tradeable products or HS codes."
+        ).with_model("openai", "gpt-5.2").with_params(max_tokens=500)
+        
+        validation_prompt = f"""Analyze the user input and determine if it represents a valid tradeable product or HS code.
+
+User Input: "{input_text}"
+
+INSTRUCTIONS:
+1. If the input is an HS code (2-10 digit number), identify the product it represents
+2. If the input is a product name, validate it's a real tradeable product (commodity, manufactured good, raw material, etc.)
+3. REJECT inputs that are:
+   - Random characters or gibberish (e.g., "asdfg", "xyz123")
+   - Non-tradeable concepts (e.g., "love", "happiness", "weather")
+   - Generic terms that are too vague (e.g., "stuff", "things")
+   - Offensive or inappropriate content
+
+Return a JSON response in this EXACT format:
+{{
+    "is_valid": true/false,
+    "product_name": "Proper Product Name (capitalized, standard trade terminology)",
+    "hs_code": "6-digit HS code (or best match chapter code if exact not determinable)",
+    "description": "One sentence description of the product for export context",
+    "error_message": "Only if is_valid=false, explain why the input is not valid"
+}}
+
+EXAMPLES:
+- Input: "coffee" → {{"is_valid": true, "product_name": "Coffee", "hs_code": "090111", "description": "Roasted or unroasted coffee beans, a globally traded agricultural commodity.", "error_message": ""}}
+- Input: "090111" → {{"is_valid": true, "product_name": "Coffee (Not Roasted, Not Decaffeinated)", "hs_code": "090111", "description": "Green coffee beans, one of the most traded agricultural commodities worldwide.", "error_message": ""}}
+- Input: "asdfgh" → {{"is_valid": false, "product_name": "", "hs_code": "", "description": "", "error_message": "This does not appear to be a valid product name or HS code. Please enter a real product like 'Coffee', 'Steel Pipes', or an HS code like '090111'."}}
+
+Return ONLY the JSON object, no additional text."""
+
+        response = await chat.send_message(UserMessage(text=validation_prompt))
+        response_text = response if isinstance(response, str) else getattr(response, "text", str(response))
+        
+        # Remove markdown code blocks if present
+        if response_text.startswith("```"):
+            response_text = re.sub(r'^```(?:json)?\s*', '', response_text)
+            response_text = re.sub(r'\s*```$', '', response_text)
+        
+        try:
+            result = json.loads(response_text)
+            
+            return ProductValidationResponse(
+                is_valid=result.get("is_valid", False),
+                product_name=result.get("product_name", ""),
+                hs_code=result.get("hs_code", ""),
+                description=result.get("description", ""),
+                error_message=result.get("error_message", "")
+            )
+        except json.JSONDecodeError:
+            logger.error(f"Failed to parse validation response: {response_text}")
+            return ProductValidationResponse(
+                is_valid=False,
+                error_message="Unable to validate product. Please try a different product name or HS code."
+            )
+            
+    except Exception as e:
+        logger.error(f"Product validation error: {str(e)}")
+        return ProductValidationResponse(
+            is_valid=False,
+            error_message="Validation service temporarily unavailable. Please try again."
+        )
 
 
 # ==================== PROGRESSIVE REPORT GENERATION ====================

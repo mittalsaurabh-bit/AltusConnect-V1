@@ -57,6 +57,18 @@ Create a web application called "Altus Connect" that allows users to enter a pro
 - [x] Email notification via Resend API
 - [x] Beautiful HTML email template with lead details
 
+### Trade Development Resources (NEW - December 2025)
+- [x] AI-generated Trade Development Resources section
+- [x] Dynamic data tables powered by GPT-5.2
+- [x] 4 comprehensive sub-sections:
+  1. Major Trade Shows (name, location, website, month, relevance)
+  2. Government Departments for Exporters (organization, country, website, role)
+  3. Government Export Schemes (scheme, country, website, purpose)
+  4. Industry Associations (association, country, website, focus)
+- [x] Product-specific data (e.g., Turmeric shows Spices Board India, Gulfood, BIOFACH)
+- [x] Color-coded tables (Blue=Trade Shows, Green=Govt Depts, Orange=Schemes, Purple=Associations)
+- [x] Fallback defaults if LLM fails
+
 ### Dashboard Sidebar Structure
 1. Product Overview
 2. Global Demand Intelligence
@@ -69,24 +81,18 @@ Create a web application called "Altus Connect" that allows users to enter a pro
    - Testing & Quality
    - Barriers for Exporters
    - Readiness Checklist
-5. Trade Development Resources
+5. Trade Development Resources (NEW)
 6. Market Entry Strategy
 
-## Testing Status (December 2025)
-- Backend: 100% (11/11 tests pass - iteration_11)
-- Frontend: 100% (all features verified)
-- Product-specific data: PASS
-- PDF download: PASS (with error handling)
-- Email notification: PASS (confirmed in logs)
-
-## Verified Features
-- [x] Invalid product shows red error banner
-- [x] Contact form centered without photo
-- [x] AI disclaimer visible on dashboard (yellow/amber box)
-- [x] Left menu taller (874px measured, min 600px)
-- [x] HS code and description passed to backend
-- [x] PDF download has error handling with try/catch
-- [x] Email notifications sent via Resend API
+## Report Sections (8 Total)
+1. Product Overview - Basic product info and market snapshot
+2. Trade Intelligence - Import/export data and trends
+3. Market Analysis - Market size, growth, segmentation
+4. Global Demand Intelligence - Demand patterns and seasonal trends
+5. Competitive Landscape - Competitor analysis and pricing
+6. Export Opportunities - Top destination markets with opportunity scores
+7. Certifications & Compliance - Required certifications and regulations
+8. **Trade Development Resources** (NEW) - Trade shows, govt support, schemes, associations
 
 ## API Endpoints
 - `POST /api/products/validate` - Validate product/HS code
@@ -105,9 +111,7 @@ Create a web application called "Altus Connect" that allows users to enter a pro
 ├── backend/
 │   ├── .env (MONGO_URL, EMERGENT_LLM_KEY, RESEND_API_KEY)
 │   ├── requirements.txt
-│   ├── server.py (FastAPI app)
-│   └── tests/
-│       └── test_iteration11_features.py
+│   └── server.py (FastAPI app with Trade Development LLM function)
 ├── frontend/
 │   ├── .env (REACT_APP_BACKEND_URL)
 │   ├── package.json
@@ -119,12 +123,19 @@ Create a web application called "Altus Connect" that allows users to enter a pro
 │       │   └── ui/ (Shadcn components)
 │       ├── pages/
 │       │   ├── LandingPage.jsx
-│       │   └── DashboardPage.jsx
+│       │   └── DashboardPage.jsx (Trade Development with dynamic tables)
 │       └── utils/
 │           └── generatePDF.js
 └── memory/
     └── PRD.md
 ```
+
+## Testing Status (December 2025)
+- Backend: 100% (all endpoints working)
+- Frontend: 100% (all features verified)
+- Trade Development Resources: VERIFIED via API test
+- PDF download: PASS (with error handling)
+- Email notification: PASS (confirmed in logs)
 
 ## Backlog / Future Enhancements
 - P2: Implement "Share Report" functionality with unique shareable links

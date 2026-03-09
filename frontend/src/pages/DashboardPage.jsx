@@ -93,7 +93,7 @@ export default function DashboardPage() {
     { id: "competitive_landscape", name: "Competitive Landscape", displayId: "competitive_landscape" },
     { id: "export_opportunities", name: "Export Opportunities", displayId: "export_opportunities" },
     { id: "certifications", name: "Certifications & Compliance", displayId: "certifications_required" },
-    { id: "trade_shows", name: "Key Trade Shows", displayId: "key_trade_shows" },
+    { id: "trade_development", name: "Trade Development Resources", displayId: "trade_development" },
   ];
 
   const executivePoints = [
@@ -1604,7 +1604,7 @@ export default function DashboardPage() {
 
                 <SectionCard activeSection={activeSection} id="trade_development" title="Trade Development Resources">
                   <p className="text-slate-700 mb-6">
-                    This section provides comprehensive resources for {productLabel} exporters to connect with international markets. These resources include trade shows for buyer connections, industry associations for networking and standards, government schemes for financial support, and export promotion councils for market development assistance.
+                    This section provides comprehensive resources for {productLabel} exporters to connect with international markets. These resources include trade shows for buyer connections, government departments for export support, export schemes for financial assistance, and industry associations for networking.
                   </p>
 
                   {/* 1. MAJOR TRADE SHOWS */}
@@ -1620,33 +1620,29 @@ export default function DashboardPage() {
                       <table className="w-full text-left text-sm">
                         <thead className="border-b border-slate-200 bg-blue-50 text-slate-600">
                           <tr>
-                            <th className="py-3 px-4">Event Name</th>
+                            <th className="py-3 px-4">Trade Show</th>
                             <th className="py-3 px-4">Location</th>
-                            <th className="py-3 px-4">When</th>
-                            <th className="py-3 px-4">Scale</th>
                             <th className="py-3 px-4">Website</th>
+                            <th className="py-3 px-4">Month</th>
+                            <th className="py-3 px-4">Why Relevant</th>
                           </tr>
                         </thead>
                         <tbody>
-                          {[
-                            { name: "Gulfood Dubai", location: "Dubai, UAE", when: "February", scale: "5,000+ exhibitors, 100,000+ visitors", website: "gulfood.com", relevance: `Major sourcing event for ${productLabel} in Middle East & Africa` },
-                            { name: "SIAL Paris", location: "Paris, France", when: "October", scale: "7,000+ exhibitors, 300,000+ visitors", website: "sialparis.com", relevance: "Premier European food & beverage trade fair" },
-                            { name: "Anuga", location: "Cologne, Germany", when: "October (biennial)", scale: "7,500+ exhibitors, 170,000+ visitors", website: "anuga.com", relevance: "World's largest food and beverage trade fair" },
-                            { name: "China Import Export Fair", location: "Guangzhou, China", when: "April & October", scale: "25,000+ exhibitors, 200,000+ buyers", website: "cantonfair.org.cn", relevance: "Massive multi-sector sourcing platform for Asia" },
-                            { name: "Fine Food Australia", location: "Sydney/Melbourne", when: "September", scale: "1,200+ exhibitors, 30,000+ visitors", website: "finefoodaustralia.com.au", relevance: `Gateway to Australia & New Zealand ${productLabel} market` },
-                            { name: "FOODEX Japan", location: "Tokyo, Japan", when: "March", scale: "3,500+ exhibitors, 85,000+ visitors", website: "jma.or.jp/foodex", relevance: "Premier event for Japanese & Asian premium markets" },
-                          ].map((show, index) => (
+                          {(progressiveData?.trade_development?.major_trade_shows || [
+                            { name: "Gulfood Dubai", location: "Dubai, UAE", website: "gulfood.com", month: "February", relevance: `Major sourcing event for ${productLabel}` },
+                            { name: "SIAL Paris", location: "Paris, France", website: "sialparis.com", month: "October", relevance: "Premier European trade fair" },
+                            { name: "Anuga", location: "Cologne, Germany", website: "anuga.com", month: "October", relevance: "World's largest food trade fair" },
+                            { name: "Canton Fair", location: "Guangzhou, China", website: "cantonfair.org.cn", month: "April & October", relevance: "Massive multi-sector sourcing" },
+                            { name: "FOODEX Japan", location: "Tokyo, Japan", website: "jma.or.jp/foodex", month: "March", relevance: "Asian premium markets" },
+                          ]).map((show, index) => (
                             <tr key={`show-${index}`} className="border-b border-slate-100 hover:bg-slate-50">
-                              <td className="py-3 px-4">
-                                <p className="font-semibold text-blue-700">{show.name}</p>
-                                <p className="text-xs text-slate-500 mt-1">{show.relevance}</p>
-                              </td>
+                              <td className="py-3 px-4 font-semibold text-blue-700">{show.name}</td>
                               <td className="py-3 px-4">{show.location}</td>
-                              <td className="py-3 px-4">{show.when}</td>
-                              <td className="py-3 px-4 text-xs">{show.scale}</td>
                               <td className="py-3 px-4">
                                 <a href={`https://${show.website}`} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline text-xs">{show.website}</a>
                               </td>
+                              <td className="py-3 px-4">{show.month}</td>
+                              <td className="py-3 px-4 text-xs text-slate-600">{show.relevance}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -1659,42 +1655,40 @@ export default function DashboardPage() {
                     </div>
                   </div>
 
-                  {/* 2. INDUSTRY ASSOCIATIONS */}
+                  {/* 2. GOVERNMENT DEPARTMENTS */}
                   <div className="mb-8">
                     <div className="flex items-center gap-3 mb-4">
                       <div className="w-10 h-10 rounded-full bg-green-600 text-white flex items-center justify-center font-bold">2</div>
-                      <h3 className="text-xl font-semibold text-slate-800">Industry Associations</h3>
+                      <h3 className="text-xl font-semibold text-slate-800">Government Departments for Exporters</h3>
                     </div>
                     <p className="text-sm text-slate-600 mb-4">
-                      Industry associations provide networking opportunities, market intelligence, advocacy support, and industry standards guidance. Membership can help {productLabel} exporters stay informed and connect with potential buyers and partners.
+                      Government departments provide critical support for {productLabel} exporters including policy guidance, licensing, market access assistance, and trade facilitation services.
                     </p>
                     <div className="overflow-x-auto mb-4">
                       <table className="w-full text-left text-sm">
                         <thead className="border-b border-slate-200 bg-green-50 text-slate-600">
                           <tr>
-                            <th className="py-3 px-4">Association</th>
-                            <th className="py-3 px-4">Region</th>
-                            <th className="py-3 px-4">Focus</th>
-                            <th className="py-3 px-4">Key Benefits</th>
+                            <th className="py-3 px-4">Organization</th>
+                            <th className="py-3 px-4">Country</th>
                             <th className="py-3 px-4">Website</th>
+                            <th className="py-3 px-4">Role</th>
                           </tr>
                         </thead>
                         <tbody>
-                          {[
-                            { name: "Federation of Indian Export Organisations (FIEO)", region: "India", focus: "Multi-sector exports", benefits: "Policy advocacy, buyer-seller meets, export guidance, certifications", website: "fieo.org" },
-                            { name: "International Trade Centre (ITC)", region: "Global (UN/WTO)", focus: "SME export development", benefits: "Market analysis tools, trade maps, export readiness assessments", website: "intracen.org" },
-                            { name: "US International Trade Administration", region: "USA", focus: "US market access", benefits: "Market intelligence, trade missions, buyer matchmaking", website: "trade.gov" },
-                            { name: "European Chambers of Commerce", region: "Europe", focus: "EU trade facilitation", benefits: "Partner search, regulatory guidance, trade delegations", website: "eurochambres.eu" },
-                            { name: "Asian Trade Association", region: "Asia-Pacific", focus: "Regional trade", benefits: "APAC market insights, business matching, trade events", website: "ata.org.hk" },
-                          ].map((assoc, index) => (
-                            <tr key={`assoc-${index}`} className="border-b border-slate-100 hover:bg-slate-50">
-                              <td className="py-3 px-4 font-semibold text-green-700">{assoc.name}</td>
-                              <td className="py-3 px-4">{assoc.region}</td>
-                              <td className="py-3 px-4">{assoc.focus}</td>
-                              <td className="py-3 px-4 text-xs">{assoc.benefits}</td>
+                          {(progressiveData?.trade_development?.government_departments || [
+                            { organization: "DGFT", country: "India", website: "dgft.gov.in", role: "Export policy and licensing" },
+                            { organization: "APEDA", country: "India", website: "apeda.gov.in", role: "Agricultural export promotion" },
+                            { organization: "Export-Import Bank", country: "India", website: "eximbankindia.in", role: "Export financing" },
+                            { organization: "ITA", country: "USA", website: "trade.gov", role: "US market access" },
+                            { organization: "EC Trade", country: "EU", website: "ec.europa.eu/trade", role: "EU market regulations" },
+                          ]).map((dept, index) => (
+                            <tr key={`dept-${index}`} className="border-b border-slate-100 hover:bg-slate-50">
+                              <td className="py-3 px-4 font-semibold text-green-700">{dept.organization}</td>
+                              <td className="py-3 px-4">{dept.country}</td>
                               <td className="py-3 px-4">
-                                <a href={`https://${assoc.website}`} target="_blank" rel="noopener noreferrer" className="text-green-600 hover:underline text-xs">{assoc.website}</a>
+                                <a href={`https://${dept.website}`} target="_blank" rel="noopener noreferrer" className="text-green-600 hover:underline text-xs">{dept.website}</a>
                               </td>
+                              <td className="py-3 px-4 text-xs text-slate-600">{dept.role}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -1717,28 +1711,25 @@ export default function DashboardPage() {
                           <tr>
                             <th className="py-3 px-4">Scheme</th>
                             <th className="py-3 px-4">Country</th>
-                            <th className="py-3 px-4">Benefit</th>
-                            <th className="py-3 px-4">Eligibility</th>
-                            <th className="py-3 px-4">How to Apply</th>
+                            <th className="py-3 px-4">Website</th>
+                            <th className="py-3 px-4">Purpose</th>
                           </tr>
                         </thead>
                         <tbody>
-                          {[
-                            { scheme: "RoDTEP (Remission of Duties & Taxes)", country: "India", benefit: "Refund of embedded taxes on exported products (0.5-4.3% of FOB value)", eligibility: "All product exporters from India", apply: "Apply through ICEGATE portal", website: "icegate.gov.in" },
-                            { scheme: "Market Access Initiative (MAI)", country: "India", benefit: "Financial assistance for market studies, trade fairs, brand promotion", eligibility: "Export houses, EPCs, industry associations", apply: "Apply through DGFT", website: "dgft.gov.in" },
-                            { scheme: "Export Credit Guarantee (ECGC)", country: "India", benefit: "Insurance against buyer default and political risks", eligibility: "All exporters", apply: "Contact ECGC regional offices", website: "ecgc.in" },
-                            { scheme: "Interest Equalization Scheme", country: "India", benefit: "3-5% interest subvention on export loans", eligibility: "MSME exporters, specific sectors", apply: "Apply through lending banks", website: "rbi.org.in" },
-                            { scheme: "Export-Import Bank (EXIM)", country: "India", benefit: "Export financing, buyer's credit, lines of credit", eligibility: "Exporters with established track record", apply: "Direct application to EXIM Bank", website: "eximbankindia.in" },
-                          ].map((scheme, index) => (
+                          {(progressiveData?.trade_development?.export_schemes || [
+                            { scheme: "RoDTEP", country: "India", website: "icegate.gov.in", purpose: "Refund of duties & taxes on exports" },
+                            { scheme: "Market Access Initiative", country: "India", website: "dgft.gov.in", purpose: "Trade fair and market study support" },
+                            { scheme: "ECGC Insurance", country: "India", website: "ecgc.in", purpose: "Export credit insurance" },
+                            { scheme: "Interest Equalization", country: "India", website: "rbi.org.in", purpose: "Interest subvention on export loans" },
+                            { scheme: "EXIM Bank Finance", country: "India", website: "eximbankindia.in", purpose: "Export financing and buyer's credit" },
+                          ]).map((scheme, index) => (
                             <tr key={`scheme-${index}`} className="border-b border-slate-100 hover:bg-slate-50">
                               <td className="py-3 px-4 font-semibold text-orange-700">{scheme.scheme}</td>
                               <td className="py-3 px-4">{scheme.country}</td>
-                              <td className="py-3 px-4 text-xs">{scheme.benefit}</td>
-                              <td className="py-3 px-4 text-xs">{scheme.eligibility}</td>
                               <td className="py-3 px-4">
-                                <p className="text-xs">{scheme.apply}</p>
                                 <a href={`https://${scheme.website}`} target="_blank" rel="noopener noreferrer" className="text-orange-600 hover:underline text-xs">{scheme.website}</a>
                               </td>
+                              <td className="py-3 px-4 text-xs text-slate-600">{scheme.purpose}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -1751,42 +1742,40 @@ export default function DashboardPage() {
                     </div>
                   </div>
 
-                  {/* 4. EXPORT PROMOTION COUNCILS */}
+                  {/* 4. INDUSTRY ASSOCIATIONS */}
                   <div className="mb-4">
                     <div className="flex items-center gap-3 mb-4">
                       <div className="w-10 h-10 rounded-full bg-purple-600 text-white flex items-center justify-center font-bold">4</div>
-                      <h3 className="text-xl font-semibold text-slate-800">Export Promotion Councils</h3>
+                      <h3 className="text-xl font-semibold text-slate-800">Industry Associations</h3>
                     </div>
                     <p className="text-sm text-slate-600 mb-4">
-                      Export Promotion Councils (EPCs) are sector-specific bodies that help {productLabel} exporters connect with global markets through buyer-seller meets, export training, market research, trade delegations, and policy advocacy.
+                      Industry associations provide networking opportunities, market intelligence, advocacy support, and industry standards guidance. Membership can help {productLabel} exporters stay informed and connect with potential buyers and partners.
                     </p>
                     <div className="overflow-x-auto mb-4">
                       <table className="w-full text-left text-sm">
                         <thead className="border-b border-slate-200 bg-purple-50 text-slate-600">
                           <tr>
-                            <th className="py-3 px-4">Council</th>
-                            <th className="py-3 px-4">Sector</th>
-                            <th className="py-3 px-4">Key Services</th>
-                            <th className="py-3 px-4">Membership Benefits</th>
-                            <th className="py-3 px-4">Contact</th>
+                            <th className="py-3 px-4">Association</th>
+                            <th className="py-3 px-4">Country</th>
+                            <th className="py-3 px-4">Website</th>
+                            <th className="py-3 px-4">Focus</th>
                           </tr>
                         </thead>
                         <tbody>
-                          {[
-                            { council: "APEDA (Agricultural & Processed Food Products)", sector: "Food & Agriculture", services: "Quality certification, lab testing, buyer database, trade fairs", benefits: "RCMC issuance, subsidy schemes, global market access", website: "apeda.gov.in" },
-                            { council: "Chemicals & Allied Products EPC (CAPEXIL)", sector: "Chemicals", services: "Trade delegations, buyer-seller meets, market intelligence", benefits: "Trade enquiries, policy advocacy, documentation support", website: "capexil.in" },
-                            { council: "Engineering Export Promotion Council (EEPC)", sector: "Engineering", services: "Trade missions, exhibition support, buyer verification", benefits: "Market reports, trade leads, logistics assistance", website: "eepcindia.org" },
-                            { council: "Pharmaceuticals EPC (Pharmexcil)", sector: "Pharmaceuticals", services: "Regulatory guidance, WHO certification, trade events", benefits: "Buyer database, market studies, compliance support", website: "pharmexcil.com" },
-                            { council: "FIEO (Federation of Indian Export Organisations)", sector: "Multi-sector", services: "Policy advocacy, skills training, digital marketing", benefits: "Certificate of origin, RCMC, export documentation", website: "fieo.org" },
-                          ].map((epc, index) => (
-                            <tr key={`epc-${index}`} className="border-b border-slate-100 hover:bg-slate-50">
-                              <td className="py-3 px-4 font-semibold text-purple-700">{epc.council}</td>
-                              <td className="py-3 px-4">{epc.sector}</td>
-                              <td className="py-3 px-4 text-xs">{epc.services}</td>
-                              <td className="py-3 px-4 text-xs">{epc.benefits}</td>
+                          {(progressiveData?.trade_development?.industry_associations || [
+                            { association: "FIEO", country: "India", website: "fieo.org", focus: "Multi-sector export promotion" },
+                            { association: "International Trade Centre", country: "Global (UN/WTO)", website: "intracen.org", focus: "SME export development" },
+                            { association: "World Trade Organization", country: "Global", website: "wto.org", focus: "Trade rules and regulations" },
+                            { association: "Chamber of Commerce", country: "Global", website: "iccwbo.org", focus: "International business networking" },
+                            { association: "Export Promotion Council", country: "India", website: "exportersindia.com", focus: "Sector-specific support" },
+                          ]).map((assoc, index) => (
+                            <tr key={`assoc-${index}`} className="border-b border-slate-100 hover:bg-slate-50">
+                              <td className="py-3 px-4 font-semibold text-purple-700">{assoc.association}</td>
+                              <td className="py-3 px-4">{assoc.country}</td>
                               <td className="py-3 px-4">
-                                <a href={`https://${epc.website}`} target="_blank" rel="noopener noreferrer" className="text-purple-600 hover:underline text-xs">{epc.website}</a>
+                                <a href={`https://${assoc.website}`} target="_blank" rel="noopener noreferrer" className="text-purple-600 hover:underline text-xs">{assoc.website}</a>
                               </td>
+                              <td className="py-3 px-4 text-xs text-slate-600">{assoc.focus}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -1794,7 +1783,7 @@ export default function DashboardPage() {
                     </div>
                     <div className="p-3 bg-purple-50 border border-purple-200 rounded-lg">
                       <p className="text-xs text-purple-800">
-                        <span className="font-semibold">Recommendation:</span> Register with the EPC most relevant to {productLabel}. Membership enables access to buyer databases, trade leads, and participation in government-sponsored trade missions.
+                        <span className="font-semibold">Recommendation:</span> Register with associations most relevant to {productLabel}. Membership enables access to buyer databases, trade leads, and government-sponsored trade missions.
                       </p>
                     </div>
                   </div>

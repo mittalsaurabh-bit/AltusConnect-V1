@@ -440,7 +440,7 @@ REPORT_SECTIONS = [
     {"id": "competitive_landscape", "name": "Competitive Landscape", "order": 5},
     {"id": "export_opportunities", "name": "Export Opportunities", "order": 6},
     {"id": "certifications", "name": "Certifications & Compliance", "order": 7},
-    {"id": "trade_shows", "name": "Key Trade Shows", "order": 8},
+    {"id": "trade_development", "name": "Trade Development Resources", "order": 8},
 ]
 
 
@@ -674,6 +674,55 @@ Return JSON:
 Return valid JSON only."""
     
     return await _call_llm(session_id, prompt, max_tokens=1500)
+
+
+async def _get_trade_development_resources(product_name: str, known_hs_code: str, known_description: str, session_id: str) -> dict:
+    """LLM Call: Get Trade Development Resources - trade shows, govt depts, schemes, associations."""
+    hs_context = f" (HS Code: {known_hs_code})" if known_hs_code else ""
+    desc_context = f"\nProduct: {known_description}" if known_description else ""
+    
+    prompt = f"""You are a global trade development and export promotion analyst.
+Generate Trade Development Resources for "{product_name}"{hs_context}.
+{desc_context}
+
+Provide concise, practical resources that help exporters identify trade platforms, government support, and industry networks.
+All data must be specific to "{product_name}" and its industry.
+
+Return JSON:
+{{
+  "major_trade_shows": [
+    {{"name": "Trade show name", "location": "City, Country", "website": "example.com", "month": "Month of event", "relevance": "Why relevant for {product_name}"}},
+    {{"name": "Trade show 2", "location": "City, Country", "website": "example.com", "month": "Month", "relevance": "Relevance"}},
+    {{"name": "Trade show 3", "location": "City, Country", "website": "example.com", "month": "Month", "relevance": "Relevance"}},
+    {{"name": "Trade show 4", "location": "City, Country", "website": "example.com", "month": "Month", "relevance": "Relevance"}},
+    {{"name": "Trade show 5", "location": "City, Country", "website": "example.com", "month": "Month", "relevance": "Relevance"}}
+  ],
+  "government_departments": [
+    {{"organization": "Dept name", "country": "Country", "website": "example.gov", "role": "How they support {product_name} exporters"}},
+    {{"organization": "Dept 2", "country": "Country", "website": "example.gov", "role": "Support role"}},
+    {{"organization": "Dept 3", "country": "Country", "website": "example.gov", "role": "Support role"}},
+    {{"organization": "Dept 4", "country": "Country", "website": "example.gov", "role": "Support role"}},
+    {{"organization": "Dept 5", "country": "Country", "website": "example.gov", "role": "Support role"}}
+  ],
+  "export_schemes": [
+    {{"scheme": "Scheme name", "country": "Country", "website": "example.gov", "purpose": "How it helps {product_name} exporters"}},
+    {{"scheme": "Scheme 2", "country": "Country", "website": "example.gov", "purpose": "Purpose"}},
+    {{"scheme": "Scheme 3", "country": "Country", "website": "example.gov", "purpose": "Purpose"}},
+    {{"scheme": "Scheme 4", "country": "Country", "website": "example.gov", "purpose": "Purpose"}},
+    {{"scheme": "Scheme 5", "country": "Country", "website": "example.gov", "purpose": "Purpose"}}
+  ],
+  "industry_associations": [
+    {{"association": "Association name", "country": "Country", "website": "example.org", "focus": "Industry focus relevant to {product_name}"}},
+    {{"association": "Assoc 2", "country": "Country", "website": "example.org", "focus": "Focus"}},
+    {{"association": "Assoc 3", "country": "Country", "website": "example.org", "focus": "Focus"}},
+    {{"association": "Assoc 4", "country": "Country", "website": "example.org", "focus": "Focus"}},
+    {{"association": "Assoc 5", "country": "Country", "website": "example.org", "focus": "Focus"}}
+  ]
+}}
+Include India-specific schemes and export promotion councils.
+Return valid JSON only."""
+    
+    return await _call_llm(session_id, prompt, max_tokens=2500)
 
 
 async def _generate_detailed_report(product_name: str, session_owner: str) -> DetailedExportReport:
@@ -1640,10 +1689,9 @@ async def generate_section(payload: GenerateSectionRequest):
             section_data = _build_certifications_section(product_context, market_data)
             session["accumulated_data"]["certifications"] = section_data
             
-        elif section_id == "trade_shows":
-            market_data = session["accumulated_data"].get("market_analysis", {})
-            section_data = _build_trade_shows_section(product_context, market_data)
-            session["accumulated_data"]["trade_shows"] = section_data
+        elif section_id == "trade_development":
+            section_data = await _generate_trade_development_section(product_context, base_session_id)
+            session["accumulated_data"]["trade_development"] = section_data
         
         # Mark as completed
         session["sections"][section_id]["status"] = "completed"
@@ -2009,6 +2057,137 @@ def _build_certifications_section(product_context: dict, market_data: dict) -> d
         "govt_support": govt_support,
         "export_readiness": readiness,
     }
+
+
+async def _generate_trade_development_section(product_context: dict, session_id: str) -> dict:
+    """Generate Trade Development Resources section with LLM."""
+    product_name = product_context["name"] if isinstance(product_context, dict) else product_context
+    known_hs_code = product_context.get("hs_code", "") if isinstance(product_context, dict) else ""
+    known_description = product_context.get("description", "") if isinstance(product_context, dict) else ""
+    
+    try:
+        llm_data = await _get_trade_development_resources(product_name, known_hs_code, known_description, f"{session_id}-tradedev")
+        
+        # Process major trade shows
+        llm_shows = llm_data.get("major_trade_shows", [])
+        if isinstance(llm_shows, list) and len(llm_shows) >= 3:
+            major_trade_shows = [
+                {
+                    "name": s.get("name", f"{product_name} Expo"),
+                    "location": s.get("location", "International"),
+                    "website": s.get("website", "example.com"),
+                    "month": s.get("month", "TBD"),
+                    "relevance": s.get("relevance", f"Important for {product_name} trade")
+                }
+                for s in llm_shows[:10]
+            ]
+        else:
+            major_trade_shows = _default_trade_shows(product_name)
+        
+        # Process government departments
+        llm_depts = llm_data.get("government_departments", [])
+        if isinstance(llm_depts, list) and len(llm_depts) >= 3:
+            government_departments = [
+                {
+                    "organization": d.get("organization", "Export Dept"),
+                    "country": d.get("country", "Global"),
+                    "website": d.get("website", "example.gov"),
+                    "role": d.get("role", "Export support")
+                }
+                for d in llm_depts[:10]
+            ]
+        else:
+            government_departments = _default_govt_departments(product_name)
+        
+        # Process export schemes
+        llm_schemes = llm_data.get("export_schemes", [])
+        if isinstance(llm_schemes, list) and len(llm_schemes) >= 3:
+            export_schemes = [
+                {
+                    "scheme": sc.get("scheme", "Export Scheme"),
+                    "country": sc.get("country", "India"),
+                    "website": sc.get("website", "example.gov.in"),
+                    "purpose": sc.get("purpose", "Export support")
+                }
+                for sc in llm_schemes[:10]
+            ]
+        else:
+            export_schemes = _default_export_schemes(product_name)
+        
+        # Process industry associations
+        llm_assocs = llm_data.get("industry_associations", [])
+        if isinstance(llm_assocs, list) and len(llm_assocs) >= 3:
+            industry_associations = [
+                {
+                    "association": a.get("association", "Industry Association"),
+                    "country": a.get("country", "Global"),
+                    "website": a.get("website", "example.org"),
+                    "focus": a.get("focus", f"{product_name} industry")
+                }
+                for a in llm_assocs[:10]
+            ]
+        else:
+            industry_associations = _default_industry_associations(product_name)
+        
+        return {
+            "major_trade_shows": major_trade_shows,
+            "government_departments": government_departments,
+            "export_schemes": export_schemes,
+            "industry_associations": industry_associations
+        }
+    
+    except Exception as e:
+        logger.warning(f"Trade development LLM call failed: {str(e)[:200]}. Using defaults.")
+        return {
+            "major_trade_shows": _default_trade_shows(product_name),
+            "government_departments": _default_govt_departments(product_name),
+            "export_schemes": _default_export_schemes(product_name),
+            "industry_associations": _default_industry_associations(product_name)
+        }
+
+
+def _default_trade_shows(product_name: str) -> list:
+    """Default trade shows if LLM fails."""
+    return [
+        {"name": "Gulfood Dubai", "location": "Dubai, UAE", "website": "gulfood.com", "month": "February", "relevance": f"Major sourcing event for {product_name} in Middle East"},
+        {"name": "SIAL Paris", "location": "Paris, France", "website": "sialparis.com", "month": "October", "relevance": "Premier European food trade fair"},
+        {"name": "Anuga", "location": "Cologne, Germany", "website": "anuga.com", "month": "October (biennial)", "relevance": "World's largest food and beverage trade fair"},
+        {"name": "China Import Export Fair", "location": "Guangzhou, China", "website": "cantonfair.org.cn", "month": "April & October", "relevance": "Massive multi-sector sourcing platform"},
+        {"name": "FOODEX Japan", "location": "Tokyo, Japan", "website": "jma.or.jp/foodex", "month": "March", "relevance": "Premier event for Asian markets"},
+    ]
+
+
+def _default_govt_departments(product_name: str) -> list:
+    """Default government departments if LLM fails."""
+    return [
+        {"organization": "DGFT (Directorate General of Foreign Trade)", "country": "India", "website": "dgft.gov.in", "role": "Export policy, licensing, IEC registration"},
+        {"organization": "APEDA", "country": "India", "website": "apeda.gov.in", "role": f"Quality certification for {product_name} exports"},
+        {"organization": "Export-Import Bank", "country": "India", "website": "eximbankindia.in", "role": "Export financing and buyer's credit"},
+        {"organization": "International Trade Administration", "country": "USA", "website": "trade.gov", "role": "US market access and intelligence"},
+        {"organization": "European Commission Trade", "country": "EU", "website": "ec.europa.eu/trade", "role": "EU market regulations and access"},
+    ]
+
+
+def _default_export_schemes(product_name: str) -> list:
+    """Default export schemes if LLM fails."""
+    return [
+        {"scheme": "RoDTEP", "country": "India", "website": "icegate.gov.in", "purpose": "Refund of duties & taxes on exports (0.5-4.3% of FOB)"},
+        {"scheme": "Market Access Initiative (MAI)", "country": "India", "website": "dgft.gov.in", "purpose": "Financial assistance for trade fairs & market studies"},
+        {"scheme": "Export Credit Guarantee (ECGC)", "country": "India", "website": "ecgc.in", "purpose": "Insurance against buyer default and political risks"},
+        {"scheme": "Interest Equalization Scheme", "country": "India", "website": "rbi.org.in", "purpose": "3-5% interest subvention on export loans"},
+        {"scheme": "Trade Promotion Programs", "country": "USA", "website": "export.gov", "purpose": "Market development assistance for US imports"},
+    ]
+
+
+def _default_industry_associations(product_name: str) -> list:
+    """Default industry associations if LLM fails."""
+    return [
+        {"association": "FIEO (Federation of Indian Export Organisations)", "country": "India", "website": "fieo.org", "focus": "Multi-sector export promotion"},
+        {"association": "International Trade Centre (ITC)", "country": "Global (UN/WTO)", "website": "intracen.org", "focus": "SME export development"},
+        {"association": "World Trade Organization", "country": "Global", "website": "wto.org", "focus": "Trade rules and dispute resolution"},
+        {"association": "Chamber of Commerce", "country": "Global", "website": "iccwbo.org", "focus": "International business networking"},
+        {"association": f"{product_name} Exporters Association", "country": "India", "website": "exportersindia.com", "focus": f"Sector-specific {product_name} support"},
+    ]
 
 
 def _build_trade_shows_section(product_context: dict, market_data: dict) -> dict:

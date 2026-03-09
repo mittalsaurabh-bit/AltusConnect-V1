@@ -21,6 +21,16 @@ Create a web application called "Altus Connect" that allows users to enter a pro
 - **AI Integration**: OpenAI GPT-5.2 via Emergent LLM Key
 - **Email**: Resend API for lead notifications
 
+## Report Sections (8 Total)
+1. **Product Overview** - Basic product info and market snapshot
+2. **Trade Intelligence** - Import/export data and trends
+3. **Market Analysis** - Market size, growth, segmentation
+4. **Global Demand Intelligence** - Demand patterns and seasonal trends
+5. **Competitive Landscape** - Competitor analysis and pricing
+6. **Export Opportunities** - Top destination markets with opportunity scores
+7. **Export Readiness** (NEW - Consolidated) - AI-generated certifications, compliance, documentation, testing, checklist
+8. **Trade Development Resources** - Trade shows, govt support, schemes, associations
+
 ## What's Been Implemented
 
 ### Product Validation Flow
@@ -29,81 +39,46 @@ Create a web application called "Altus Connect" that allows users to enter a pro
 - [x] Confirmation dialog shows: Product Name, HS Code, Description
 - [x] User must confirm before proceeding to dashboard
 - [x] Invalid inputs show red error banner
-- [x] Backend endpoint: `POST /api/products/validate`
 
-### Product-Specific Data Generation
-- [x] HS code and product description passed to backend start-session
-- [x] All LLM prompts include product name, HS code, and description
-- [x] Accurate product-specific data generation
+### Export Readiness Section (NEW - December 2025)
+- [x] Consolidated into single section (removed 7 subtabs)
+- [x] AI-generated data via GPT-5.2 with 5 subsections:
+  1. **Certifications Required** - certification, applicable_market, purpose, how_to_obtain
+  2. **Compliance Requirements** - market, regulation, description
+  3. **Export Documentation** - document, purpose
+  4. **Testing & Quality Standards** - test, region, purpose
+  5. **Export Readiness Checklist** - item, category, details
+- [x] Color-coded tables (Green=Certs, Blue=Compliance, Orange=Docs, Purple=Testing, Teal=Checklist)
+- [x] Fallback defaults if LLM fails
 
-### UI/UX Improvements
-- [x] Landing page contact form: Centered, no photo, concise 2-column layout
-- [x] Invalid product error: Red banner with clear error message
-- [x] Left menu: Taller (min-height: 600px), no scroll needed
-- [x] AI-Generated Data Disclaimer: Yellow/amber box on dashboard
+### Trade Development Resources
+- [x] AI-generated section via GPT-5.2
+- [x] 4 comprehensive sub-sections:
+  1. Major Trade Shows (name, location, website, month, relevance)
+  2. Government Departments (organization, country, website, role)
+  3. Government Export Schemes (scheme, country, website, purpose)
+  4. Industry Associations (association, country, website, focus)
+- [x] Product-specific data (e.g., Turmeric shows Spices Board India, Gulfood, BIOFACH)
 
-### Dashboard Features
-- [x] Non-scrollable left sidebar with section navigation
-- [x] Progressive report generation (8 sections)
-- [x] Green checkmarks for completed sections
-- [x] Red X for failed sections
-- [x] Spinner for generating sections
-- [x] Progress counter "X of 8 sections completed"
-- [x] PDF download button with error handling
+### Dashboard Sidebar (Simplified)
+1. Product Overview
+2. Global Demand Intelligence
+3. Competitive Landscape
+4. Export Readiness (single item - no subtabs)
+5. Trade Development Resources
+6. Market Entry Strategy
 
 ### Lead Generation
 - [x] Contact forms on landing page and dashboard
 - [x] Lead submission endpoint: `POST /api/leads`
 - [x] Email notification via Resend API
-- [x] Beautiful HTML email template with lead details
-
-### Trade Development Resources (NEW - December 2025)
-- [x] AI-generated Trade Development Resources section
-- [x] Dynamic data tables powered by GPT-5.2
-- [x] 4 comprehensive sub-sections:
-  1. Major Trade Shows (name, location, website, month, relevance)
-  2. Government Departments for Exporters (organization, country, website, role)
-  3. Government Export Schemes (scheme, country, website, purpose)
-  4. Industry Associations (association, country, website, focus)
-- [x] Product-specific data (e.g., Turmeric shows Spices Board India, Gulfood, BIOFACH)
-- [x] Color-coded tables (Blue=Trade Shows, Green=Govt Depts, Orange=Schemes, Purple=Associations)
-- [x] Fallback defaults if LLM fails
-
-### Dashboard Sidebar Structure
-1. Product Overview
-2. Global Demand Intelligence
-3. Competitive Landscape
-4. **EXPORT READINESS** (header with sub-items)
-   - Certifications Required
-   - Compliance Requirements
-   - Export Documentation
-   - Packaging & Labelling
-   - Testing & Quality
-   - Barriers for Exporters
-   - Readiness Checklist
-5. Trade Development Resources (NEW)
-6. Market Entry Strategy
-
-## Report Sections (8 Total)
-1. Product Overview - Basic product info and market snapshot
-2. Trade Intelligence - Import/export data and trends
-3. Market Analysis - Market size, growth, segmentation
-4. Global Demand Intelligence - Demand patterns and seasonal trends
-5. Competitive Landscape - Competitor analysis and pricing
-6. Export Opportunities - Top destination markets with opportunity scores
-7. Certifications & Compliance - Required certifications and regulations
-8. **Trade Development Resources** (NEW) - Trade shows, govt support, schemes, associations
 
 ## API Endpoints
 - `POST /api/products/validate` - Validate product/HS code
-- `POST /api/reports/start-session` - Initialize report session with product context
-- `POST /api/reports/generate-section` - Generate specific report section
-- `GET /api/reports/session-status/{session_id}` - Check generation progress
-- `POST /api/leads` - Submit lead and trigger email notification
-- `POST /api/auth/register` - User registration
-- `POST /api/auth/login` - User authentication
-- `GET /api/me` - Get current user profile
-- `GET /api/reports` - List saved reports (authenticated)
+- `POST /api/reports/start-session` - Initialize report session
+- `POST /api/reports/generate-section` - Generate specific section
+- `GET /api/reports/session-status/{session_id}` - Check progress
+- `POST /api/leads` - Submit lead and trigger email
 
 ## Code Architecture
 ```
@@ -111,19 +86,20 @@ Create a web application called "Altus Connect" that allows users to enter a pro
 ├── backend/
 │   ├── .env (MONGO_URL, EMERGENT_LLM_KEY, RESEND_API_KEY)
 │   ├── requirements.txt
-│   └── server.py (FastAPI app with Trade Development LLM function)
+│   └── server.py (FastAPI with Export Readiness + Trade Development LLM functions)
 ├── frontend/
 │   ├── .env (REACT_APP_BACKEND_URL)
 │   ├── package.json
 │   └── src/
 │       ├── App.jsx
 │       ├── components/
-│       │   ├── dashboard/ (SidebarMenu, ProgressIndicator, etc.)
+│       │   ├── dashboard/
+│       │   │   └── SidebarMenu.jsx (simplified - no subtabs)
 │       │   ├── auth/
 │       │   └── ui/ (Shadcn components)
 │       ├── pages/
 │       │   ├── LandingPage.jsx
-│       │   └── DashboardPage.jsx (Trade Development with dynamic tables)
+│       │   └── DashboardPage.jsx (consolidated Export Readiness section)
 │       └── utils/
 │           └── generatePDF.js
 └── memory/
@@ -131,11 +107,10 @@ Create a web application called "Altus Connect" that allows users to enter a pro
 ```
 
 ## Testing Status (December 2025)
-- Backend: 100% (all endpoints working)
-- Frontend: 100% (all features verified)
-- Trade Development Resources: VERIFIED via API test
+- Backend: 100% (Export Readiness API verified)
+- Frontend: 100% (UI updated, subtabs removed)
 - PDF download: PASS (with error handling)
-- Email notification: PASS (confirmed in logs)
+- Email notification: PASS
 
 ## Backlog / Future Enhancements
 - P2: Implement "Share Report" functionality with unique shareable links

@@ -439,7 +439,7 @@ REPORT_SECTIONS = [
     {"id": "demand_intelligence", "name": "Global Demand Intelligence", "order": 4},
     {"id": "competitive_landscape", "name": "Competitive Landscape", "order": 5},
     {"id": "export_opportunities", "name": "Export Opportunities", "order": 6},
-    {"id": "certifications", "name": "Certifications & Compliance", "order": 7},
+    {"id": "export_readiness", "name": "Export Readiness", "order": 7},
     {"id": "trade_development", "name": "Trade Development Resources", "order": 8},
 ]
 
@@ -720,6 +720,67 @@ Return JSON:
   ]
 }}
 Include India-specific schemes and export promotion councils.
+Return valid JSON only."""
+    
+    return await _call_llm(session_id, prompt, max_tokens=2500)
+
+
+async def _get_export_readiness(product_name: str, known_hs_code: str, known_description: str, session_id: str) -> dict:
+    """LLM Call: Get Export Readiness - certifications, compliance, documentation, testing, checklist."""
+    hs_context = f" (HS Code: {known_hs_code})" if known_hs_code else ""
+    desc_context = f"\nProduct: {known_description}" if known_description else ""
+    
+    prompt = f"""You are a global trade compliance and export advisory expert.
+Generate Export Readiness information for "{product_name}"{hs_context}.
+{desc_context}
+
+Provide concise, practical guidance useful for exporters preparing to sell this product internationally.
+All data must be specific to "{product_name}" and its industry.
+
+Return JSON:
+{{
+  "certifications_required": [
+    {{"certification": "Certification name", "applicable_market": "Market/Region", "purpose": "Why needed", "how_to_obtain": "How to get it"}},
+    {{"certification": "Cert 2", "applicable_market": "Market", "purpose": "Purpose", "how_to_obtain": "Process"}},
+    {{"certification": "Cert 3", "applicable_market": "Market", "purpose": "Purpose", "how_to_obtain": "Process"}},
+    {{"certification": "Cert 4", "applicable_market": "Market", "purpose": "Purpose", "how_to_obtain": "Process"}},
+    {{"certification": "Cert 5", "applicable_market": "Market", "purpose": "Purpose", "how_to_obtain": "Process"}}
+  ],
+  "compliance_requirements": [
+    {{"market": "Market/Country", "regulation": "Regulation name", "description": "What it requires for {product_name}"}},
+    {{"market": "Market 2", "regulation": "Regulation", "description": "Description"}},
+    {{"market": "Market 3", "regulation": "Regulation", "description": "Description"}},
+    {{"market": "Market 4", "regulation": "Regulation", "description": "Description"}},
+    {{"market": "Market 5", "regulation": "Regulation", "description": "Description"}}
+  ],
+  "export_documentation": [
+    {{"document": "Document name", "purpose": "Why needed for {product_name} exports"}},
+    {{"document": "Commercial Invoice", "purpose": "Purpose"}},
+    {{"document": "Packing List", "purpose": "Purpose"}},
+    {{"document": "Certificate of Origin", "purpose": "Purpose"}},
+    {{"document": "Bill of Lading", "purpose": "Purpose"}},
+    {{"document": "Phytosanitary Certificate", "purpose": "Purpose if applicable"}},
+    {{"document": "Quality Test Certificate", "purpose": "Purpose"}}
+  ],
+  "testing_quality_standards": [
+    {{"test": "Test name", "region": "Region/Market", "purpose": "Why required for {product_name}"}},
+    {{"test": "Test 2", "region": "Region", "purpose": "Purpose"}},
+    {{"test": "Test 3", "region": "Region", "purpose": "Purpose"}},
+    {{"test": "Test 4", "region": "Region", "purpose": "Purpose"}},
+    {{"test": "Test 5", "region": "Region", "purpose": "Purpose"}}
+  ],
+  "export_readiness_checklist": [
+    {{"item": "Checklist item", "category": "Category (License/Certification/Documentation/Packaging/Quality)", "details": "Specific details for {product_name}"}},
+    {{"item": "Item 2", "category": "Category", "details": "Details"}},
+    {{"item": "Item 3", "category": "Category", "details": "Details"}},
+    {{"item": "Item 4", "category": "Category", "details": "Details"}},
+    {{"item": "Item 5", "category": "Category", "details": "Details"}},
+    {{"item": "Item 6", "category": "Category", "details": "Details"}},
+    {{"item": "Item 7", "category": "Category", "details": "Details"}},
+    {{"item": "Item 8", "category": "Category", "details": "Details"}}
+  ]
+}}
+Include India-specific requirements where applicable.
 Return valid JSON only."""
     
     return await _call_llm(session_id, prompt, max_tokens=2500)
@@ -1684,10 +1745,9 @@ async def generate_section(payload: GenerateSectionRequest):
             section_data = _build_export_opportunities_section(product_context, trade_data, rng)
             session["accumulated_data"]["export_opportunities"] = section_data
             
-        elif section_id == "certifications":
-            market_data = session["accumulated_data"].get("market_analysis", {})
-            section_data = _build_certifications_section(product_context, market_data)
-            session["accumulated_data"]["certifications"] = section_data
+        elif section_id == "export_readiness":
+            section_data = await _generate_export_readiness_section(product_context, base_session_id)
+            session["accumulated_data"]["export_readiness"] = section_data
             
         elif section_id == "trade_development":
             section_data = await _generate_trade_development_section(product_context, base_session_id)
@@ -2057,6 +2117,164 @@ def _build_certifications_section(product_context: dict, market_data: dict) -> d
         "govt_support": govt_support,
         "export_readiness": readiness,
     }
+
+
+async def _generate_export_readiness_section(product_context: dict, session_id: str) -> dict:
+    """Generate Export Readiness section with LLM."""
+    product_name = product_context["name"] if isinstance(product_context, dict) else product_context
+    known_hs_code = product_context.get("hs_code", "") if isinstance(product_context, dict) else ""
+    known_description = product_context.get("description", "") if isinstance(product_context, dict) else ""
+    
+    try:
+        llm_data = await _get_export_readiness(product_name, known_hs_code, known_description, f"{session_id}-exportready")
+        
+        # Process certifications required
+        llm_certs = llm_data.get("certifications_required", [])
+        if isinstance(llm_certs, list) and len(llm_certs) >= 3:
+            certifications_required = [
+                {
+                    "certification": c.get("certification", "Required Certification"),
+                    "applicable_market": c.get("applicable_market", "Global"),
+                    "purpose": c.get("purpose", "Compliance requirement"),
+                    "how_to_obtain": c.get("how_to_obtain", "Contact certification body")
+                }
+                for c in llm_certs[:10]
+            ]
+        else:
+            certifications_required = _default_certifications(product_name)
+        
+        # Process compliance requirements
+        llm_compliance = llm_data.get("compliance_requirements", [])
+        if isinstance(llm_compliance, list) and len(llm_compliance) >= 3:
+            compliance_requirements = [
+                {
+                    "market": cr.get("market", "International"),
+                    "regulation": cr.get("regulation", "Trade Regulation"),
+                    "description": cr.get("description", "Compliance requirement")
+                }
+                for cr in llm_compliance[:10]
+            ]
+        else:
+            compliance_requirements = _default_compliance(product_name)
+        
+        # Process export documentation
+        llm_docs = llm_data.get("export_documentation", [])
+        if isinstance(llm_docs, list) and len(llm_docs) >= 3:
+            export_documentation = [
+                {
+                    "document": d.get("document", "Export Document"),
+                    "purpose": d.get("purpose", "Required for export")
+                }
+                for d in llm_docs[:12]
+            ]
+        else:
+            export_documentation = _default_documentation(product_name)
+        
+        # Process testing & quality standards
+        llm_tests = llm_data.get("testing_quality_standards", [])
+        if isinstance(llm_tests, list) and len(llm_tests) >= 3:
+            testing_quality_standards = [
+                {
+                    "test": t.get("test", "Quality Test"),
+                    "region": t.get("region", "Global"),
+                    "purpose": t.get("purpose", "Quality assurance")
+                }
+                for t in llm_tests[:10]
+            ]
+        else:
+            testing_quality_standards = _default_testing(product_name)
+        
+        # Process export readiness checklist
+        llm_checklist = llm_data.get("export_readiness_checklist", [])
+        if isinstance(llm_checklist, list) and len(llm_checklist) >= 3:
+            export_readiness_checklist = [
+                {
+                    "item": ch.get("item", "Checklist Item"),
+                    "category": ch.get("category", "General"),
+                    "details": ch.get("details", "Complete this before exporting")
+                }
+                for ch in llm_checklist[:15]
+            ]
+        else:
+            export_readiness_checklist = _default_checklist(product_name)
+        
+        return {
+            "certifications_required": certifications_required,
+            "compliance_requirements": compliance_requirements,
+            "export_documentation": export_documentation,
+            "testing_quality_standards": testing_quality_standards,
+            "export_readiness_checklist": export_readiness_checklist
+        }
+    
+    except Exception as e:
+        logger.warning(f"Export readiness LLM call failed: {str(e)[:200]}. Using defaults.")
+        return {
+            "certifications_required": _default_certifications(product_name),
+            "compliance_requirements": _default_compliance(product_name),
+            "export_documentation": _default_documentation(product_name),
+            "testing_quality_standards": _default_testing(product_name),
+            "export_readiness_checklist": _default_checklist(product_name)
+        }
+
+
+def _default_certifications(product_name: str) -> list:
+    """Default certifications if LLM fails."""
+    return [
+        {"certification": "FSSAI License", "applicable_market": "India (Export)", "purpose": "Food safety compliance for export from India", "how_to_obtain": "Apply via fssai.gov.in"},
+        {"certification": "ISO 22000", "applicable_market": "Global", "purpose": "Food safety management system", "how_to_obtain": "Third-party certification body"},
+        {"certification": "HACCP", "applicable_market": "Global", "purpose": "Hazard analysis and critical control points", "how_to_obtain": "Accredited certification body"},
+        {"certification": "Organic Certification", "applicable_market": "EU, USA, Japan", "purpose": "Organic product verification", "how_to_obtain": "USDA, EU Organic, JAS accredited bodies"},
+        {"certification": "Halal Certificate", "applicable_market": "Middle East, Malaysia, Indonesia", "purpose": "Religious compliance for Muslim markets", "how_to_obtain": "Halal certification bodies"},
+    ]
+
+
+def _default_compliance(product_name: str) -> list:
+    """Default compliance requirements if LLM fails."""
+    return [
+        {"market": "European Union", "regulation": "EU Food Safety Regulation", "description": "Maximum residue limits (MRLs), contaminant limits, traceability requirements"},
+        {"market": "United States", "regulation": "FDA FSMA", "description": "Food Safety Modernization Act - preventive controls, facility registration"},
+        {"market": "Japan", "regulation": "Food Sanitation Act", "description": "Positive list system for pesticides, additive restrictions"},
+        {"market": "India", "regulation": "FSSAI Standards", "description": "Quality standards, labelling requirements, licensing"},
+        {"market": "GCC Countries", "regulation": "GSO Standards", "description": "Gulf standardization organization requirements, halal compliance"},
+    ]
+
+
+def _default_documentation(product_name: str) -> list:
+    """Default export documentation if LLM fails."""
+    return [
+        {"document": "Commercial Invoice", "purpose": "Legal document detailing goods, prices, parties involved"},
+        {"document": "Packing List", "purpose": "Detailed list of package contents, weights, dimensions"},
+        {"document": "Certificate of Origin", "purpose": "Proof of country of manufacture for tariff benefits"},
+        {"document": "Bill of Lading / Airway Bill", "purpose": "Transport document and title of goods"},
+        {"document": "Phytosanitary Certificate", "purpose": "Plant health certification for agricultural products"},
+        {"document": "Quality/Test Certificate", "purpose": "Laboratory analysis results for product specifications"},
+        {"document": "Insurance Certificate", "purpose": "Proof of cargo insurance coverage"},
+    ]
+
+
+def _default_testing(product_name: str) -> list:
+    """Default testing requirements if LLM fails."""
+    return [
+        {"test": "Pesticide Residue Analysis", "region": "EU, USA, Japan", "purpose": "Verify compliance with maximum residue limits"},
+        {"test": "Heavy Metal Testing", "region": "Global", "purpose": "Check for lead, arsenic, cadmium, mercury contamination"},
+        {"test": "Microbiological Testing", "region": "Global", "purpose": "Detect bacteria, yeast, mold contamination"},
+        {"test": "Moisture Content", "region": "Global", "purpose": "Ensure proper drying and storage stability"},
+        {"test": "Aflatoxin Testing", "region": "EU, USA", "purpose": "Detect mycotoxin contamination"},
+    ]
+
+
+def _default_checklist(product_name: str) -> list:
+    """Default export readiness checklist if LLM fails."""
+    return [
+        {"item": "Obtain IEC (Import Export Code)", "category": "License", "details": "Register with DGFT for export license"},
+        {"item": "FSSAI/Product License", "category": "License", "details": "Food safety license for product category"},
+        {"item": "Required Certifications", "category": "Certification", "details": "ISO, HACCP, Organic as per buyer requirements"},
+        {"item": "Quality Testing", "category": "Quality", "details": "Lab testing for pesticides, heavy metals, microbial"},
+        {"item": "Export Documentation", "category": "Documentation", "details": "Commercial invoice, packing list, COO"},
+        {"item": "Packaging Standards", "category": "Packaging", "details": "Export-grade packaging with proper labeling"},
+        {"item": "Buyer Verification", "category": "Documentation", "details": "Letter of Credit or advance payment terms"},
+        {"item": "Shipping Arrangement", "category": "Logistics", "details": "Freight forwarder, customs clearance"},
+    ]
 
 
 async def _generate_trade_development_section(product_context: dict, session_id: str) -> dict:

@@ -94,6 +94,7 @@ export default function DashboardPage() {
     { id: "export_opportunities", name: "Export Opportunities", displayId: "export_opportunities" },
     { id: "export_readiness", name: "Export Readiness", displayId: "export_readiness" },
     { id: "trade_development", name: "Trade Development Resources", displayId: "trade_development" },
+    { id: "export_strategy", name: "Export Strategy", displayId: "export_strategy" },
   ];
 
   const executivePoints = [
@@ -268,20 +269,28 @@ export default function DashboardPage() {
     
     return {
       executive_summary: basics.executive_summary || `${productName} presents significant global export potential.`,
-      product_overview: basics.product_description || `${productName} is a globally traded commodity.`,
+      product_overview: basics.product_summary || basics.product_description || `${productName} is a globally traded commodity.`,
       product_overview_data: {
-        hs_code_primary: basics.hs_code_primary || "000000",
+        hs_code_primary: basics.hs_code || "000000",
         hs_code_alternate: [],
-        hs_code_hierarchy: basics.hs_code_hierarchy || [],
-        product_description: basics.product_description || "",
+        hs_code_hierarchy: basics.hs_code_hierarchy || [
+          { level: "Chapter", code: basics.hs_chapter || "00" },
+          { level: "Heading", code: basics.hs_heading || "0000" },
+          { level: "Subheading", code: basics.hs_code || "000000" },
+        ],
+        product_description: basics.product_summary || basics.product_description || "",
+        product_summary: basics.product_summary || "",
         chemical_formula: basics.chemical_formula,
         physical_form: basics.physical_form || "Solid",
         color: basics.color || "Natural",
         source: basics.source || "Agricultural",
         variants: basics.variants || [],
+        commercial_forms: basics.commercial_forms || [],
         global_market_size: {
           market_value_billion: trade.global_market_value_billion || 10,
-          cagr_percent: trade.market_cagr_percent || 5,
+          market_value_usd: basics.global_market_value_usd || `$${trade.global_market_value_billion || 10} billion`,
+          production_volume: basics.global_production_volume || "",
+          cagr_percent: basics.market_cagr_percent || trade.market_cagr_percent || 5,
           forecast_2030_billion: (trade.global_market_value_billion || 10) * 1.3,
           market_trend: demand.import_trend_10_years?.slice(0, 5) || [],
         },
@@ -291,10 +300,14 @@ export default function DashboardPage() {
           average_price_per_ton: trade.avg_price_per_ton || 1500,
           trade_growth_rate: trade.market_cagr_percent || 5,
         },
-        top_producing_countries: trade.top_exporting_countries?.map(c => ({
+        top_producing_countries: basics.top_producing_countries || trade.top_exporting_countries?.map(c => ({
           country: c.country,
+          production: c.export_value_billion ? `$${c.export_value_billion}B` : "N/A",
+          share_percent: c.share_percent,
           production_share: c.share_percent
         })) || [],
+        consuming_industries: basics.consuming_industries || [],
+        major_applications: basics.major_applications || [],
         export_standards: [
           { market: "USA", standard: "FDA Compliance", authority: "US FDA" },
           { market: "EU", standard: "CE / REACH", authority: "European Commission" },
@@ -688,67 +701,171 @@ export default function DashboardPage() {
                     </div>
                   </div>
 
-                  {/* Product Summary and Global Market Snapshot - 2 columns */}
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-                    {/* Left: Product Summary */}
-                    <div className="space-y-4" data-testid="product-summary">
-                      <h3 className="text-lg font-semibold text-slate-800 border-b pb-2">Product Summary</h3>
-                      <p className="text-slate-700">{report.product_overview_data?.product_description || report.product_overview}</p>
-                      
-                      {/* Product Properties with Icons - Removed Avg Price */}
-                      <div className="grid grid-cols-3 gap-3 mt-4">
-                        <div className="flex items-center gap-2 text-sm">
-                          <span className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-lg">⚪</span>
-                          <div><span className="text-slate-500">Form:</span> <span className="font-medium">{report.product_overview_data?.physical_form || "Various"}</span></div>
-                        </div>
-                        <div className="flex items-center gap-2 text-sm">
-                          <span className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-lg">🎨</span>
-                          <div><span className="text-slate-500">Color:</span> <span className="font-medium">{report.product_overview_data?.color || "Natural"}</span></div>
-                        </div>
-                        <div className="flex items-center gap-2 text-sm">
-                          <span className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-lg">🏭</span>
-                          <div><span className="text-slate-500">Source:</span> <span className="font-medium">{report.product_overview_data?.source || "Industrial"}</span></div>
-                        </div>
+                  {/* Product Summary - Full Width */}
+                  <div className="mb-6" data-testid="product-summary">
+                    <h3 className="text-lg font-semibold text-slate-800 border-b pb-2 mb-4">Product Summary</h3>
+                    <p className="text-slate-700 mb-4">{report.product_overview_data?.product_summary || report.product_overview_data?.product_description || report.product_overview}</p>
+                    
+                    {/* Product Characteristics Grid */}
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
+                      <div className="p-3 bg-slate-50 rounded-lg">
+                        <p className="text-xs text-slate-500 mb-1">Physical Form</p>
+                        <p className="font-medium text-slate-800">{report.product_overview_data?.physical_form || "Various"}</p>
                       </div>
-
-                      {/* Product Variants */}
-                      <div className="mt-4">
-                        <h4 className="text-sm font-semibold text-slate-700 mb-2">Product Variants</h4>
-                        <div className="flex flex-wrap gap-2">
-                          {(report.product_overview_data?.variants || []).map((v, idx) => (
-                            <span key={idx} className="px-3 py-1 bg-blue-50 text-blue-700 rounded-full text-xs font-medium">{v.variant}</span>
-                          ))}
-                        </div>
+                      <div className="p-3 bg-slate-50 rounded-lg">
+                        <p className="text-xs text-slate-500 mb-1">Color</p>
+                        <p className="font-medium text-slate-800">{report.product_overview_data?.color || "Natural"}</p>
+                      </div>
+                      <div className="p-3 bg-slate-50 rounded-lg">
+                        <p className="text-xs text-slate-500 mb-1">Source</p>
+                        <p className="font-medium text-slate-800">{report.product_overview_data?.source || "Agricultural"}</p>
+                      </div>
+                      <div className="p-3 bg-slate-50 rounded-lg">
+                        <p className="text-xs text-slate-500 mb-1">HS Code</p>
+                        <p className="font-mono font-medium text-blue-700">{report.product_overview_data?.hs_code_primary || "N/A"}</p>
                       </div>
                     </div>
 
-                    {/* Right: Global Market Snapshot - No Graph, renamed to Global Market Size */}
-                    <div data-testid="market-snapshot">
-                      <h3 className="text-lg font-semibold text-slate-800 border-b pb-2 mb-4">Global Market Size</h3>
-                      <div className="grid grid-cols-1 gap-4">
-                        <div className="bg-blue-50 p-4 rounded-lg">
-                          <p className="text-sm text-slate-600 mb-1">Market Value</p>
-                          <p className="text-3xl font-bold text-blue-700">${(report.product_overview_data?.global_market_size?.market_value_billion || marketValueEstimate).toFixed(2)}B</p>
-                          <p className="text-xs text-slate-500 mt-1">Global market valuation</p>
-                        </div>
-                        <div className="grid grid-cols-2 gap-4">
-                          <div className="bg-green-50 p-4 rounded-lg">
-                            <p className="text-sm text-slate-600 mb-1">CAGR</p>
-                            <p className="text-2xl font-bold text-green-700">{(report.product_overview_data?.global_market_size?.cagr_percent || 5.5).toFixed(1)}%</p>
-                            <p className="text-xs text-slate-500 mt-1">Compound Annual Growth Rate</p>
-                          </div>
-                          <div className="bg-orange-50 p-4 rounded-lg">
-                            <p className="text-sm text-slate-600 mb-1">2030 Forecast</p>
-                            <p className="text-2xl font-bold text-orange-700">${(report.product_overview_data?.global_market_size?.forecast_2030_billion || (marketValueEstimate * 1.5)).toFixed(2)}B</p>
-                            <p className="text-xs text-slate-500 mt-1">Projected market size</p>
+                    {/* Commercial Forms & Variants */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                      {(report.product_overview_data?.commercial_forms?.length > 0) && (
+                        <div>
+                          <p className="text-sm font-semibold text-slate-700 mb-2">Commercial Forms</p>
+                          <div className="flex flex-wrap gap-2">
+                            {report.product_overview_data.commercial_forms.map((form, idx) => (
+                              <span key={idx} className="px-3 py-1 bg-green-50 text-green-700 rounded-full text-xs font-medium">{form}</span>
+                            ))}
                           </div>
                         </div>
+                      )}
+                      {(report.product_overview_data?.variants?.length > 0) && (
+                        <div>
+                          <p className="text-sm font-semibold text-slate-700 mb-2">Variants / Grades</p>
+                          <div className="flex flex-wrap gap-2">
+                            {report.product_overview_data.variants.map((v, idx) => (
+                              <span key={idx} className="px-3 py-1 bg-blue-50 text-blue-700 rounded-full text-xs font-medium">{v.variant}</span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Total Global Market Size */}
+                  <div className="mb-6" data-testid="market-size">
+                    <h3 className="text-lg font-semibold text-slate-800 border-b pb-2 mb-4">Total Global Market Size</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div className="p-4 bg-blue-50 rounded-lg border border-blue-100">
+                        <p className="text-sm text-slate-600 mb-1">Global Market Value</p>
+                        <p className="text-2xl font-bold text-blue-700">{report.product_overview_data?.global_market_size?.market_value_usd || `$${(report.product_overview_data?.global_market_size?.market_value_billion || 10).toFixed(1)}B`}</p>
+                      </div>
+                      <div className="p-4 bg-green-50 rounded-lg border border-green-100">
+                        <p className="text-sm text-slate-600 mb-1">Production Volume</p>
+                        <p className="text-2xl font-bold text-green-700">{report.product_overview_data?.global_market_size?.production_volume || "N/A"}</p>
+                      </div>
+                      <div className="p-4 bg-orange-50 rounded-lg border border-orange-100">
+                        <p className="text-sm text-slate-600 mb-1">Market CAGR</p>
+                        <p className="text-2xl font-bold text-orange-700">{(report.product_overview_data?.global_market_size?.cagr_percent || 5).toFixed(1)}%</p>
                       </div>
                     </div>
                   </div>
 
-                  {/* HS Code Hierarchy */}
-                  <div className="mb-6 p-4 bg-slate-50 rounded-lg border border-slate-200" data-testid="hs-code-section">
+                  {/* Top Producing Countries Table */}
+                  <div className="mb-6" data-testid="producing-countries">
+                    <h3 className="text-lg font-semibold text-slate-800 border-b pb-2 mb-4">Top Producing Countries</h3>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-sm">
+                        <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                          <tr>
+                            <th className="py-3 px-4">Country</th>
+                            <th className="py-3 px-4">Est. Production</th>
+                            <th className="py-3 px-4">Share of Global Production</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(report.product_overview_data?.top_producing_countries || []).slice(0, 10).map((c, idx) => (
+                            <tr key={idx} className="border-b border-slate-100 hover:bg-slate-50">
+                              <td className="py-3 px-4 font-medium text-slate-800">{c.country}</td>
+                              <td className="py-3 px-4">{c.production || "N/A"}</td>
+                              <td className="py-3 px-4">
+                                <div className="flex items-center gap-2">
+                                  <div className="w-24 bg-slate-100 rounded-full h-2">
+                                    <div className="bg-blue-600 h-2 rounded-full" style={{ width: `${Math.min((c.share_percent || c.production_share || 0), 100)}%` }}></div>
+                                  </div>
+                                  <span className="font-medium text-slate-700">{(c.share_percent || c.production_share || 0).toFixed(1)}%</span>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  {/* Key Consuming Industries Table */}
+                  <div className="mb-6" data-testid="consuming-industries">
+                    <h3 className="text-lg font-semibold text-slate-800 border-b pb-2 mb-4">Key Consuming Industries</h3>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-sm">
+                        <thead className="border-b border-slate-200 bg-green-50 text-slate-600">
+                          <tr>
+                            <th className="py-3 px-4">Industry</th>
+                            <th className="py-3 px-4">How the Product Is Used</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(report.product_overview_data?.consuming_industries || [
+                            { industry: "Food Processing", usage: `${productLabel} used as ingredient in food products` },
+                            { industry: "Pharmaceutical", usage: `Medicinal and health applications of ${productLabel}` },
+                            { industry: "Cosmetics", usage: `${productLabel} in personal care products` },
+                            { industry: "Industrial", usage: `Manufacturing and industrial applications` },
+                            { industry: "Retail", usage: `Direct consumer products` },
+                          ]).slice(0, 10).map((ind, idx) => (
+                            <tr key={idx} className="border-b border-slate-100 hover:bg-slate-50">
+                              <td className="py-3 px-4 font-semibold text-green-700">{ind.industry}</td>
+                              <td className="py-3 px-4 text-slate-600">{ind.usage}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  {/* Major Applications Table */}
+                  <div className="mb-6" data-testid="major-applications">
+                    <h3 className="text-lg font-semibold text-slate-800 border-b pb-2 mb-4">Major Applications</h3>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-sm">
+                        <thead className="border-b border-slate-200 bg-purple-50 text-slate-600">
+                          <tr>
+                            <th className="py-3 px-4">Application</th>
+                            <th className="py-3 px-4">Industry</th>
+                            <th className="py-3 px-4">Typical Buyer Type</th>
+                            <th className="py-3 px-4">Key Markets</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(report.product_overview_data?.major_applications || [
+                            { application: "Food Ingredient", industry: "Food Processing", buyer_type: "Food manufacturers", key_markets: "USA, EU, Japan" },
+                            { application: "Consumer Product", industry: "Retail", buyer_type: "Retailers, distributors", key_markets: "Global" },
+                            { application: "Industrial Use", industry: "Manufacturing", buyer_type: "Industrial buyers", key_markets: "China, India" },
+                            { application: "Pharmaceutical", industry: "Pharma", buyer_type: "Pharma companies", key_markets: "USA, EU" },
+                            { application: "Specialty Grade", industry: "Premium", buyer_type: "Specialty importers", key_markets: "Japan, Germany" },
+                          ]).slice(0, 10).map((app, idx) => (
+                            <tr key={idx} className="border-b border-slate-100 hover:bg-slate-50">
+                              <td className="py-3 px-4 font-semibold text-purple-700">{app.application}</td>
+                              <td className="py-3 px-4">{app.industry}</td>
+                              <td className="py-3 px-4 text-xs">{app.buyer_type}</td>
+                              <td className="py-3 px-4 text-xs text-slate-600">{app.key_markets}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  {/* HS Code Classification */}
+                  <div className="p-4 bg-slate-50 rounded-lg border border-slate-200" data-testid="hs-code-section">
                     <h3 className="text-lg font-semibold text-slate-800 mb-3">HS Code Classification</h3>
                     <div className="flex flex-wrap items-center gap-2 text-sm">
                       {(report.product_overview_data?.hs_code_hierarchy || []).map((h, idx) => (
@@ -763,114 +880,7 @@ export default function DashboardPage() {
                         </div>
                       ))}
                     </div>
-                    <p className="text-xs text-slate-500 mt-2">Primary HS Code determines import duties, documentation requirements, and trade statistics.</p>
-                  </div>
-
-                  {/* Industry Demand | Top Producers - 2 columns side by side */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                    {/* Industry Demand Pie Chart */}
-                    <div data-testid="applications-chart">
-                      <h3 className="text-lg font-semibold text-slate-800 border-b pb-2 mb-3">Industry Demand</h3>
-                      <div className="h-64">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <PieChart>
-                            <Pie data={report.buyer_industries} dataKey="share_percent" nameKey="industry" cx="50%" cy="50%" outerRadius={80} label={false}>
-                              {report.buyer_industries.map((entry, index) => (
-                                <Cell key={`pie-app-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
-                              ))}
-                            </Pie>
-                            <Tooltip formatter={(value) => `${value}%`} />
-                            <Legend wrapperStyle={{ fontSize: '11px' }} />
-                          </PieChart>
-                        </ResponsiveContainer>
-                      </div>
-                    </div>
-
-                    {/* Top Producing Countries */}
-                    <div data-testid="producing-countries">
-                      <h3 className="text-lg font-semibold text-slate-800 border-b pb-2 mb-3">Top Producers</h3>
-                      <div className="space-y-3">
-                        {(report.product_overview_data?.top_producing_countries || report.top_exporting_countries.slice(0, 5)).map((c, idx) => (
-                          <div key={idx} className="flex items-center justify-between text-sm">
-                            <span className="text-slate-700 font-medium">{c.country}</span>
-                            <div className="flex items-center gap-2">
-                              <div className="w-32 bg-slate-100 rounded-full h-3">
-                                <div className="bg-blue-600 h-3 rounded-full" style={{ width: `${Math.min((c.production_share || c.share_percent), 100)}%` }}></div>
-                              </div>
-                              <span className="font-semibold text-slate-800 w-14 text-right">{(c.production_share || c.share_percent).toFixed(1)}%</span>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Quick Export Snapshot */}
-                  <div className="p-4 bg-gradient-to-r from-green-50 to-blue-50 rounded-lg border border-green-200 mb-6" data-testid="export-snapshot">
-                    <h3 className="text-lg font-semibold text-slate-800 mb-3">Quick Export Snapshot</h3>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                      <div className="flex items-center gap-2">
-                        <span className="w-3 h-3 rounded-full bg-green-500"></span>
-                        <span className="text-sm text-slate-600">Demand:</span>
-                        <span className="font-semibold text-slate-800">{report.product_overview_data?.demand_level || "High"}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="w-3 h-3 rounded-full bg-blue-500"></span>
-                        <span className="text-sm text-slate-600">Growth:</span>
-                        <span className="font-semibold text-slate-800">{report.product_overview_data?.market_growth || "Stable"}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="w-3 h-3 rounded-full bg-orange-500"></span>
-                        <span className="text-sm text-slate-600">Competition:</span>
-                        <span className="font-semibold text-slate-800">{report.product_overview_data?.competition_level || "Medium"}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="w-3 h-3 rounded-full bg-purple-500"></span>
-                        <span className="text-sm text-slate-600">Barriers:</span>
-                        <span className="font-semibold text-slate-800">{report.product_overview_data?.entry_barriers || "Low"}</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Major Applications - Elaborative with unique markets */}
-                  <div data-testid="major-applications-section">
-                    <h3 className="text-lg font-semibold text-slate-800 border-b pb-2 mb-4">Major Applications</h3>
-                    <p className="text-sm text-slate-600 mb-4">
-                      {productLabel} has diverse applications across multiple industries. Understanding these use cases helps exporters identify the right buyer segments and tailor their sales approach.
-                    </p>
-                    <div className="space-y-4">
-                      {[
-                        { industry: "Food Processing & Manufacturing", use: `${productLabel} is used as a key ingredient in processed foods, beverages, and packaged consumer goods. Applications include flavoring, preservation, fortification, and texture enhancement.`, buyers: "Food manufacturers, FMCG companies, private label producers", markets: "USA, Germany, UK" },
-                        { industry: "Retail & Consumer Distribution", use: `Branded and private-label ${productLabel} products sold through supermarkets, hypermarkets, specialty stores, and e-commerce platforms for direct consumer consumption.`, buyers: "Retail chains, import distributors, e-commerce platforms", markets: "Japan, Netherlands, France" },
-                        { industry: "Hospitality & Food Service (HoReCa)", use: `High-volume ${productLabel} supply for hotels, restaurants, cafes, catering companies, and institutional food services requiring consistent quality and bulk quantities.`, buyers: "Hotel supply vendors, food service aggregators, catering companies", markets: "UAE, Singapore, Australia" },
-                        { industry: "Industrial & Manufacturing Applications", use: `${productLabel} used as raw material or component in industrial manufacturing processes, chemical formulations, and specialized production applications.`, buyers: "Industrial manufacturers, chemical companies, ingredient suppliers", markets: "China, India, Turkey" },
-                        { industry: "Pharmaceutical & Nutraceutical", use: `${productLabel} derivatives and extracts used in pharmaceutical formulations, dietary supplements, health products, and wellness applications.`, buyers: "Pharma companies, nutraceutical manufacturers, wellness brands", markets: "Switzerland, Belgium, Canada" },
-                        { industry: "Specialty & Premium Segments", use: `High-grade and specialty variants of ${productLabel} for premium markets, organic certification requirements, and differentiated product positioning.`, buyers: "Specialty importers, organic distributors, premium retailers", markets: "Scandinavia, New Zealand, Austria" },
-                        { industry: "Agricultural & Feed Industry", use: `${productLabel} and by-products used in animal feed formulations, agricultural applications, and livestock nutrition where applicable.`, buyers: "Feed manufacturers, agricultural cooperatives, livestock farms", markets: "Brazil, Mexico, Poland" },
-                      ].slice(0, Math.max(5, Math.min(10, report.major_applications?.length || 7))).map((app, index) => (
-                        <div key={`app-detail-${index}`} className="p-4 bg-slate-50 rounded-lg border border-slate-200 hover:border-blue-200 transition-colors">
-                          <div className="flex items-start justify-between gap-4">
-                            <div className="flex-1">
-                              <h4 className="font-semibold text-slate-800">{app.industry}</h4>
-                              <p className="text-sm text-slate-600 mt-2">{app.use}</p>
-                              <div className="mt-3 flex flex-wrap gap-4 text-xs">
-                                <div>
-                                  <span className="text-slate-500">Typical Buyers:</span>
-                                  <span className="ml-1 font-medium text-slate-700">{app.buyers}</span>
-                                </div>
-                                <div>
-                                  <span className="text-slate-500">Key Markets:</span>
-                                  <span className="ml-1 font-medium text-blue-600">{app.markets}</span>
-                                </div>
-                              </div>
-                            </div>
-                            <div className="flex-shrink-0 w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold">
-                              {index + 1}
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+                    <p className="text-xs text-slate-500 mt-2">HS Code determines import duties, documentation requirements, and trade statistics classification.</p>
                   </div>
                 </SectionCard>
 
@@ -1645,149 +1655,90 @@ export default function DashboardPage() {
 
                 {/* ==================== END TRADE DEVELOPMENT RESOURCES ==================== */}
 
-                {/* ==================== MARKET ENTRY STRATEGY SECTION (CONSOLIDATED) ==================== */}
+                {/* ==================== EXPORT STRATEGY SECTION ==================== */}
 
-                <SectionCard activeSection={activeSection} id="market_entry_strategy" title="Market Entry Strategy">
+                <SectionCard activeSection={activeSection} id="export_strategy" title="Export Strategy">
                   <p className="text-slate-700 mb-6">
-                    This section provides a comprehensive market entry strategy for {productLabel} exporters, covering the best markets to enter first, recommended target countries for phased expansion, and key trade routes with logistics considerations. Understanding these factors helps you prioritize efforts and allocate resources effectively.
+                    This section provides actionable export strategy for {productLabel} exporters from India, including top export markets, market entry strategies, and key trade routes with logistics considerations.
                   </p>
 
-                  {/* 1. BEST ENTRY MARKETS */}
+                  {/* 1. TOP EXPORT MARKETS FROM INDIA */}
                   <div className="mb-8">
                     <div className="flex items-center gap-3 mb-4">
                       <div className="w-10 h-10 rounded-full bg-green-600 text-white flex items-center justify-center font-bold">1</div>
-                      <h3 className="text-xl font-semibold text-slate-800">Best Entry Markets</h3>
+                      <h3 className="text-xl font-semibold text-slate-800">Top Export Markets from India</h3>
                     </div>
                     <p className="text-sm text-slate-600 mb-4">
-                      These markets show strong demand for {productLabel} combined with manageable competition, making them ideal first destinations for new exporters. Prioritize markets with high opportunity scores and lower entry barriers to build your export track record before expanding to more competitive regions.
+                      Top countries ranked by demand, import volume, and market accessibility for {productLabel} exports from India.
                     </p>
-                    
                     <div className="overflow-x-auto mb-4">
                       <table className="w-full text-left text-sm">
                         <thead className="border-b border-slate-200 bg-green-50 text-slate-600">
                           <tr>
                             <th className="py-3 px-4">Rank</th>
                             <th className="py-3 px-4">Country</th>
-                            <th className="py-3 px-4">Opportunity Score</th>
-                            <th className="py-3 px-4">Why This Market?</th>
-                            <th className="py-3 px-4">Entry Strategy</th>
+                            <th className="py-3 px-4">Opportunity Reason</th>
                           </tr>
                         </thead>
                         <tbody>
-                          {[
-                            { rank: 1, country: "UAE", score: 9.2, why: `Large import dependency, re-export hub for Middle East & Africa, low tariffs, business-friendly`, strategy: `Start with Dubai-based distributors. Participate in Gulfood. Target hotel/HoReCa buyers.` },
-                            { rank: 2, country: "Vietnam", score: 8.9, why: `Fast-growing economy, increasing ${productLabel} imports, ASEAN hub, India-Vietnam FTA benefits`, strategy: `Connect via trade missions. Target food processors. Use Ho Chi Minh City distributors.` },
-                            { rank: 3, country: "Singapore", score: 8.7, why: `Zero tariffs, re-export gateway to Southeast Asia, sophisticated buyer ecosystem`, strategy: `Position as gateway to ASEAN. Target trading companies. Establish quality credentials.` },
-                            { rank: 4, country: "Poland", score: 8.3, why: `EU entry point with lower competition than Western Europe, growing import demand`, strategy: `Comply with EU standards. Partner with Warsaw-based importers. Target food manufacturers.` },
-                            { rank: 5, country: "Mexico", score: 7.8, why: `Large domestic market, NAFTA access to USA/Canada, growing ${productLabel} consumption`, strategy: `Establish Mexico City presence. Target industrial processors. Use bonded warehousing.` },
-                          ].map((market, index) => (
-                            <tr key={`entry-${index}`} className="border-b border-slate-100 hover:bg-green-50">
-                              <td className="py-3 px-4 font-bold text-green-600">{market.rank}</td>
-                              <td className="py-3 px-4 font-semibold">{market.country}</td>
-                              <td className="py-3 px-4">
-                                <div className="flex items-center gap-2">
-                                  <div className="w-16 bg-slate-100 rounded-full h-3 overflow-hidden">
-                                    <div className="bg-green-500 h-full rounded-full" style={{ width: `${market.score * 10}%` }}></div>
-                                  </div>
-                                  <span className="font-bold text-green-700">{market.score}</span>
-                                </div>
-                              </td>
-                              <td className="py-3 px-4 text-xs">{market.why}</td>
-                              <td className="py-3 px-4 text-xs text-blue-700">{market.strategy}</td>
+                          {(progressiveData?.export_strategy?.top_export_markets || [
+                            { rank: 1, country: "United States", opportunity_reason: "Largest importer, growing health-conscious consumer base" },
+                            { rank: 2, country: "Germany", opportunity_reason: "Gateway to EU market, high quality standards" },
+                            { rank: 3, country: "UAE", opportunity_reason: "Re-export hub for Middle East and Africa" },
+                            { rank: 4, country: "United Kingdom", opportunity_reason: "Strong demand, familiar trade practices" },
+                            { rank: 5, country: "Japan", opportunity_reason: "Premium market, values quality and consistency" },
+                          ]).slice(0, 10).map((market, index) => (
+                            <tr key={`market-${index}`} className="border-b border-slate-100 hover:bg-green-50">
+                              <td className="py-3 px-4 font-bold text-green-600">{market.rank || index + 1}</td>
+                              <td className="py-3 px-4 font-semibold text-slate-800">{market.country}</td>
+                              <td className="py-3 px-4 text-slate-600">{market.opportunity_reason}</td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
                     </div>
-                    
-                    <div className="p-3 bg-green-50 border border-green-200 rounded-lg">
-                      <p className="text-xs text-green-800">
-                        <span className="font-semibold">Recommendation:</span> Focus on 2-3 entry markets initially. Secure at least one anchor buyer in each before diversifying. Entry markets help build export experience and buyer references for scaling.
-                      </p>
-                    </div>
                   </div>
 
-                  {/* 2. TARGET COUNTRIES (PHASED EXPANSION) */}
+                  {/* 2. MARKET ENTRY STRATEGY */}
                   <div className="mb-8">
                     <div className="flex items-center gap-3 mb-4">
                       <div className="w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold">2</div>
-                      <h3 className="text-xl font-semibold text-slate-800">Target Countries (Phased Expansion)</h3>
+                      <h3 className="text-xl font-semibold text-slate-800">Market Entry Strategy</h3>
                     </div>
                     <p className="text-sm text-slate-600 mb-4">
-                      Beyond entry markets, these countries offer long-term growth opportunities for {productLabel} exporters. Organize your expansion in phases based on market size, entry difficulty, and your resource capacity. Start with Tier 1, then progressively move to Tier 2 and Tier 3 as you build capabilities.
+                      For each target country, understand why the market is attractive, the recommended entry approach, and typical buyer segments.
                     </p>
-                    
-                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
-                      {/* Tier 1 */}
-                      <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-                        <h4 className="font-semibold text-green-800 mb-2 flex items-center gap-2">
-                          <span className="w-6 h-6 rounded-full bg-green-600 text-white flex items-center justify-center text-xs font-bold">1</span>
-                          Tier 1: Immediate Opportunity
-                        </h4>
-                        <p className="text-xs text-slate-600 mb-3">Low barriers, high demand, quick wins. Enter within 6 months.</p>
-                        <div className="space-y-2">
-                          {[
-                            { country: "UAE", note: "Re-export hub, zero duties, Gulfood access" },
-                            { country: "Vietnam", note: "FTA benefits, growing middle class" },
-                            { country: "Singapore", note: "ASEAN gateway, zero tariffs" },
-                            { country: "Poland", note: "EU entry point, lower competition" },
-                          ].map((item, i) => (
-                            <div key={`t1-${i}`} className="p-2 bg-white rounded border border-green-100">
-                              <p className="font-semibold text-green-700 text-sm">{item.country}</p>
-                              <p className="text-xs text-slate-500">{item.note}</p>
-                            </div>
+                    <div className="overflow-x-auto mb-4">
+                      <table className="w-full text-left text-sm">
+                        <thead className="border-b border-slate-200 bg-blue-50 text-slate-600">
+                          <tr>
+                            <th className="py-3 px-4">Country</th>
+                            <th className="py-3 px-4">Why Attractive</th>
+                            <th className="py-3 px-4">Entry Strategy</th>
+                            <th className="py-3 px-4">Buyer Segments</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(progressiveData?.export_strategy?.market_entry_strategies || [
+                            { country: "United States", why_attractive: "Large consumer market, established import channels", entry_strategy: "Partner with specialty distributors", buyer_segments: "Food processors, retailers" },
+                            { country: "Germany", why_attractive: "EU market access, strong logistics", entry_strategy: "Direct export, EU certification", buyer_segments: "Industrial buyers, organic retailers" },
+                            { country: "UAE", why_attractive: "Tax-free zone, re-export potential", entry_strategy: "Establish Dubai trading partner", buyer_segments: "Trading houses, distributors" },
+                            { country: "United Kingdom", why_attractive: "English-speaking, familiar legal system", entry_strategy: "Direct B2B sales", buyer_segments: "Supermarket chains, specialty stores" },
+                            { country: "Japan", why_attractive: "Premium pricing, quality-conscious buyers", entry_strategy: "Work with Japanese trading companies", buyer_segments: "Food manufacturers, pharma" },
+                          ]).slice(0, 10).map((strategy, index) => (
+                            <tr key={`strategy-${index}`} className="border-b border-slate-100 hover:bg-blue-50">
+                              <td className="py-3 px-4 font-semibold text-blue-700">{strategy.country}</td>
+                              <td className="py-3 px-4 text-xs text-slate-600">{strategy.why_attractive}</td>
+                              <td className="py-3 px-4 text-xs text-slate-700">{strategy.entry_strategy}</td>
+                              <td className="py-3 px-4 text-xs text-slate-600">{strategy.buyer_segments}</td>
+                            </tr>
                           ))}
-                        </div>
-                      </div>
-                      
-                      {/* Tier 2 */}
-                      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                        <h4 className="font-semibold text-blue-800 mb-2 flex items-center gap-2">
-                          <span className="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-bold">2</span>
-                          Tier 2: Growth Potential
-                        </h4>
-                        <p className="text-xs text-slate-600 mb-3">Larger markets, moderate complexity. Target within 12-18 months.</p>
-                        <div className="space-y-2">
-                          {[
-                            { country: "Indonesia", note: "Large population, growing imports" },
-                            { country: "Mexico", note: "NAFTA access, industrial demand" },
-                            { country: "Turkey", note: "Gateway to Europe & Middle East" },
-                            { country: "Thailand", note: "Manufacturing hub, ASEAN member" },
-                          ].map((item, i) => (
-                            <div key={`t2-${i}`} className="p-2 bg-white rounded border border-blue-100">
-                              <p className="font-semibold text-blue-700 text-sm">{item.country}</p>
-                              <p className="text-xs text-slate-500">{item.note}</p>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                      
-                      {/* Tier 3 */}
-                      <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
-                        <h4 className="font-semibold text-purple-800 mb-2 flex items-center gap-2">
-                          <span className="w-6 h-6 rounded-full bg-purple-600 text-white flex items-center justify-center text-xs font-bold">3</span>
-                          Tier 3: Strategic Expansion
-                        </h4>
-                        <p className="text-xs text-slate-600 mb-3">High-value but competitive. Requires track record. 18-36 months.</p>
-                        <div className="space-y-2">
-                          {[
-                            { country: "USA", note: "Premium pricing, FDA compliance required" },
-                            { country: "Germany", note: "Quality standards, long sales cycle" },
-                            { country: "Japan", note: "Premium market, relationship-driven" },
-                            { country: "UK", note: "Post-Brexit opportunity, premium buyers" },
-                          ].map((item, i) => (
-                            <div key={`t3-${i}`} className="p-2 bg-white rounded border border-purple-100">
-                              <p className="font-semibold text-purple-700 text-sm">{item.country}</p>
-                              <p className="text-xs text-slate-500">{item.note}</p>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
+                        </tbody>
+                      </table>
                     </div>
-                    
                     <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
                       <p className="text-xs text-blue-800">
-                        <span className="font-semibold">Strategy:</span> Use Tier 1 markets to build export experience, quality credentials, and buyer testimonials. These references unlock Tier 2 and Tier 3 opportunities where buyers often require proven supplier track records.
+                        <span className="font-semibold">Strategy:</span> Focus on 2-3 entry markets initially. Secure anchor buyers before diversifying. Use buyer references to unlock premium markets.
                       </p>
                     </div>
                   </div>
@@ -1799,9 +1750,8 @@ export default function DashboardPage() {
                       <h3 className="text-xl font-semibold text-slate-800">Trade Routes & Logistics</h3>
                     </div>
                     <p className="text-sm text-slate-600 mb-4">
-                      Efficient logistics are critical for {productLabel} export competitiveness. Understanding major shipping routes, transit times, and cost levels helps you quote accurately, manage buyer expectations, and identify the most cost-effective supply chains to each target market.
+                      Typical export logistics routes from India to key markets, including transit times, ports, and cost levels.
                     </p>
-                    
                     <div className="overflow-x-auto mb-4">
                       <table className="w-full text-left text-sm">
                         <thead className="border-b border-slate-200 bg-orange-50 text-slate-600">
@@ -1810,64 +1760,41 @@ export default function DashboardPage() {
                             <th className="py-3 px-4">Transit Time</th>
                             <th className="py-3 px-4">Key Ports</th>
                             <th className="py-3 px-4">Cost Level</th>
-                            <th className="py-3 px-4">Logistics Notes</th>
                           </tr>
                         </thead>
                         <tbody>
-                          {[
-                            { route: "India → UAE/GCC", transit: "5–7 days", ports: "Nhava Sheva / Mundra → Jebel Ali", cost: "Low", notes: "Frequent sailings, competitive rates, minimal documentation delays" },
-                            { route: "India → Singapore", transit: "7–10 days", ports: "Chennai / Kolkata → Singapore", cost: "Low", notes: "Direct sailings, free port benefits, transshipment hub" },
-                            { route: "India → Vietnam", transit: "12–15 days", ports: "Chennai → Ho Chi Minh / Hai Phong", cost: "Low-Medium", notes: "Growing route capacity, FTA benefits reduce tariffs" },
-                            { route: "India → Netherlands (EU)", transit: "20–25 days", ports: "Mundra → Rotterdam", cost: "Medium", notes: "Rotterdam is EU gateway, requires EU compliance docs" },
-                            { route: "India → USA East Coast", transit: "25–30 days", ports: "Nhava Sheva → New York / Norfolk", cost: "High", notes: "Longer transit, FDA clearance required, competitive rates via transshipment" },
-                            { route: "India → USA West Coast", transit: "30–35 days", ports: "Chennai → Los Angeles / Long Beach", cost: "High", notes: "Direct or via transshipment, higher container rates" },
-                            { route: "India → Japan", transit: "18–22 days", ports: "Nhava Sheva → Tokyo / Yokohama", cost: "Medium-High", notes: "Quality-sensitive, requires Japanese labeling compliance" },
-                          ].map((route, index) => (
+                          {(progressiveData?.export_strategy?.trade_routes || [
+                            { route: "India to USA (West Coast)", transit_time: "25-30 days", key_ports: "JNPT/Mundra to Los Angeles", cost_level: "Medium" },
+                            { route: "India to EU (North Europe)", transit_time: "20-25 days", key_ports: "JNPT to Rotterdam/Hamburg", cost_level: "Medium" },
+                            { route: "India to UAE", transit_time: "5-7 days", key_ports: "JNPT/Mundra to Jebel Ali", cost_level: "Low" },
+                            { route: "India to UK", transit_time: "18-22 days", key_ports: "JNPT to Felixstowe", cost_level: "Medium" },
+                            { route: "India to Japan", transit_time: "15-20 days", key_ports: "Chennai to Yokohama", cost_level: "Medium" },
+                          ]).slice(0, 10).map((route, index) => (
                             <tr key={`route-${index}`} className="border-b border-slate-100 hover:bg-orange-50">
                               <td className="py-3 px-4 font-semibold text-orange-700">{route.route}</td>
-                              <td className="py-3 px-4">{route.transit}</td>
-                              <td className="py-3 px-4 text-xs">{route.ports}</td>
+                              <td className="py-3 px-4">{route.transit_time}</td>
+                              <td className="py-3 px-4 text-xs text-slate-600">{route.key_ports}</td>
                               <td className="py-3 px-4">
                                 <span className={`text-xs px-2 py-1 rounded ${
-                                  route.cost === "Low" ? "bg-green-100 text-green-700" :
-                                  route.cost === "Low-Medium" ? "bg-green-50 text-green-600" :
-                                  route.cost === "Medium" ? "bg-yellow-100 text-yellow-700" :
-                                  route.cost === "Medium-High" ? "bg-orange-100 text-orange-700" :
+                                  route.cost_level === "Low" ? "bg-green-100 text-green-700" :
+                                  route.cost_level === "Medium" ? "bg-yellow-100 text-yellow-700" :
                                   "bg-red-100 text-red-700"
-                                }`}>{route.cost}</span>
+                                }`}>{route.cost_level}</span>
                               </td>
-                              <td className="py-3 px-4 text-xs">{route.notes}</td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
                     </div>
-                    
-                    {/* Logistics Tips */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-                      <div className="p-3 bg-green-50 rounded-lg border border-green-200">
-                        <h4 className="text-sm font-semibold text-green-800 mb-1">Low-Cost Routes</h4>
-                        <p className="text-xs text-green-700">UAE, Singapore, Vietnam – Ideal for price-sensitive markets. Higher frequency, lower minimum orders.</p>
-                      </div>
-                      <div className="p-3 bg-yellow-50 rounded-lg border border-yellow-200">
-                        <h4 className="text-sm font-semibold text-yellow-800 mb-1">Medium Routes</h4>
-                        <p className="text-xs text-yellow-700">Europe, Japan – Require compliance documentation. Plan 4-6 weeks lead time including customs.</p>
-                      </div>
-                      <div className="p-3 bg-red-50 rounded-lg border border-red-200">
-                        <h4 className="text-sm font-semibold text-red-800 mb-1">Premium Routes</h4>
-                        <p className="text-xs text-red-700">USA, UK – Higher logistics costs offset by premium pricing. FDA/UK compliance critical.</p>
-                      </div>
-                    </div>
-                    
                     <div className="p-3 bg-orange-50 border border-orange-200 rounded-lg">
                       <p className="text-xs text-orange-800">
-                        <span className="font-semibold">Pro Tip:</span> Work with freight forwarders who specialize in {productLabel} or your product category. They understand compliance requirements, optimal routing, and can negotiate better rates through volume consolidation.
+                        <span className="font-semibold">Tip:</span> Work with freight forwarders who specialize in {productLabel}. They understand compliance requirements and can negotiate better rates through volume consolidation.
                       </p>
                     </div>
                   </div>
                 </SectionCard>
 
-                {/* ==================== END MARKET ENTRY STRATEGY ==================== */}
+                {/* ==================== END EXPORT STRATEGY ==================== */}
 
 
               </div>

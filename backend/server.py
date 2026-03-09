@@ -441,6 +441,7 @@ REPORT_SECTIONS = [
     {"id": "export_opportunities", "name": "Export Opportunities", "order": 6},
     {"id": "export_readiness", "name": "Export Readiness", "order": 7},
     {"id": "trade_development", "name": "Trade Development Resources", "order": 8},
+    {"id": "export_strategy", "name": "Export Strategy", "order": 9},
 ]
 
 
@@ -551,16 +552,18 @@ async def _call_llm(session_id: str, prompt: str, max_tokens: int = 2000) -> dic
 
 
 async def _get_product_basics(product_name: str, known_hs_code: str, known_description: str, session_id: str) -> dict:
-    """LLM Call 1: Get basic product info - HS codes, description, properties."""
+    """LLM Call 1: Get comprehensive product overview for export report."""
     hs_context = f"\nKnown HS Code: {known_hs_code}" if known_hs_code else ""
     desc_context = f"\nProduct Description: {known_description}" if known_description else ""
     
-    prompt = f"""For the product "{product_name}", provide accurate trade classification and basic info.
-{hs_context}
+    prompt = f"""You are a global trade analyst specializing in export market intelligence.
+Generate Section 1: Product Overview of a professional Global Export Opportunity Report.
+
+Product Name: {product_name}
+HS Code: {known_hs_code if known_hs_code else "Determine appropriate code"}
 {desc_context}
 
-IMPORTANT: Generate data specifically for "{product_name}" (HS: {known_hs_code if known_hs_code else 'determine'}). 
-All information must be accurate for this specific product, not generic.
+IMPORTANT: Generate data specifically for "{product_name}". All information must be accurate for this specific product.
 
 Return JSON:
 {{
@@ -569,21 +572,51 @@ Return JSON:
   "hs_chapter_desc": "Chapter description",
   "hs_heading": "4-digit heading code", 
   "hs_heading_desc": "Heading description",
-  "product_description": "60-word description of {product_name}, its forms, grades, and uses",
+  "product_summary": "80-120 words explaining what {product_name} is, key characteristics, major commercial uses, and main consuming industries",
   "physical_form": "Powder/Liquid/Solid/Granules/etc",
   "color": "Typical color of {product_name}",
-  "source": "Agricultural/Industrial/Natural/Processed",
+  "source": "Agricultural/Industrial/Natural/Processed source material",
   "chemical_formula": "If applicable, else null",
+  "global_market_value_usd": "Global market value in USD (e.g., $5.2 billion)",
+  "global_production_volume": "Global production/consumption volume (e.g., 1.2 million tons)",
+  "market_cagr_percent": 5.0,
+  "commercial_forms": [
+    "Form 1 (e.g., Whole dried)",
+    "Form 2 (e.g., Ground powder)", 
+    "Form 3 (e.g., Extract/Oil)",
+    "Form 4 (if applicable)"
+  ],
   "variants": [
-    {{"variant": "Grade 1 name for {product_name}", "application": "Primary use"}},
-    {{"variant": "Grade 2 name for {product_name}", "application": "Secondary use"}},
-    {{"variant": "Grade 3 name for {product_name}", "application": "Specialty use"}}
+    {{"variant": "Grade/Variant 1 for {product_name}", "description": "Quality characteristics"}},
+    {{"variant": "Grade/Variant 2 for {product_name}", "description": "Quality characteristics"}},
+    {{"variant": "Grade/Variant 3 for {product_name}", "description": "Quality characteristics"}}
+  ],
+  "top_producing_countries": [
+    {{"country": "Country 1", "production": "Production volume/value", "share_percent": 0.0}},
+    {{"country": "Country 2", "production": "Production volume/value", "share_percent": 0.0}},
+    {{"country": "Country 3", "production": "Production volume/value", "share_percent": 0.0}},
+    {{"country": "Country 4", "production": "Production volume/value", "share_percent": 0.0}},
+    {{"country": "Country 5", "production": "Production volume/value", "share_percent": 0.0}}
+  ],
+  "consuming_industries": [
+    {{"industry": "Industry 1", "usage": "How {product_name} is used in this industry"}},
+    {{"industry": "Industry 2", "usage": "How {product_name} is used"}},
+    {{"industry": "Industry 3", "usage": "How {product_name} is used"}},
+    {{"industry": "Industry 4", "usage": "How {product_name} is used"}},
+    {{"industry": "Industry 5", "usage": "How {product_name} is used"}}
+  ],
+  "major_applications": [
+    {{"application": "Application 1", "industry": "Industry", "buyer_type": "Manufacturers/Processors/etc", "key_markets": "USA, EU, etc"}},
+    {{"application": "Application 2", "industry": "Industry", "buyer_type": "Buyer type", "key_markets": "Markets"}},
+    {{"application": "Application 3", "industry": "Industry", "buyer_type": "Buyer type", "key_markets": "Markets"}},
+    {{"application": "Application 4", "industry": "Industry", "buyer_type": "Buyer type", "key_markets": "Markets"}},
+    {{"application": "Application 5", "industry": "Industry", "buyer_type": "Buyer type", "key_markets": "Markets"}}
   ],
   "executive_summary": "2-3 sentence summary of {product_name}'s global export potential and key opportunities"
 }}
 Return valid JSON only."""
     
-    return await _call_llm(session_id, prompt, max_tokens=1500)
+    return await _call_llm(session_id, prompt, max_tokens=2000)
 
 
 async def _get_trade_data(product_name: str, known_hs_code: str, known_description: str, session_id: str) -> dict:
@@ -1752,6 +1785,10 @@ async def generate_section(payload: GenerateSectionRequest):
         elif section_id == "trade_development":
             section_data = await _generate_trade_development_section(product_context, base_session_id)
             session["accumulated_data"]["trade_development"] = section_data
+            
+        elif section_id == "export_strategy":
+            section_data = await _generate_export_strategy_section(product_context, base_session_id)
+            session["accumulated_data"]["export_strategy"] = section_data
         
         # Mark as completed
         session["sections"][section_id]["status"] = "completed"
@@ -2455,6 +2492,148 @@ def _build_trade_shows_section(product_context: dict, market_data: dict) -> dict
         "altus_role": f"Altus Connect helps {product_name} exporters with market intelligence and buyer discovery.",
         "conversion_strategy": "Segmented outreach, pilot shipments, quality certifications.",
     }
+
+
+async def _get_export_strategy(product_name: str, known_hs_code: str, known_description: str, session_id: str) -> dict:
+    """LLM Call: Get Export Strategy - top markets, entry strategy, trade routes."""
+    hs_context = f" (HS Code: {known_hs_code})" if known_hs_code else ""
+    desc_context = f"\nProduct: {known_description}" if known_description else ""
+    
+    prompt = f"""You are a global export strategy advisor.
+Generate Export Strategy for "{product_name}"{hs_context}.
+{desc_context}
+
+Provide concise, actionable insights useful for exporters planning international market entry from India.
+All data must be specific to "{product_name}" and its trade patterns.
+
+Return JSON:
+{{
+  "top_export_markets": [
+    {{"rank": 1, "country": "Country name", "opportunity_reason": "Why this is a top market for {product_name} exports from India"}},
+    {{"rank": 2, "country": "Country name", "opportunity_reason": "Opportunity reason"}},
+    {{"rank": 3, "country": "Country name", "opportunity_reason": "Opportunity reason"}},
+    {{"rank": 4, "country": "Country name", "opportunity_reason": "Opportunity reason"}},
+    {{"rank": 5, "country": "Country name", "opportunity_reason": "Opportunity reason"}}
+  ],
+  "market_entry_strategies": [
+    {{"country": "Country 1", "why_attractive": "Why this market is attractive for {product_name}", "entry_strategy": "Recommended entry approach", "buyer_segments": "Target buyer types"}},
+    {{"country": "Country 2", "why_attractive": "Attraction reason", "entry_strategy": "Entry approach", "buyer_segments": "Buyer types"}},
+    {{"country": "Country 3", "why_attractive": "Attraction reason", "entry_strategy": "Entry approach", "buyer_segments": "Buyer types"}},
+    {{"country": "Country 4", "why_attractive": "Attraction reason", "entry_strategy": "Entry approach", "buyer_segments": "Buyer types"}},
+    {{"country": "Country 5", "why_attractive": "Attraction reason", "entry_strategy": "Entry approach", "buyer_segments": "Buyer types"}}
+  ],
+  "trade_routes": [
+    {{"route": "India to Market 1 (e.g., JNPT to Rotterdam)", "transit_time": "Transit duration", "key_ports": "Major ports involved", "cost_level": "Low/Medium/High"}},
+    {{"route": "India to Market 2", "transit_time": "Transit duration", "key_ports": "Ports", "cost_level": "Cost level"}},
+    {{"route": "India to Market 3", "transit_time": "Transit duration", "key_ports": "Ports", "cost_level": "Cost level"}},
+    {{"route": "India to Market 4", "transit_time": "Transit duration", "key_ports": "Ports", "cost_level": "Cost level"}},
+    {{"route": "India to Market 5", "transit_time": "Transit duration", "key_ports": "Ports", "cost_level": "Cost level"}}
+  ]
+}}
+Return valid JSON only."""
+    
+    return await _call_llm(session_id, prompt, max_tokens=2000)
+
+
+async def _generate_export_strategy_section(product_context: dict, session_id: str) -> dict:
+    """Generate Export Strategy section with LLM."""
+    product_name = product_context["name"] if isinstance(product_context, dict) else product_context
+    known_hs_code = product_context.get("hs_code", "") if isinstance(product_context, dict) else ""
+    known_description = product_context.get("description", "") if isinstance(product_context, dict) else ""
+    
+    try:
+        llm_data = await _get_export_strategy(product_name, known_hs_code, known_description, f"{session_id}-exportstrat")
+        
+        # Process top export markets
+        llm_markets = llm_data.get("top_export_markets", [])
+        if isinstance(llm_markets, list) and len(llm_markets) >= 3:
+            top_export_markets = [
+                {
+                    "rank": m.get("rank", idx + 1),
+                    "country": m.get("country", "Market"),
+                    "opportunity_reason": m.get("opportunity_reason", f"High demand for {product_name}")
+                }
+                for idx, m in enumerate(llm_markets[:10])
+            ]
+        else:
+            top_export_markets = _default_export_markets(product_name)
+        
+        # Process market entry strategies
+        llm_strategies = llm_data.get("market_entry_strategies", [])
+        if isinstance(llm_strategies, list) and len(llm_strategies) >= 3:
+            market_entry_strategies = [
+                {
+                    "country": s.get("country", "Market"),
+                    "why_attractive": s.get("why_attractive", "Strong demand"),
+                    "entry_strategy": s.get("entry_strategy", "Direct export via distributors"),
+                    "buyer_segments": s.get("buyer_segments", "Industrial buyers, retailers")
+                }
+                for s in llm_strategies[:10]
+            ]
+        else:
+            market_entry_strategies = _default_entry_strategies(product_name)
+        
+        # Process trade routes
+        llm_routes = llm_data.get("trade_routes", [])
+        if isinstance(llm_routes, list) and len(llm_routes) >= 3:
+            trade_routes = [
+                {
+                    "route": r.get("route", "India to International"),
+                    "transit_time": r.get("transit_time", "15-25 days"),
+                    "key_ports": r.get("key_ports", "JNPT, Mundra"),
+                    "cost_level": r.get("cost_level", "Medium")
+                }
+                for r in llm_routes[:10]
+            ]
+        else:
+            trade_routes = _default_trade_routes(product_name)
+        
+        return {
+            "top_export_markets": top_export_markets,
+            "market_entry_strategies": market_entry_strategies,
+            "trade_routes": trade_routes
+        }
+    
+    except Exception as e:
+        logger.warning(f"Export strategy LLM call failed: {str(e)[:200]}. Using defaults.")
+        return {
+            "top_export_markets": _default_export_markets(product_name),
+            "market_entry_strategies": _default_entry_strategies(product_name),
+            "trade_routes": _default_trade_routes(product_name)
+        }
+
+
+def _default_export_markets(product_name: str) -> list:
+    """Default export markets if LLM fails."""
+    return [
+        {"rank": 1, "country": "United States", "opportunity_reason": f"Largest importer of {product_name}, growing health-conscious consumer base"},
+        {"rank": 2, "country": "Germany", "opportunity_reason": "Gateway to EU market, high quality standards"},
+        {"rank": 3, "country": "UAE", "opportunity_reason": "Re-export hub for Middle East and Africa"},
+        {"rank": 4, "country": "United Kingdom", "opportunity_reason": "Strong demand, familiar trade practices"},
+        {"rank": 5, "country": "Japan", "opportunity_reason": "Premium market, values quality and consistency"},
+    ]
+
+
+def _default_entry_strategies(product_name: str) -> list:
+    """Default entry strategies if LLM fails."""
+    return [
+        {"country": "United States", "why_attractive": "Large consumer market, established import channels", "entry_strategy": "Partner with specialty distributors, attend trade shows", "buyer_segments": "Food processors, retailers, wholesalers"},
+        {"country": "Germany", "why_attractive": "EU market access, strong logistics infrastructure", "entry_strategy": "Direct export via freight forwarders, EU certification", "buyer_segments": "Industrial buyers, organic retailers"},
+        {"country": "UAE", "why_attractive": "Tax-free zone, re-export potential", "entry_strategy": "Establish trading partner in Dubai, attend Gulfood", "buyer_segments": "Trading houses, regional distributors"},
+        {"country": "United Kingdom", "why_attractive": "English-speaking, familiar legal system", "entry_strategy": "Direct B2B sales, e-commerce platforms", "buyer_segments": "Supermarket chains, specialty stores"},
+        {"country": "Japan", "why_attractive": "Premium pricing, quality-conscious buyers", "entry_strategy": "Work with Japanese trading companies (Sogo Shosha)", "buyer_segments": "Food manufacturers, pharmaceutical companies"},
+    ]
+
+
+def _default_trade_routes(product_name: str) -> list:
+    """Default trade routes if LLM fails."""
+    return [
+        {"route": "India to USA (West Coast)", "transit_time": "25-30 days", "key_ports": "JNPT/Mundra to Los Angeles/Long Beach", "cost_level": "Medium"},
+        {"route": "India to EU (North Europe)", "transit_time": "20-25 days", "key_ports": "JNPT to Rotterdam/Hamburg", "cost_level": "Medium"},
+        {"route": "India to UAE", "transit_time": "5-7 days", "key_ports": "JNPT/Mundra to Jebel Ali", "cost_level": "Low"},
+        {"route": "India to UK", "transit_time": "18-22 days", "key_ports": "JNPT to Felixstowe/Southampton", "cost_level": "Medium"},
+        {"route": "India to Japan", "transit_time": "15-20 days", "key_ports": "Chennai/Visakhapatnam to Yokohama/Kobe", "cost_level": "Medium"},
+    ]
 
 
 @api_router.get("/reports", response_model=List[ReportSummary])

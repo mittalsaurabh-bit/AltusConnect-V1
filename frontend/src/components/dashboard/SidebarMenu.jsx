@@ -10,7 +10,7 @@ const SIDEBAR_SECTIONS = [
   { id: "competitive_landscape", label: "Competitive Landscape", category: null },
   { id: "export_readiness", label: "Export Readiness", category: null },
   { id: "trade_development", label: "Trade Development Resources", category: null },
-  { id: "market_entry_strategy", label: "Market Entry Strategy", category: null },
+  { id: "export_strategy", label: "Export Strategy", category: null },
 ];
 
 export function SidebarMenu({ 

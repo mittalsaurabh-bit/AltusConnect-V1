@@ -21,57 +21,58 @@ Create a web application called "Altus Connect" that allows users to enter a pro
 - **AI Integration**: OpenAI GPT-5.2 via Emergent LLM Key
 - **Email**: Resend API for lead notifications
 
-## Report Sections (8 Total)
-1. **Product Overview** - Basic product info and market snapshot
+## Report Sections (9 Total)
+1. **Product Overview** (ENHANCED) - Product summary, global market size, top producing countries, consuming industries, major applications
 2. **Trade Intelligence** - Import/export data and trends
 3. **Market Analysis** - Market size, growth, segmentation
 4. **Global Demand Intelligence** - Demand patterns and seasonal trends
 5. **Competitive Landscape** - Competitor analysis and pricing
 6. **Export Opportunities** - Top destination markets with opportunity scores
-7. **Export Readiness** (NEW - Consolidated) - AI-generated certifications, compliance, documentation, testing, checklist
-8. **Trade Development Resources** - Trade shows, govt support, schemes, associations
+7. **Export Readiness** (CONSOLIDATED) - Certifications, compliance, documentation, testing, checklist
+8. **Trade Development Resources** - Trade shows, govt depts, schemes, associations
+9. **Export Strategy** (NEW) - Top export markets, market entry strategies, trade routes
 
 ## What's Been Implemented
 
-### Product Validation Flow
-- [x] Landing page accepts both product names and HS codes
-- [x] AI-powered validation via GPT-5.2 to verify tradeable products
-- [x] Confirmation dialog shows: Product Name, HS Code, Description
-- [x] User must confirm before proceeding to dashboard
-- [x] Invalid inputs show red error banner
+### Product Overview (ENHANCED - December 2025)
+- [x] Product Summary (80-120 words)
+- [x] Global Market Size (value, volume, CAGR)
+- [x] Product Characteristics (form, color, source, commercial forms, variants)
+- [x] Top Producing Countries table (country, production, share %)
+- [x] Key Consuming Industries table (industry, usage)
+- [x] Major Applications table (application, industry, buyer type, key markets)
+- [x] HS Code Classification hierarchy
 
-### Export Readiness Section (NEW - December 2025)
-- [x] Consolidated into single section (removed 7 subtabs)
-- [x] AI-generated data via GPT-5.2 with 5 subsections:
-  1. **Certifications Required** - certification, applicable_market, purpose, how_to_obtain
-  2. **Compliance Requirements** - market, regulation, description
-  3. **Export Documentation** - document, purpose
-  4. **Testing & Quality Standards** - test, region, purpose
-  5. **Export Readiness Checklist** - item, category, details
-- [x] Color-coded tables (Green=Certs, Blue=Compliance, Orange=Docs, Purple=Testing, Teal=Checklist)
-- [x] Fallback defaults if LLM fails
+### Export Readiness (CONSOLIDATED - December 2025)
+- [x] Single section (removed 7 subtabs from sidebar)
+- [x] AI-generated 5 subsections:
+  1. Certifications Required (certification, market, purpose, how_to_obtain)
+  2. Compliance Requirements (market, regulation, description)
+  3. Export Documentation (document, purpose)
+  4. Testing & Quality Standards (test, region, purpose)
+  5. Export Readiness Checklist (item, category, details)
+
+### Export Strategy (NEW - December 2025)
+- [x] Replaced "Market Entry Strategy"
+- [x] AI-generated via GPT-5.2
+- [x] 3 subsections with tables:
+  1. Top Export Markets from India (rank, country, opportunity_reason)
+  2. Market Entry Strategy (country, why_attractive, entry_strategy, buyer_segments)
+  3. Trade Routes & Logistics (route, transit_time, key_ports, cost_level)
 
 ### Trade Development Resources
-- [x] AI-generated section via GPT-5.2
-- [x] 4 comprehensive sub-sections:
-  1. Major Trade Shows (name, location, website, month, relevance)
-  2. Government Departments (organization, country, website, role)
-  3. Government Export Schemes (scheme, country, website, purpose)
-  4. Industry Associations (association, country, website, focus)
-- [x] Product-specific data (e.g., Turmeric shows Spices Board India, Gulfood, BIOFACH)
+- [x] Major Trade Shows table
+- [x] Government Departments table
+- [x] Government Export Schemes table
+- [x] Industry Associations table
 
 ### Dashboard Sidebar (Simplified)
 1. Product Overview
 2. Global Demand Intelligence
 3. Competitive Landscape
-4. Export Readiness (single item - no subtabs)
+4. Export Readiness (single item)
 5. Trade Development Resources
-6. Market Entry Strategy
-
-### Lead Generation
-- [x] Contact forms on landing page and dashboard
-- [x] Lead submission endpoint: `POST /api/leads`
-- [x] Email notification via Resend API
+6. Export Strategy (renamed from Market Entry Strategy)
 
 ## API Endpoints
 - `POST /api/products/validate` - Validate product/HS code
@@ -86,20 +87,20 @@ Create a web application called "Altus Connect" that allows users to enter a pro
 ├── backend/
 │   ├── .env (MONGO_URL, EMERGENT_LLM_KEY, RESEND_API_KEY)
 │   ├── requirements.txt
-│   └── server.py (FastAPI with Export Readiness + Trade Development LLM functions)
+│   └── server.py (FastAPI with enhanced LLM functions)
+│       ├── _get_product_basics() - Enhanced Product Overview
+│       ├── _get_export_readiness() - Consolidated Export Readiness
+│       ├── _get_export_strategy() - NEW Export Strategy
+│       ├── _get_trade_development_resources() - Trade Development
 ├── frontend/
 │   ├── .env (REACT_APP_BACKEND_URL)
 │   ├── package.json
 │   └── src/
-│       ├── App.jsx
 │       ├── components/
-│       │   ├── dashboard/
-│       │   │   └── SidebarMenu.jsx (simplified - no subtabs)
-│       │   ├── auth/
-│       │   └── ui/ (Shadcn components)
+│       │   └── dashboard/
+│       │       └── SidebarMenu.jsx (simplified - 6 items)
 │       ├── pages/
-│       │   ├── LandingPage.jsx
-│       │   └── DashboardPage.jsx (consolidated Export Readiness section)
+│       │   └── DashboardPage.jsx (updated sections)
 │       └── utils/
 │           └── generatePDF.js
 └── memory/
@@ -107,10 +108,11 @@ Create a web application called "Altus Connect" that allows users to enter a pro
 ```
 
 ## Testing Status (December 2025)
-- Backend: 100% (Export Readiness API verified)
-- Frontend: 100% (UI updated, subtabs removed)
-- PDF download: PASS (with error handling)
-- Email notification: PASS
+- Backend: All section APIs tested and working
+- Frontend: UI updated with new sections
+- Product Overview: Enhanced with tables for producing countries, industries, applications
+- Export Readiness: Consolidated into single section
+- Export Strategy: NEW section replacing Market Entry Strategy
 
 ## Backlog / Future Enhancements
 - P2: Implement "Share Report" functionality with unique shareable links

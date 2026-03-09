@@ -84,17 +84,15 @@ export default function DashboardPage() {
   const report = reportData?.report;
   const productLabel = generating ? queryProduct : (reportData?.product_name || queryProduct || "the product");
 
-  // Section order for progressive generation
+  // Section order for progressive generation - aligned with sidebar menu
   const SECTION_ORDER = [
     { id: "product_basics", name: "Product Overview", displayId: "product_overview" },
-    { id: "trade_data", name: "Trade Intelligence", displayId: "trade_data" },
-    { id: "market_analysis", name: "Market Analysis", displayId: "market_analysis" },
     { id: "demand_intelligence", name: "Global Demand Intelligence", displayId: "global_demand_intelligence" },
     { id: "competitive_landscape", name: "Competitive Landscape", displayId: "competitive_landscape" },
-    { id: "export_opportunities", name: "Export Opportunities", displayId: "export_opportunities" },
     { id: "export_readiness", name: "Export Readiness", displayId: "export_readiness" },
     { id: "trade_development", name: "Trade Development Resources", displayId: "trade_development" },
     { id: "export_strategy", name: "Export Strategy", displayId: "export_strategy" },
+    { id: "buyer_discovery", name: "Customer List (Buyer Discovery)", displayId: "buyer_discovery" },
   ];
 
   const executivePoints = [
@@ -1701,6 +1699,243 @@ export default function DashboardPage() {
                 </SectionCard>
 
                 {/* ==================== END EXPORT STRATEGY ==================== */}
+
+                {/* ==================== BUYER DISCOVERY SECTION ==================== */}
+                <SectionCard activeSection={activeSection} id="buyer_discovery" title="Customer List (Buyer Discovery)">
+                  <p className="text-slate-600 mb-6">
+                    This section provides detailed buyer intelligence for {productLabel}, including target industries, importing countries, potential buyers, distributors, and trade data intelligence to help exporters identify and connect with the right customers.
+                  </p>
+
+                  {/* 1. TARGET INDUSTRIES */}
+                  <div className="mb-8">
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className="w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold">1</div>
+                      <h3 className="text-xl font-semibold text-slate-800">Target Industries</h3>
+                    </div>
+                    <p className="text-sm text-slate-600 mb-4">Industries where {productLabel} is commonly consumed or used.</p>
+                    <div className="overflow-x-auto mb-4">
+                      <table className="w-full text-left text-sm">
+                        <thead className="border-b border-slate-200 bg-blue-50 text-slate-600">
+                          <tr>
+                            <th className="py-3 px-4">Industry</th>
+                            <th className="py-3 px-4">Use of Product</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(progressiveData?.buyer_discovery?.target_industries || []).slice(0, 10).map((ind, index) => (
+                            <tr key={`ind-${index}`} className="border-b border-slate-100 hover:bg-blue-50">
+                              <td className="py-3 px-4 font-semibold text-blue-700">{ind.industry}</td>
+                              <td className="py-3 px-4 text-slate-600">{ind.product_use}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  {/* 2. TOP IMPORTING COUNTRIES */}
+                  <div className="mb-8">
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className="w-10 h-10 rounded-full bg-green-600 text-white flex items-center justify-center font-bold">2</div>
+                      <h3 className="text-xl font-semibold text-slate-800">Top Importing Countries</h3>
+                    </div>
+                    <p className="text-sm text-slate-600 mb-4">Countries with highest {productLabel} imports based on global trade data.</p>
+                    <div className="overflow-x-auto mb-4">
+                      <table className="w-full text-left text-sm">
+                        <thead className="border-b border-slate-200 bg-green-50 text-slate-600">
+                          <tr>
+                            <th className="py-3 px-4">Country</th>
+                            <th className="py-3 px-4">Import Volume</th>
+                            <th className="py-3 px-4">Key Consuming Industry</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(progressiveData?.buyer_discovery?.top_importing_countries || []).slice(0, 10).map((c, index) => (
+                            <tr key={`import-${index}`} className="border-b border-slate-100 hover:bg-green-50">
+                              <td className="py-3 px-4 font-semibold text-green-700">{c.country}</td>
+                              <td className="py-3 px-4">{c.import_volume}</td>
+                              <td className="py-3 px-4 text-slate-600">{c.key_industry}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  {/* 3. SAMPLE BUYER TABLE */}
+                  <div className="mb-8">
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className="w-10 h-10 rounded-full bg-purple-600 text-white flex items-center justify-center font-bold">3</div>
+                      <h3 className="text-xl font-semibold text-slate-800">Sample Buyers</h3>
+                    </div>
+                    <p className="text-sm text-slate-600 mb-4">Potential buyer companies for {productLabel} from target industries and importing countries.</p>
+                    <div className="overflow-x-auto mb-4">
+                      <table className="w-full text-left text-sm">
+                        <thead className="border-b border-slate-200 bg-purple-50 text-slate-600">
+                          <tr>
+                            <th className="py-3 px-4">Company</th>
+                            <th className="py-3 px-4">Country</th>
+                            <th className="py-3 px-4">Industry</th>
+                            <th className="py-3 px-4">Website</th>
+                            <th className="py-3 px-4">Contact</th>
+                            <th className="py-3 px-4">Email</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(progressiveData?.buyer_discovery?.sample_buyers || []).slice(0, 20).map((b, index) => (
+                            <tr key={`buyer-${index}`} className="border-b border-slate-100 hover:bg-purple-50">
+                              <td className="py-3 px-4 font-semibold text-purple-700">{b.company}</td>
+                              <td className="py-3 px-4">{b.country}</td>
+                              <td className="py-3 px-4 text-xs">{b.industry}</td>
+                              <td className="py-3 px-4"><a href={`https://${b.website}`} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline text-xs">{b.website}</a></td>
+                              <td className="py-3 px-4 text-xs">{b.contact_person}<br/><span className="text-slate-400">{b.designation}</span></td>
+                              <td className="py-3 px-4"><a href={`mailto:${b.email}`} className="text-blue-600 hover:underline text-xs">{b.email}</a></td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  {/* 4. DISTRIBUTORS & IMPORTERS */}
+                  <div className="mb-8">
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className="w-10 h-10 rounded-full bg-orange-600 text-white flex items-center justify-center font-bold">4</div>
+                      <h3 className="text-xl font-semibold text-slate-800">Distributors & Importers</h3>
+                    </div>
+                    <p className="text-sm text-slate-600 mb-4">Distributors, traders, and importers dealing in {productLabel}.</p>
+                    <div className="overflow-x-auto mb-4">
+                      <table className="w-full text-left text-sm">
+                        <thead className="border-b border-slate-200 bg-orange-50 text-slate-600">
+                          <tr>
+                            <th className="py-3 px-4">Company</th>
+                            <th className="py-3 px-4">Country</th>
+                            <th className="py-3 px-4">Website</th>
+                            <th className="py-3 px-4">Email</th>
+                            <th className="py-3 px-4">Description</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(progressiveData?.buyer_discovery?.distributors_importers || []).slice(0, 20).map((d, index) => (
+                            <tr key={`dist-${index}`} className="border-b border-slate-100 hover:bg-orange-50">
+                              <td className="py-3 px-4 font-semibold text-orange-700">{d.company}</td>
+                              <td className="py-3 px-4">{d.country}</td>
+                              <td className="py-3 px-4"><a href={`https://${d.website}`} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline text-xs">{d.website}</a></td>
+                              <td className="py-3 px-4"><a href={`mailto:${d.email}`} className="text-blue-600 hover:underline text-xs">{d.email}</a></td>
+                              <td className="py-3 px-4 text-xs text-slate-600">{d.description}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  {/* 5. TRADE DATA INTELLIGENCE */}
+                  <div className="mb-4">
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className="w-10 h-10 rounded-full bg-teal-600 text-white flex items-center justify-center font-bold">5</div>
+                      <h3 className="text-xl font-semibold text-slate-800">Trade Data Intelligence</h3>
+                    </div>
+                    <p className="text-sm text-slate-600 mb-4">Companies known to import {productLabel} from global suppliers.</p>
+                    <div className="overflow-x-auto mb-4">
+                      <table className="w-full text-left text-sm">
+                        <thead className="border-b border-slate-200 bg-teal-50 text-slate-600">
+                          <tr>
+                            <th className="py-3 px-4">Company</th>
+                            <th className="py-3 px-4">Country</th>
+                            <th className="py-3 px-4">Website</th>
+                            <th className="py-3 px-4">Import Volume</th>
+                            <th className="py-3 px-4">Notes</th>
+                            <th className="py-3 px-4">Contact</th>
+                            <th className="py-3 px-4">Email</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(progressiveData?.buyer_discovery?.trade_data_intelligence || []).slice(0, 20).map((t, index) => (
+                            <tr key={`trade-${index}`} className="border-b border-slate-100 hover:bg-teal-50">
+                              <td className="py-3 px-4 font-semibold text-teal-700">{t.company}</td>
+                              <td className="py-3 px-4">{t.country}</td>
+                              <td className="py-3 px-4"><a href={`https://${t.website}`} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline text-xs">{t.website}</a></td>
+                              <td className="py-3 px-4 text-xs">{t.import_volume}</td>
+                              <td className="py-3 px-4 text-xs text-slate-600">{t.notes}</td>
+                              <td className="py-3 px-4 text-xs">{t.contact_person}</td>
+                              <td className="py-3 px-4"><a href={`mailto:${t.email}`} className="text-blue-600 hover:underline text-xs">{t.email}</a></td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <div className="p-3 bg-teal-50 border border-teal-200 rounded-lg">
+                      <p className="text-xs text-teal-800">
+                        <span className="font-semibold">Note:</span> This buyer intelligence is AI-generated for research purposes. Always verify contact information and conduct due diligence before initiating business relationships.
+                      </p>
+                    </div>
+                  </div>
+                </SectionCard>
+                {/* ==================== END BUYER DISCOVERY ==================== */}
+
+                {/* ==================== HOW ALTUS CONNECT CAN HELP ==================== */}
+                <SectionCard activeSection={activeSection} id="altus_connect_help" title="How Altus Connect Can Help">
+                  <div className="space-y-6">
+                    <p className="text-slate-700 text-lg">
+                      Altus Connect is your strategic partner for global export success. We provide end-to-end support to help {productLabel} exporters navigate international markets with confidence.
+                    </p>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div className="p-6 bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl border border-blue-200">
+                        <div className="w-12 h-12 rounded-full bg-blue-600 text-white flex items-center justify-center mb-4">
+                          <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                        </div>
+                        <h4 className="text-lg font-semibold text-blue-900 mb-2">Market Intelligence</h4>
+                        <p className="text-sm text-blue-800">Deep market research, competitor analysis, and buyer identification to help you make informed export decisions.</p>
+                      </div>
+
+                      <div className="p-6 bg-gradient-to-br from-green-50 to-green-100 rounded-xl border border-green-200">
+                        <div className="w-12 h-12 rounded-full bg-green-600 text-white flex items-center justify-center mb-4">
+                          <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                        </div>
+                        <h4 className="text-lg font-semibold text-green-900 mb-2">Compliance Support</h4>
+                        <p className="text-sm text-green-800">Navigate complex export regulations, certifications, and documentation requirements across different markets.</p>
+                      </div>
+
+                      <div className="p-6 bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl border border-purple-200">
+                        <div className="w-12 h-12 rounded-full bg-purple-600 text-white flex items-center justify-center mb-4">
+                          <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
+                        </div>
+                        <h4 className="text-lg font-semibold text-purple-900 mb-2">Buyer Connections</h4>
+                        <p className="text-sm text-purple-800">Connect directly with verified international buyers, distributors, and trading partners in your target markets.</p>
+                      </div>
+
+                      <div className="p-6 bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl border border-orange-200">
+                        <div className="w-12 h-12 rounded-full bg-orange-600 text-white flex items-center justify-center mb-4">
+                          <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>
+                        </div>
+                        <h4 className="text-lg font-semibold text-orange-900 mb-2">Export Strategy</h4>
+                        <p className="text-sm text-orange-800">Customized market entry strategies, pricing guidance, and logistics optimization for your specific products.</p>
+                      </div>
+                    </div>
+
+                    <div className="mt-8 p-6 bg-gradient-to-r from-slate-800 to-slate-900 rounded-xl text-white">
+                      <h4 className="text-xl font-bold mb-4">Ready to Start Exporting?</h4>
+                      <p className="text-slate-300 mb-4">Our export advisory team is ready to help you take {productLabel} to global markets. Get personalized guidance and support.</p>
+                      <div className="flex flex-wrap gap-4">
+                        <div className="flex items-center gap-2">
+                          <svg className="w-5 h-5 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
+                          <span className="text-sm">info@altusconnect.com</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <svg className="w-5 h-5 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg>
+                          <span className="text-sm">+91 98765 43210</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <svg className="w-5 h-5 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" /></svg>
+                          <span className="text-sm">www.altusconnect.com</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </SectionCard>
+                {/* ==================== END HOW ALTUS CONNECT CAN HELP ==================== */}
 
 
               </div>

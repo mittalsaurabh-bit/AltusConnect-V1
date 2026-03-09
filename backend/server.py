@@ -434,14 +434,12 @@ report_sessions = {}
 # Section definitions for progressive generation
 REPORT_SECTIONS = [
     {"id": "product_basics", "name": "Product Overview", "order": 1},
-    {"id": "trade_data", "name": "Trade Intelligence", "order": 2},
-    {"id": "market_analysis", "name": "Market Analysis", "order": 3},
-    {"id": "demand_intelligence", "name": "Global Demand Intelligence", "order": 4},
-    {"id": "competitive_landscape", "name": "Competitive Landscape", "order": 5},
-    {"id": "export_opportunities", "name": "Export Opportunities", "order": 6},
-    {"id": "export_readiness", "name": "Export Readiness", "order": 7},
-    {"id": "trade_development", "name": "Trade Development Resources", "order": 8},
-    {"id": "export_strategy", "name": "Export Strategy", "order": 9},
+    {"id": "demand_intelligence", "name": "Global Demand Intelligence", "order": 2},
+    {"id": "competitive_landscape", "name": "Competitive Landscape", "order": 3},
+    {"id": "export_readiness", "name": "Export Readiness", "order": 4},
+    {"id": "trade_development", "name": "Trade Development Resources", "order": 5},
+    {"id": "export_strategy", "name": "Export Strategy", "order": 6},
+    {"id": "buyer_discovery", "name": "Customer List (Buyer Discovery)", "order": 7},
 ]
 
 
@@ -885,6 +883,80 @@ Return JSON:
 Return valid JSON only."""
     
     return await _call_llm(session_id, prompt, max_tokens=2500)
+
+
+async def _get_buyer_discovery(product_name: str, known_hs_code: str, known_description: str, session_id: str) -> dict:
+    """LLM Call: Get Buyer Discovery - target industries, importing countries, potential buyers, distributors."""
+    hs_context = f" (HS Code: {known_hs_code})" if known_hs_code else ""
+    desc_context = f"\nProduct: {known_description}" if known_description else ""
+    
+    prompt = f"""You are a global trade intelligence analyst specializing in buyer discovery for exporters. Do a deep research.
+Generate a Buyer Discovery section for "{product_name}"{hs_context}.
+{desc_context}
+
+Provide concise, structured insights that help exporters identify industries, markets, and potential buyers.
+All data must be realistic and specific to "{product_name}".
+
+Return JSON:
+{{
+  "target_industries": [
+    {{"industry": "Industry 1 (e.g., Food & Beverage Processing)", "product_use": "How {product_name} is used in this industry"}},
+    {{"industry": "Industry 2", "product_use": "Product usage"}},
+    {{"industry": "Industry 3", "product_use": "Product usage"}},
+    {{"industry": "Industry 4", "product_use": "Product usage"}},
+    {{"industry": "Industry 5", "product_use": "Product usage"}},
+    {{"industry": "Industry 6", "product_use": "Product usage"}},
+    {{"industry": "Industry 7", "product_use": "Product usage"}}
+  ],
+  "top_importing_countries": [
+    {{"country": "Country 1", "import_volume": "Import volume (e.g., 150,000 MT)", "key_industry": "Main consuming industry"}},
+    {{"country": "Country 2", "import_volume": "Volume", "key_industry": "Industry"}},
+    {{"country": "Country 3", "import_volume": "Volume", "key_industry": "Industry"}},
+    {{"country": "Country 4", "import_volume": "Volume", "key_industry": "Industry"}},
+    {{"country": "Country 5", "import_volume": "Volume", "key_industry": "Industry"}},
+    {{"country": "Country 6", "import_volume": "Volume", "key_industry": "Industry"}},
+    {{"country": "Country 7", "import_volume": "Volume", "key_industry": "Industry"}}
+  ],
+  "sample_buyers": [
+    {{"company": "Company Name 1", "country": "Country", "industry": "Industry sector", "website": "company.com", "contact_person": "Procurement Manager Name", "designation": "Procurement Manager", "email": "procurement@company.com"}},
+    {{"company": "Company 2", "country": "Country", "industry": "Industry", "website": "website.com", "contact_person": "Name", "designation": "Title", "email": "email@company.com"}},
+    {{"company": "Company 3", "country": "Country", "industry": "Industry", "website": "website.com", "contact_person": "Name", "designation": "Title", "email": "email@company.com"}},
+    {{"company": "Company 4", "country": "Country", "industry": "Industry", "website": "website.com", "contact_person": "Name", "designation": "Title", "email": "email@company.com"}},
+    {{"company": "Company 5", "country": "Country", "industry": "Industry", "website": "website.com", "contact_person": "Name", "designation": "Title", "email": "email@company.com"}},
+    {{"company": "Company 6", "country": "Country", "industry": "Industry", "website": "website.com", "contact_person": "Name", "designation": "Title", "email": "email@company.com"}},
+    {{"company": "Company 7", "country": "Country", "industry": "Industry", "website": "website.com", "contact_person": "Name", "designation": "Title", "email": "email@company.com"}},
+    {{"company": "Company 8", "country": "Country", "industry": "Industry", "website": "website.com", "contact_person": "Name", "designation": "Title", "email": "email@company.com"}},
+    {{"company": "Company 9", "country": "Country", "industry": "Industry", "website": "website.com", "contact_person": "Name", "designation": "Title", "email": "email@company.com"}},
+    {{"company": "Company 10", "country": "Country", "industry": "Industry", "website": "website.com", "contact_person": "Name", "designation": "Title", "email": "email@company.com"}}
+  ],
+  "distributors_importers": [
+    {{"company": "Distributor 1", "country": "Country", "website": "distributor.com", "email": "info@distributor.com", "description": "Specializes in {product_name} distribution"}},
+    {{"company": "Distributor 2", "country": "Country", "website": "website.com", "email": "email@company.com", "description": "Description"}},
+    {{"company": "Distributor 3", "country": "Country", "website": "website.com", "email": "email@company.com", "description": "Description"}},
+    {{"company": "Distributor 4", "country": "Country", "website": "website.com", "email": "email@company.com", "description": "Description"}},
+    {{"company": "Distributor 5", "country": "Country", "website": "website.com", "email": "email@company.com", "description": "Description"}},
+    {{"company": "Distributor 6", "country": "Country", "website": "website.com", "email": "email@company.com", "description": "Description"}},
+    {{"company": "Distributor 7", "country": "Country", "website": "website.com", "email": "email@company.com", "description": "Description"}},
+    {{"company": "Distributor 8", "country": "Country", "website": "website.com", "email": "email@company.com", "description": "Description"}},
+    {{"company": "Distributor 9", "country": "Country", "website": "website.com", "email": "email@company.com", "description": "Description"}},
+    {{"company": "Distributor 10", "country": "Country", "website": "website.com", "email": "email@company.com", "description": "Description"}}
+  ],
+  "trade_data_intelligence": [
+    {{"company": "Importer 1", "country": "Country", "website": "importer.com", "import_volume": "Est. annual import volume", "notes": "Key supplier relationships", "contact_person": "Buyer Name", "email": "buyer@importer.com"}},
+    {{"company": "Importer 2", "country": "Country", "website": "website.com", "import_volume": "Volume", "notes": "Notes", "contact_person": "Name", "email": "email@company.com"}},
+    {{"company": "Importer 3", "country": "Country", "website": "website.com", "import_volume": "Volume", "notes": "Notes", "contact_person": "Name", "email": "email@company.com"}},
+    {{"company": "Importer 4", "country": "Country", "website": "website.com", "import_volume": "Volume", "notes": "Notes", "contact_person": "Name", "email": "email@company.com"}},
+    {{"company": "Importer 5", "country": "Country", "website": "website.com", "import_volume": "Volume", "notes": "Notes", "contact_person": "Name", "email": "email@company.com"}},
+    {{"company": "Importer 6", "country": "Country", "website": "website.com", "import_volume": "Volume", "notes": "Notes", "contact_person": "Name", "email": "email@company.com"}},
+    {{"company": "Importer 7", "country": "Country", "website": "website.com", "import_volume": "Volume", "notes": "Notes", "contact_person": "Name", "email": "email@company.com"}},
+    {{"company": "Importer 8", "country": "Country", "website": "website.com", "import_volume": "Volume", "notes": "Notes", "contact_person": "Name", "email": "email@company.com"}},
+    {{"company": "Importer 9", "country": "Country", "website": "website.com", "import_volume": "Volume", "notes": "Notes", "contact_person": "Name", "email": "email@company.com"}},
+    {{"company": "Importer 10", "country": "Country", "website": "website.com", "import_volume": "Volume", "notes": "Notes", "contact_person": "Name", "email": "email@company.com"}}
+  ]
+}}
+Return valid JSON only."""
+    
+    return await _call_llm(session_id, prompt, max_tokens=4000)
 
 
 async def _get_export_readiness(product_name: str, known_hs_code: str, known_description: str, session_id: str) -> dict:
@@ -1916,6 +1988,10 @@ async def generate_section(payload: GenerateSectionRequest):
         elif section_id == "export_strategy":
             section_data = await _generate_export_strategy_section(product_context, base_session_id)
             session["accumulated_data"]["export_strategy"] = section_data
+            
+        elif section_id == "buyer_discovery":
+            section_data = await _generate_buyer_discovery_section(product_context, base_session_id)
+            session["accumulated_data"]["buyer_discovery"] = section_data
         
         # Mark as completed
         session["sections"][section_id]["status"] = "completed"
@@ -2872,6 +2948,57 @@ async def list_reports(current_user: UserResponse = Depends(get_current_user)):
         {"_id": 0, "id": 1, "product_name": 1, "created_at": 1},
     ).sort("created_at", -1).to_list(200)
     return reports
+
+
+async def _generate_buyer_discovery_section(product_context: dict, session_id: str) -> dict:
+    """Generate Buyer Discovery section with LLM."""
+    product_name = product_context["name"] if isinstance(product_context, dict) else product_context
+    known_hs_code = product_context.get("hs_code", "") if isinstance(product_context, dict) else ""
+    known_description = product_context.get("description", "") if isinstance(product_context, dict) else ""
+    
+    try:
+        llm_data = await _get_buyer_discovery(product_name, known_hs_code, known_description, f"{session_id}-buyers")
+        
+        return {
+            "target_industries": llm_data.get("target_industries", []),
+            "top_importing_countries": llm_data.get("top_importing_countries", []),
+            "sample_buyers": llm_data.get("sample_buyers", []),
+            "distributors_importers": llm_data.get("distributors_importers", []),
+            "trade_data_intelligence": llm_data.get("trade_data_intelligence", []),
+        }
+    
+    except Exception as e:
+        logger.warning(f"Buyer discovery LLM call failed: {str(e)[:200]}. Using defaults.")
+        return _default_buyer_discovery(product_name)
+
+
+def _default_buyer_discovery(product_name: str) -> dict:
+    """Default buyer discovery if LLM fails."""
+    return {
+        "target_industries": [
+            {"industry": "Food & Beverage Processing", "product_use": f"{product_name} used as ingredient in food products"},
+            {"industry": "Pharmaceutical", "product_use": f"Medicinal applications of {product_name}"},
+            {"industry": "Nutraceuticals", "product_use": f"{product_name} in dietary supplements"},
+            {"industry": "Cosmetics", "product_use": f"{product_name} in personal care products"},
+            {"industry": "Retail", "product_use": "Direct consumer products"},
+        ],
+        "top_importing_countries": [
+            {"country": "United States", "import_volume": "150,000 MT", "key_industry": "Food Processing"},
+            {"country": "Germany", "import_volume": "85,000 MT", "key_industry": "Industrial"},
+            {"country": "United Kingdom", "import_volume": "65,000 MT", "key_industry": "Retail"},
+            {"country": "Japan", "import_volume": "55,000 MT", "key_industry": "Pharmaceutical"},
+            {"country": "UAE", "import_volume": "45,000 MT", "key_industry": "Re-export"},
+        ],
+        "sample_buyers": [
+            {"company": "Sample Company 1", "country": "USA", "industry": "Food Processing", "website": "example.com", "contact_person": "Procurement Manager", "designation": "Procurement", "email": "contact@example.com"},
+        ],
+        "distributors_importers": [
+            {"company": "Sample Distributor 1", "country": "USA", "website": "distributor.com", "email": "info@distributor.com", "description": f"Specializes in {product_name} distribution"},
+        ],
+        "trade_data_intelligence": [
+            {"company": "Sample Importer 1", "country": "USA", "website": "importer.com", "import_volume": "Est. 10,000 MT/year", "notes": "Regular importer", "contact_person": "Buyer", "email": "buyer@importer.com"},
+        ],
+    }
 
 
 @api_router.get("/reports/{report_id}", response_model=ReportResponse)

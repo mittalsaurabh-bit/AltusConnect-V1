@@ -19,10 +19,15 @@ from jose import jwt, JWTError
 from passlib.context import CryptContext
 from fastapi.security import OAuth2PasswordBearer
 from emergentintegrations.llm.chat import LlmChat, UserMessage
+import resend
 
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / ".env")
+
+# Configure Resend
+resend.api_key = os.environ.get("RESEND_API_KEY")
+LEAD_NOTIFICATION_EMAIL = os.environ.get("LEAD_NOTIFICATION_EMAIL", "mittalsaurabh@gmail.com")
 
 # Configure logging
 logging.basicConfig(
@@ -2087,6 +2092,67 @@ async def capture_lead(payload: LeadCaptureRequest):
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
     await db.leads.insert_one(lead_doc.copy())
+    
+    # Send email notification
+    try:
+        html_content = f"""
+        <html>
+        <body style="font-family: Arial, sans-serif; padding: 20px; background-color: #f5f5f5;">
+            <div style="max-width: 600px; margin: 0 auto; background-color: white; border-radius: 10px; padding: 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+                <h1 style="color: #1e40af; border-bottom: 2px solid #1e40af; padding-bottom: 10px;">New Export Inquiry - Altus Connect</h1>
+                
+                <table style="width: 100%; border-collapse: collapse; margin-top: 20px;">
+                    <tr style="background-color: #f8fafc;">
+                        <td style="padding: 12px; border: 1px solid #e2e8f0; font-weight: bold; width: 35%;">Name</td>
+                        <td style="padding: 12px; border: 1px solid #e2e8f0;">{payload.name}</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 12px; border: 1px solid #e2e8f0; font-weight: bold;">Email</td>
+                        <td style="padding: 12px; border: 1px solid #e2e8f0;"><a href="mailto:{payload.email}">{payload.email}</a></td>
+                    </tr>
+                    <tr style="background-color: #f8fafc;">
+                        <td style="padding: 12px; border: 1px solid #e2e8f0; font-weight: bold;">Phone</td>
+                        <td style="padding: 12px; border: 1px solid #e2e8f0;">{payload.phone}</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 12px; border: 1px solid #e2e8f0; font-weight: bold;">Company</td>
+                        <td style="padding: 12px; border: 1px solid #e2e8f0;">{payload.company_name or 'Not provided'}</td>
+                    </tr>
+                    <tr style="background-color: #f8fafc;">
+                        <td style="padding: 12px; border: 1px solid #e2e8f0; font-weight: bold;">Product Interest</td>
+                        <td style="padding: 12px; border: 1px solid #e2e8f0; color: #1e40af; font-weight: bold;">{payload.product_name or 'Not specified'}</td>
+                    </tr>
+                </table>
+                
+                <div style="margin-top: 20px; padding: 15px; background-color: #eff6ff; border-left: 4px solid #1e40af; border-radius: 4px;">
+                    <h3 style="margin: 0 0 10px 0; color: #1e40af;">Message</h3>
+                    <p style="margin: 0; color: #334155;">{payload.message or 'No message provided'}</p>
+                </div>
+                
+                <p style="margin-top: 25px; font-size: 12px; color: #64748b; text-align: center;">
+                    This lead was submitted via Altus Connect Export Intelligence Platform<br>
+                    Submitted at: {lead_doc['created_at']}
+                </p>
+            </div>
+        </body>
+        </html>
+        """
+        
+        params = {
+            "from": "Altus Connect <onboarding@resend.dev>",
+            "to": [LEAD_NOTIFICATION_EMAIL],
+            "subject": f"New Export Inquiry: {payload.name} - {payload.product_name or 'General'}",
+            "html": html_content
+        }
+        
+        # Send email in background thread to keep API responsive
+        await asyncio.to_thread(resend.Emails.send, params)
+        logger.info(f"Lead notification email sent to {LEAD_NOTIFICATION_EMAIL}")
+        
+    except Exception as e:
+        # Log error but don't fail the request - lead is already saved
+        logger.error(f"Failed to send lead notification email: {str(e)}")
+    
     return LeadCaptureResponse(
         id=lead_doc["id"],
         status="received",

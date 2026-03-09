@@ -12,7 +12,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Download, Loader2, Check, X, RefreshCw } from "lucide-react";
+import { Loader2, Check, X, RefreshCw, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -24,27 +24,13 @@ import { useAuth } from "@/context/AuthContext";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { generateExportReportPDF } from "@/utils/generatePDF";
 
-// Restructured sidebar sections - Simplified and consolidated
-const SIDEBAR_SECTIONS = [
-  { id: "product_overview", label: "Product Overview", category: null },
-  { id: "global_demand_intelligence", label: "Global Demand Intelligence", category: null },
-  { id: "competitive_landscape", label: "Competitive Landscape", category: null },
-  { id: "export_readiness", label: "Export Readiness", category: "header" },
-  { id: "certifications_required", label: "Certifications Required", category: "export_readiness" },
-  { id: "compliance_requirements", label: "Compliance Requirements", category: "export_readiness" },
-  { id: "export_documentation", label: "Export Documentation", category: "export_readiness" },
-  { id: "packaging_labelling", label: "Packaging & Labelling", category: "export_readiness" },
-  { id: "testing_quality", label: "Testing & Quality", category: "export_readiness" },
-  { id: "barriers_for_exporters", label: "Barriers for Exporters", category: "export_readiness" },
-  { id: "readiness_checklist", label: "Readiness Checklist", category: "export_readiness" },
-  { id: "trade_development", label: "Trade Development Resources", category: null },
-  { id: "market_entry_strategy", label: "Market Entry Strategy", category: null },
-];
-
-const PIE_COLORS = ["#2563eb", "#38bdf8", "#14b8a6", "#f59e0b", "#f97316"];
-const SEASONAL_COLORS = { "Low": "#e2e8f0", "Medium": "#93c5fd", "High": "#3b82f6", "Peak": "#1d4ed8" };
-const OPPORTUNITY_COLORS = { "High Opportunity": "#22c55e", "Medium Opportunity": "#f59e0b", "Low Opportunity": "#94a3b8", "Saturated": "#ef4444" };
-const PRICE_TIER_COLORS = { "Premium": "#8b5cf6", "Competitive": "#3b82f6", "Budget": "#22c55e" };
+// Import refactored dashboard components
+import { 
+  SidebarMenu, 
+  PIE_COLORS,
+  OPPORTUNITY_COLORS,
+  PRICE_TIER_COLORS
+} from "@/components/dashboard";
 
 const formatBillions = (value) => `$${value.toFixed(1)}B`;
 
@@ -523,64 +509,14 @@ export default function DashboardPage() {
 
       <main className="mx-auto max-w-[1700px] p-4 md:p-6" data-testid="dashboard-main-layout">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[280px_1fr]" data-testid="dashboard-grid">
-          <aside className="space-y-4" data-testid="dashboard-left-menu">
-            <Card className="bg-white border border-slate-200 shadow-sm lg:sticky lg:top-20 flex flex-col" style={{ minHeight: '600px', maxHeight: 'calc(100vh - 100px)' }} data-testid="left-menu-card">
-              <CardHeader className="pb-3 border-b border-slate-100 bg-gradient-to-r from-blue-50 to-slate-50">
-                <CardTitle className="text-xl font-bold text-blue-800" data-testid="left-menu-title">{productLabel}</CardTitle>
-                <p className="text-xs text-slate-500 mt-1">Export Intelligence Report</p>
-              </CardHeader>
-              <CardContent className="flex-1 overflow-y-auto py-3 px-2" data-testid="left-menu-items" style={{ minHeight: '400px' }}>
-                {SIDEBAR_SECTIONS.map((item) => {
-                  // Skip header items in iteration - they're rendered separately
-                  if (item.category === "header") {
-                    return (
-                      <div key={item.id} className="pt-4 pb-2 px-2">
-                        <p className="text-xs font-bold uppercase tracking-wider text-slate-400">{item.label}</p>
-                      </div>
-                    );
-                  }
-                  
-                  const isSubItem = item.category && item.category !== "header";
-                  
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => handleSectionSelect(item.id)}
-                      className={`w-full rounded-lg py-2.5 text-left text-sm font-medium transition-all duration-200 mb-1 ${
-                        isSubItem ? "pl-6 pr-3" : "px-3"
-                      } ${
-                        activeSection === item.id
-                          ? "bg-blue-600 text-white shadow-md"
-                          : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                      }`}
-                      data-testid={`left-menu-item-${item.id}`}
-                    >
-                      {item.label}
-                    </button>
-                  );
-                })}
-              </CardContent>
-              <div className="border-t border-slate-200 p-4 space-y-3 bg-slate-50" data-testid="left-menu-search-section">
-                <form className="space-y-2" onSubmit={handleSidebarSearch} data-testid="left-menu-search-form">
-                  <Label className="text-xs font-semibold text-slate-600" data-testid="left-menu-search-label">Search Another Product</Label>
-                  <Input
-                    value={sidebarProductInput}
-                    onChange={(event) => setSidebarProductInput(event.target.value)}
-                    placeholder="Enter product name"
-                    className="bg-white"
-                    data-testid="left-menu-search-input"
-                  />
-                  <Button type="submit" variant="outline" className="w-full bg-white hover:bg-blue-50" data-testid="left-menu-search-button">
-                    Search Another Product
-                  </Button>
-                </form>
-                <Button asChild variant="ghost" className="w-full text-slate-500 hover:text-slate-700" data-testid="left-menu-go-home-button">
-                  <Link to="/">Go to Home</Link>
-                </Button>
-              </div>
-            </Card>
-          </aside>
+          <SidebarMenu
+            productLabel={productLabel}
+            activeSection={activeSection}
+            onSectionSelect={handleSectionSelect}
+            sidebarProductInput={sidebarProductInput}
+            onSidebarInputChange={setSidebarProductInput}
+            onSidebarSearch={handleSidebarSearch}
+          />
 
           <section className="space-y-4" data-testid="dashboard-report-content">
             {isAuthenticated && (

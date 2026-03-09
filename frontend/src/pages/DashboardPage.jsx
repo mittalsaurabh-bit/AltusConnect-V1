@@ -327,9 +327,15 @@ export default function DashboardPage() {
         import_growth_5_year_percent: demand.import_growth_5_year_percent || 25,
         import_cagr_percent: demand.import_cagr_percent || trade.market_cagr_percent || 5,
         import_trend_10_years: demand.import_trend_10_years || [],
+        // New LLM-generated fields
+        top_consumer_countries: demand.top_consumer_countries || [],
+        key_market_trends: demand.key_market_trends || [],
+        top_importing_countries: demand.top_importing_countries || [],
+        import_trends_analysis: demand.import_trends_analysis || "",
         fastest_growing_markets: demand.fastest_growing_markets || [],
+        import_dependent_countries: demand.import_dependent_countries || [],
+        import_dependency: demand.import_dependency || demand.import_dependent_countries || [],
         seasonal_demand: demand.seasonal_demand || [],
-        import_dependency: demand.import_dependency || [],
         demand_score_global: 4,
         demand_score_growth: 3,
         demand_score_dependency: 4,
@@ -337,9 +343,14 @@ export default function DashboardPage() {
         overall_demand_score: demand.demand_score || 8,
       },
       competitive_landscape: {
+        // New LLM-generated fields
+        global_production_overview: competitive.global_production_overview || "",
+        top_producing_countries: competitive.top_producing_countries || [],
+        top_exporting_countries_llm: competitive.top_exporting_countries || [],
+        // Existing fields
         global_export_value_billion: competitive.global_export_value_billion || trade.total_export_value || 10,
         exporting_countries_count: competitive.exporting_countries_count || 100,
-        top_exporter: competitive.top_exporter || trade.top_exporting_countries?.[0]?.country || "Unknown",
+        top_exporter: competitive.top_exporter || competitive.top_producing_countries?.[0]?.country || trade.top_exporting_countries?.[0]?.country || "Unknown",
         top_5_exporters_share: competitive.supply_concentration_top3 ? competitive.supply_concentration_top3 + 15 : 75,
         export_trend_10_years: competitive.export_trend_10_years || [],
         market_share_distribution: competitive.market_share_distribution || [],
@@ -886,195 +897,181 @@ export default function DashboardPage() {
 
                 {/* GLOBAL DEMAND INTELLIGENCE SECTION */}
                 <SectionCard activeSection={activeSection} id="global_demand_intelligence" title="Global Demand Intelligence">
-                  <p className="text-slate-600 mb-4">
-                    This section provides insights into global import demand for {productLabel}, helping exporters understand market size, growth patterns, and where opportunities exist.
+                  <p className="text-slate-600 mb-6">
+                    This section provides comprehensive insights into global demand for {productLabel}, helping exporters identify top consumer markets, understand import trends, and target high-growth opportunities.
                   </p>
 
-                  {/* Global Import Snapshot - Removed Avg Price & Countries */}
-                  <div className="p-4 bg-gradient-to-r from-blue-50 to-slate-50 rounded-lg border border-slate-200 mb-6" data-testid="import-snapshot">
-                    <h3 className="text-lg font-semibold text-slate-800 mb-2">Global Import Snapshot</h3>
-                    <p className="text-xs text-slate-500 mb-4">Key metrics showing the overall size and momentum of global imports for {productLabel}.</p>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="bg-white p-4 rounded-lg border border-slate-100 text-center">
-                        <p className="text-xs text-slate-500">Global Import Value</p>
-                        <p className="text-2xl font-bold text-blue-700">${(report.global_demand_intelligence?.global_import_value_billion || total_import).toFixed(2)}B</p>
-                        <p className="text-xs text-slate-400 mt-1">Total annual imports worldwide</p>
-                      </div>
-                      <div className="bg-white p-4 rounded-lg border border-slate-100 text-center">
-                        <p className="text-xs text-slate-500">Import Volume</p>
-                        <p className="text-2xl font-bold text-green-700">{report.global_demand_intelligence?.global_import_volume_million_tons || "N/A"}M Tons</p>
-                        <p className="text-xs text-slate-400 mt-1">Annual quantity traded globally</p>
-                      </div>
+                  {/* 1. TOP CONSUMER COUNTRIES (TOP 10) */}
+                  <div className="mb-8">
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className="w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold">1</div>
+                      <h3 className="text-xl font-semibold text-slate-800">Top Consumer Countries (Top 10)</h3>
                     </div>
-                  </div>
-
-                  {/* Import Value & Growth Charts */}
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-                    {/* 10-Year Import Trend */}
-                    <div data-testid="import-trend-chart">
-                      <h3 className="text-lg font-semibold text-slate-800 border-b pb-2 mb-2">Import Value Trend (10 Years)</h3>
-                      <p className="text-xs text-slate-500 mb-3">Historical import values show how demand has evolved over the past decade.</p>
-                      <div className="h-64">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <BarChart data={report.global_demand_intelligence?.import_trend_10_years || []}>
-                            <XAxis dataKey="year" tick={{ fontSize: 10 }} />
-                            <YAxis tick={{ fontSize: 10 }} tickFormatter={(v) => `$${v}B`} />
-                            <Tooltip formatter={(value) => [`$${value}B`, "Import Value"]} />
-                            <Bar dataKey="import_value_usd_billion" fill="#3b82f6" radius={[4, 4, 0, 0]} />
-                          </BarChart>
-                        </ResponsiveContainer>
-                      </div>
-                    </div>
-
-                    {/* Growth Indicators */}
-                    <div data-testid="growth-indicators">
-                      <h3 className="text-lg font-semibold text-slate-800 border-b pb-2 mb-2">Import Growth</h3>
-                      <p className="text-xs text-slate-500 mb-3">Growth metrics indicate market expansion and future potential.</p>
-                      <div className="space-y-4">
-                        <div className="p-4 bg-green-50 rounded-lg border border-green-200">
-                          <div className="flex items-center justify-between">
-                            <div>
-                              <span className="text-sm font-medium text-slate-700">5-Year Growth</span>
-                              <p className="text-xs text-slate-500">Cumulative growth over 5 years</p>
-                            </div>
-                            <span className="text-2xl font-bold text-green-600">
-                              ▲ {report.global_demand_intelligence?.import_growth_5_year_percent || 22}%
-                            </span>
-                          </div>
-                        </div>
-                        <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
-                          <div className="flex items-center justify-between">
-                            <div>
-                              <span className="text-sm font-medium text-slate-700">CAGR</span>
-                              <p className="text-xs text-slate-500">Compound Annual Growth Rate</p>
-                            </div>
-                            <span className="text-2xl font-bold text-blue-600">
-                              {report.global_demand_intelligence?.import_cagr_percent || 4.1}%
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Fastest Growing Markets */}
-                  <div className="mb-6" data-testid="fastest-growing">
-                    <h3 className="text-lg font-semibold text-slate-800 border-b pb-2 mb-2">Fastest Growing Markets</h3>
-                    <p className="text-xs text-slate-500 mb-3">Countries with the highest import growth rates represent emerging opportunities for early market entry.</p>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      {(report.global_demand_intelligence?.fastest_growing_markets || []).slice(0, 6).map((market, idx) => (
-                        <div key={idx} className="p-4 bg-green-50 border border-green-200 rounded-lg">
-                          <div className="flex items-center justify-between mb-2">
-                            <span className="font-semibold text-slate-800">{market.country}</span>
-                            <span className="text-lg font-bold text-green-600">▲{market.growth_percent}%</span>
-                          </div>
-                          <p className="text-xs text-slate-500">Import Value: ${market.import_value_million}M</p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Import Dependency Analysis */}
-                  <div className="mb-6" data-testid="import-dependency">
-                    <h3 className="text-lg font-semibold text-slate-800 border-b pb-2 mb-2">Import Dependency Analysis</h3>
-                    <p className="text-xs text-slate-500 mb-3">Markets with high import dependency have limited domestic production, making them more reliant on imports and easier to enter.</p>
-                    <div className="space-y-3">
-                      {(report.global_demand_intelligence?.import_dependency || []).slice(0, 5).map((item, idx) => (
-                        <div key={idx} className="flex items-center gap-3 p-3 bg-slate-50 rounded-lg">
-                          <span className="w-24 text-sm font-medium text-slate-700">{item.country}</span>
-                          <div className="flex-1 bg-slate-200 rounded-full h-4 overflow-hidden">
-                            <div 
-                              className={`h-full rounded-full ${item.dependency_percent > 80 ? 'bg-green-500' : item.dependency_percent > 50 ? 'bg-blue-500' : 'bg-slate-400'}`}
-                              style={{ width: `${item.dependency_percent}%` }}
-                            />
-                          </div>
-                          <span className="w-16 text-sm font-bold text-slate-700">{item.dependency_percent}%</span>
-                          <span className="text-xs text-slate-400 w-20">({item.domestic_production} domestic)</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Demand Opportunity Score with Explanation */}
-                  <div className="p-5 bg-gradient-to-r from-green-50 to-blue-50 rounded-lg border border-green-200" data-testid="demand-opportunity-score">
-                    <h3 className="text-lg font-semibold text-slate-800 mb-2">Demand Opportunity Score</h3>
                     <p className="text-sm text-slate-600 mb-4">
-                      The Demand Opportunity Score is a composite metric that helps exporters evaluate the overall attractiveness of global demand for {productLabel}. 
-                      It combines multiple factors to give a single score out of 10.
+                      Countries ranked by consumption volume and market value for {productLabel}.
                     </p>
-                    
-                    {/* Score Components with Explanations */}
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-                      <div className="bg-white p-3 rounded-lg border border-slate-200 text-center">
-                        <p className="text-xs text-slate-500 mb-1">Global Demand</p>
-                        <div className="flex justify-center gap-1 mb-1">
-                          {[1, 2, 3, 4].map(i => (
-                            <span key={i} className={`text-lg ${i <= (report.global_demand_intelligence?.demand_score_global || 3) ? 'text-yellow-500' : 'text-slate-300'}`}>★</span>
+                    <div className="overflow-x-auto mb-4">
+                      <table className="w-full text-left text-sm">
+                        <thead className="border-b border-slate-200 bg-blue-50 text-slate-600">
+                          <tr>
+                            <th className="py-3 px-4">Rank</th>
+                            <th className="py-3 px-4">Country</th>
+                            <th className="py-3 px-4">Market Size</th>
+                            <th className="py-3 px-4">Notes</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(progressiveData?.demand_intelligence?.top_consumer_countries || report.global_demand_intelligence?.top_consumer_countries || []).slice(0, 10).map((c, index) => (
+                            <tr key={`consumer-${index}`} className="border-b border-slate-100 hover:bg-blue-50">
+                              <td className="py-3 px-4 font-bold text-blue-600">{c.rank || index + 1}</td>
+                              <td className="py-3 px-4 font-semibold text-slate-800">{c.country}</td>
+                              <td className="py-3 px-4 text-green-700 font-medium">{c.market_size}</td>
+                              <td className="py-3 px-4 text-xs text-slate-600">{c.notes}</td>
+                            </tr>
                           ))}
-                        </div>
-                        <p className="text-xs text-slate-400">Market size & volume</p>
-                      </div>
-                      <div className="bg-white p-3 rounded-lg border border-slate-200 text-center">
-                        <p className="text-xs text-slate-500 mb-1">Market Growth</p>
-                        <div className="flex justify-center gap-1 mb-1">
-                          {[1, 2, 3, 4].map(i => (
-                            <span key={i} className={`text-lg ${i <= (report.global_demand_intelligence?.demand_score_growth || 3) ? 'text-yellow-500' : 'text-slate-300'}`}>★</span>
-                          ))}
-                        </div>
-                        <p className="text-xs text-slate-400">Import growth trend</p>
-                      </div>
-                      <div className="bg-white p-3 rounded-lg border border-slate-200 text-center">
-                        <p className="text-xs text-slate-500 mb-1">Import Dependency</p>
-                        <div className="flex justify-center gap-1 mb-1">
-                          {[1, 2, 3, 4].map(i => (
-                            <span key={i} className={`text-lg ${i <= (report.global_demand_intelligence?.demand_score_dependency || 3) ? 'text-yellow-500' : 'text-slate-300'}`}>★</span>
-                          ))}
-                        </div>
-                        <p className="text-xs text-slate-400">Reliance on imports</p>
-                      </div>
-                      <div className="bg-white p-3 rounded-lg border border-slate-200 text-center">
-                        <p className="text-xs text-slate-500 mb-1">Market Stability</p>
-                        <div className="flex justify-center gap-1 mb-1">
-                          {[1, 2, 3, 4].map(i => (
-                            <span key={i} className={`text-lg ${i <= (report.global_demand_intelligence?.demand_score_stability || 3) ? 'text-yellow-500' : 'text-slate-300'}`}>★</span>
-                          ))}
-                        </div>
-                        <p className="text-xs text-slate-400">Demand consistency</p>
-                      </div>
+                        </tbody>
+                      </table>
                     </div>
-                    
-                    {/* Overall Score */}
-                    <div className="text-center p-4 bg-white rounded-lg border border-green-200 mb-4">
-                      <p className="text-sm text-slate-600 mb-1">Overall Demand Opportunity Score</p>
-                      <p className="text-4xl font-bold text-green-600">{report.global_demand_intelligence?.overall_demand_score || 8.3} <span className="text-xl text-slate-400">/ 10</span></p>
+                  </div>
+
+                  {/* 2. KEY MARKET TRENDS */}
+                  <div className="mb-8">
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className="w-10 h-10 rounded-full bg-green-600 text-white flex items-center justify-center font-bold">2</div>
+                      <h3 className="text-xl font-semibold text-slate-800">Key Market Trends</h3>
                     </div>
-                    
-                    {/* Calculation Explanation */}
-                    <div className="p-4 bg-white rounded-lg border border-slate-200">
-                      <h4 className="font-semibold text-slate-800 mb-2">How is this score calculated?</h4>
-                      <p className="text-sm text-slate-600 mb-3">
-                        The Demand Opportunity Score weighs four key factors that indicate market attractiveness for exporters:
-                      </p>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                        <div className="flex items-start gap-2">
-                          <span className="text-blue-500 font-bold">30%</span>
-                          <div><span className="font-medium">Global Demand:</span> Size of global imports and number of active buying markets.</div>
+                    <p className="text-sm text-slate-600 mb-4">
+                      Main factors driving global demand for {productLabel}.
+                    </p>
+                    <div className="space-y-3">
+                      {(progressiveData?.demand_intelligence?.key_market_trends || report.global_demand_intelligence?.key_market_trends || [
+                        "Growing health consciousness driving demand",
+                        "Increasing preference for organic products",
+                        "Rising demand in food processing industry",
+                      ]).map((trend, index) => (
+                        <div key={`trend-${index}`} className="flex items-start gap-3 p-3 bg-green-50 rounded-lg border border-green-100">
+                          <span className="flex-shrink-0 w-6 h-6 rounded-full bg-green-600 text-white flex items-center justify-center text-xs font-bold">{index + 1}</span>
+                          <p className="text-sm text-slate-700">{trend}</p>
                         </div>
-                        <div className="flex items-start gap-2">
-                          <span className="text-green-500 font-bold">25%</span>
-                          <div><span className="font-medium">Market Growth:</span> Historical growth rate (CAGR) and 5-year import trends.</div>
-                        </div>
-                        <div className="flex items-start gap-2">
-                          <span className="text-orange-500 font-bold">25%</span>
-                          <div><span className="font-medium">Import Dependency:</span> Markets with low domestic production that rely heavily on imports.</div>
-                        </div>
-                        <div className="flex items-start gap-2">
-                          <span className="text-purple-500 font-bold">20%</span>
-                          <div><span className="font-medium">Market Stability:</span> Consistency of demand patterns and low volatility in import values.</div>
-                        </div>
-                      </div>
-                      <p className="text-xs text-slate-500 mt-3">
-                        A score above 7.0 indicates strong export potential. Scores above 8.5 suggest excellent market conditions for new entrants.
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 3. TOP IMPORTING COUNTRIES (TOP 10) */}
+                  <div className="mb-8">
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className="w-10 h-10 rounded-full bg-orange-600 text-white flex items-center justify-center font-bold">3</div>
+                      <h3 className="text-xl font-semibold text-slate-800">Top Importing Countries (Top 10)</h3>
+                    </div>
+                    <p className="text-sm text-slate-600 mb-4">
+                      Countries with highest import volume and value for {productLabel}.
+                    </p>
+                    <div className="overflow-x-auto mb-4">
+                      <table className="w-full text-left text-sm">
+                        <thead className="border-b border-slate-200 bg-orange-50 text-slate-600">
+                          <tr>
+                            <th className="py-3 px-4">Country</th>
+                            <th className="py-3 px-4">Import Volume</th>
+                            <th className="py-3 px-4">Import Value</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(progressiveData?.demand_intelligence?.top_importing_countries || report.global_demand_intelligence?.top_importing_countries || []).slice(0, 10).map((c, index) => (
+                            <tr key={`import-${index}`} className="border-b border-slate-100 hover:bg-orange-50">
+                              <td className="py-3 px-4 font-semibold text-orange-700">{c.country}</td>
+                              <td className="py-3 px-4">{c.import_volume}</td>
+                              <td className="py-3 px-4 text-green-700 font-medium">{c.import_value}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  {/* 4. IMPORT TRENDS (LAST 10 YEARS) */}
+                  <div className="mb-8">
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className="w-10 h-10 rounded-full bg-purple-600 text-white flex items-center justify-center font-bold">4</div>
+                      <h3 className="text-xl font-semibold text-slate-800">Import Trends (Last 10 Years)</h3>
+                    </div>
+                    <p className="text-slate-700 bg-purple-50 border border-purple-200 rounded-lg p-4">
+                      {progressiveData?.demand_intelligence?.import_trends_analysis || report.global_demand_intelligence?.import_trends_analysis || `Global imports of ${productLabel} have shown consistent growth over the past decade, driven by increasing consumption in developed markets and growing demand from emerging economies.`}
+                    </p>
+                  </div>
+
+                  {/* 5. FASTEST GROWING IMPORT MARKETS */}
+                  <div className="mb-8">
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className="w-10 h-10 rounded-full bg-teal-600 text-white flex items-center justify-center font-bold">5</div>
+                      <h3 className="text-xl font-semibold text-slate-800">Fastest Growing Import Markets</h3>
+                    </div>
+                    <p className="text-sm text-slate-600 mb-4">
+                      Countries where {productLabel} imports are growing the fastest.
+                    </p>
+                    <div className="overflow-x-auto mb-4">
+                      <table className="w-full text-left text-sm">
+                        <thead className="border-b border-slate-200 bg-teal-50 text-slate-600">
+                          <tr>
+                            <th className="py-3 px-4">Country</th>
+                            <th className="py-3 px-4">Growth Rate</th>
+                            <th className="py-3 px-4">Reason for Growth</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(progressiveData?.demand_intelligence?.fastest_growing_markets || report.global_demand_intelligence?.fastest_growing_markets || []).slice(0, 10).map((m, index) => (
+                            <tr key={`growth-${index}`} className="border-b border-slate-100 hover:bg-teal-50">
+                              <td className="py-3 px-4 font-semibold text-teal-700">{m.country}</td>
+                              <td className="py-3 px-4">
+                                <span className="text-green-600 font-bold">▲ {m.growth_rate || `${m.growth_percent}%`}</span>
+                              </td>
+                              <td className="py-3 px-4 text-xs text-slate-600">{m.reason}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  {/* 6. IMPORT-DEPENDENT COUNTRIES */}
+                  <div className="mb-4">
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className="w-10 h-10 rounded-full bg-red-600 text-white flex items-center justify-center font-bold">6</div>
+                      <h3 className="text-xl font-semibold text-slate-800">Import-Dependent Countries</h3>
+                    </div>
+                    <p className="text-sm text-slate-600 mb-4">
+                      Countries where domestic production is limited and imports dominate supply - these represent high-opportunity export markets.
+                    </p>
+                    <div className="overflow-x-auto mb-4">
+                      <table className="w-full text-left text-sm">
+                        <thead className="border-b border-slate-200 bg-red-50 text-slate-600">
+                          <tr>
+                            <th className="py-3 px-4">Country</th>
+                            <th className="py-3 px-4">Import Dependency</th>
+                            <th className="py-3 px-4">Opportunity Level</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(progressiveData?.demand_intelligence?.import_dependent_countries || report.global_demand_intelligence?.import_dependent_countries || []).slice(0, 10).map((d, index) => (
+                            <tr key={`depend-${index}`} className="border-b border-slate-100 hover:bg-red-50">
+                              <td className="py-3 px-4 font-semibold text-slate-800">{d.country}</td>
+                              <td className="py-3 px-4">
+                                <span className="text-red-600 font-bold">{d.import_dependency}</span>
+                              </td>
+                              <td className="py-3 px-4">
+                                <span className={`px-2 py-1 rounded text-xs font-medium ${
+                                  d.opportunity_level === "High" ? "bg-green-100 text-green-700" :
+                                  d.opportunity_level === "Medium" ? "bg-yellow-100 text-yellow-700" :
+                                  "bg-slate-100 text-slate-700"
+                                }`}>{d.opportunity_level}</span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
+                      <p className="text-xs text-red-800">
+                        <span className="font-semibold">Opportunity:</span> High import-dependency countries have limited local production, making them more receptive to imports and easier markets to enter for {productLabel} exporters.
                       </p>
                     </div>
                   </div>
@@ -1082,183 +1079,92 @@ export default function DashboardPage() {
 
                 {/* COMPETITIVE LANDSCAPE SECTION */}
                 <SectionCard activeSection={activeSection} id="competitive_landscape" title="Competitive Landscape">
-                  <p className="text-slate-700 mb-4">
-                    Understanding the competitive landscape for {productLabel} helps exporters identify where competition is weak and where supply gaps create opportunities. This section focuses on identifying high-opportunity markets through buyer-supplier gap analysis.
+                  <p className="text-slate-600 mb-6">
+                    This section provides comprehensive insights into the competitive landscape for {productLabel}, including global production overview, top producing countries, and major exporters.
                   </p>
 
-                  {/* Top Exporting Countries with Market Share */}
-                  <div className="mb-6" data-testid="top-exporters-bars">
-                    <h3 className="text-lg font-semibold text-slate-800 border-b pb-2 mb-3">Top Exporting Countries</h3>
-                    <p className="text-xs text-slate-500 mb-3">Shows where {productLabel} supply originates globally and the market share of major exporters.</p>
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        {report.top_exporting_countries.slice(0, 6).map((country, idx) => (
-                          <div key={idx} className="flex items-center gap-3">
-                            <span className="w-20 text-sm text-slate-700 truncate">{country.country}</span>
-                            <div className="flex-1 bg-slate-100 rounded-full h-5 overflow-hidden">
-                              <div 
-                                className="bg-gradient-to-r from-orange-500 to-orange-600 h-full rounded-full flex items-center justify-end pr-2"
-                                style={{ width: `${Math.min(country.share_percent * 3, 100)}%` }}
-                              >
-                                <span className="text-xs text-white font-medium">${country.export_value_usd_billion}B</span>
-                              </div>
-                            </div>
-                            <span className="w-12 text-sm font-medium text-slate-700 text-right">{country.share_percent}%</span>
-                          </div>
-                        ))}
-                      </div>
-                      
-                      {/* Market Share Distribution (Donut) */}
-                      <div data-testid="market-share-donut">
-                        <p className="text-xs text-slate-500 mb-2">Market share shows whether the {productLabel} market is fragmented or dominated by few suppliers.</p>
-                        <div className="h-48">
-                          <ResponsiveContainer width="100%" height="100%">
-                            <PieChart>
-                              <Pie 
-                                data={report.competitive_landscape?.market_share_distribution || []} 
-                                dataKey="share" 
-                                nameKey="segment" 
-                                cx="50%" 
-                                cy="50%" 
-                                innerRadius={40}
-                                outerRadius={70}
-                              >
-                                {(report.competitive_landscape?.market_share_distribution || []).map((entry, index) => (
-                                  <Cell key={`donut-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
-                                ))}
-                              </Pie>
-                              <Tooltip formatter={(value) => `${value}%`} />
-                              <Legend wrapperStyle={{ fontSize: '10px' }} />
-                            </PieChart>
-                          </ResponsiveContainer>
-                        </div>
-                      </div>
+                  {/* 1. GLOBAL PRODUCTION OVERVIEW */}
+                  <div className="mb-8">
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className="w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold">1</div>
+                      <h3 className="text-xl font-semibold text-slate-800">Global Production Overview</h3>
                     </div>
+                    <p className="text-slate-700 bg-blue-50 border border-blue-200 rounded-lg p-4">
+                      {progressiveData?.competitive_landscape?.global_production_overview || report.competitive_landscape?.global_production_overview || `${productLabel} production is concentrated in a few key regions, with significant supply from Asia. The supply chain involves multiple stages from cultivation/extraction to processing and export, with quality and compliance requirements becoming increasingly important for market access.`}
+                    </p>
                   </div>
 
-                  {/* Buyer-Supplier Gap Analysis (Expanded to 10+ countries) */}
-                  <div className="mb-6 p-4 bg-green-50 rounded-lg border border-green-200" data-testid="buyer-supplier-gap">
-                    <h3 className="text-lg font-semibold text-slate-800 mb-2">Buyer–Supplier Gap Analysis (Opportunity Engine)</h3>
+                  {/* 2. TOP PRODUCING COUNTRIES (TOP 10) */}
+                  <div className="mb-8">
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className="w-10 h-10 rounded-full bg-green-600 text-white flex items-center justify-center font-bold">2</div>
+                      <h3 className="text-xl font-semibold text-slate-800">Top Producing Countries (Top 10)</h3>
+                    </div>
                     <p className="text-sm text-slate-600 mb-4">
-                      This analysis compares import demand against local production capacity to identify supply gaps across global markets. Countries with large supply gaps and high import dependency represent the strongest export opportunities for {productLabel} suppliers. The analysis covers both <span className="font-semibold text-green-700">end-user markets</span> (direct consumers/processors) and <span className="font-semibold text-blue-700">trading/re-exporting hubs</span> (distribution centers that import and redistribute).
+                      Countries ranked by production volume and their share of global {productLabel} production.
                     </p>
-                    <div className="overflow-x-auto">
+                    <div className="overflow-x-auto mb-4">
                       <table className="w-full text-left text-sm">
-                        <thead className="border-b border-green-300 text-slate-600">
+                        <thead className="border-b border-slate-200 bg-green-50 text-slate-600">
                           <tr>
-                            <th className="py-2 px-2">Country</th>
-                            <th className="py-2 px-2">Market Type</th>
-                            <th className="py-2 px-2">Import Demand</th>
-                            <th className="py-2 px-2">Domestic Supply</th>
-                            <th className="py-2 px-2">Supply Gap</th>
-                            <th className="py-2 px-2">Opportunity</th>
+                            <th className="py-3 px-4">Country</th>
+                            <th className="py-3 px-4">Production Volume</th>
+                            <th className="py-3 px-4">% Global Share</th>
                           </tr>
                         </thead>
                         <tbody>
-                          {/* Extended list with 10+ countries including end-user and trading/re-exporting hubs */}
-                          {[
-                            { country: "UAE", type: "Trading Hub", demand: 420, supply: "None", gap: "High Opportunity", score: 9 },
-                            { country: "Singapore", type: "Re-export Hub", demand: 380, supply: "None", gap: "High Opportunity", score: 9 },
-                            { country: "Netherlands", type: "Re-export Hub", demand: 850, supply: "Low", gap: "High Opportunity", score: 8 },
-                            { country: "Vietnam", type: "End User", demand: 320, supply: "Low", gap: "High Opportunity", score: 8 },
-                            { country: "Hong Kong", type: "Trading Hub", demand: 290, supply: "None", gap: "High Opportunity", score: 8 },
-                            { country: "Mexico", type: "End User", demand: 480, supply: "Moderate", gap: "Medium Opportunity", score: 7 },
-                            { country: "Poland", type: "End User", demand: 350, supply: "Low", gap: "Medium Opportunity", score: 7 },
-                            { country: "Belgium", type: "Re-export Hub", demand: 520, supply: "Moderate", gap: "Medium Opportunity", score: 7 },
-                            { country: "Turkey", type: "End User", demand: 410, supply: "Moderate", gap: "Medium Opportunity", score: 6 },
-                            { country: "Indonesia", type: "End User", demand: 380, supply: "Moderate", gap: "Medium Opportunity", score: 6 },
-                            { country: "Germany", type: "End User", demand: 950, supply: "High", gap: "Low Opportunity", score: 5 },
-                            { country: "China", type: "End User", demand: 820, supply: "High", gap: "Saturated", score: 3 },
-                          ].map((gap, idx) => (
-                            <tr key={idx} className="border-b border-green-100">
-                              <td className="py-2 px-2 font-medium">{gap.country}</td>
-                              <td className="py-2 px-2">
-                                <span className={`px-2 py-0.5 rounded text-xs font-medium ${gap.type === "Trading Hub" || gap.type === "Re-export Hub" ? "bg-blue-100 text-blue-700" : "bg-green-100 text-green-700"}`}>
-                                  {gap.type}
-                                </span>
+                          {(progressiveData?.competitive_landscape?.top_producing_countries || report.competitive_landscape?.top_producing_countries || []).slice(0, 10).map((p, index) => (
+                            <tr key={`prod-${index}`} className="border-b border-slate-100 hover:bg-green-50">
+                              <td className="py-3 px-4 font-semibold text-green-700">{p.country}</td>
+                              <td className="py-3 px-4">{p.production_volume}</td>
+                              <td className="py-3 px-4">
+                                <div className="flex items-center gap-2">
+                                  <div className="w-20 bg-slate-100 rounded-full h-2">
+                                    <div className="bg-green-600 h-2 rounded-full" style={{ width: `${Math.min(p.global_share_percent, 100)}%` }}></div>
+                                  </div>
+                                  <span className="font-medium text-slate-700">{p.global_share_percent?.toFixed(1) || 0}%</span>
+                                </div>
                               </td>
-                              <td className="py-2 px-2">${gap.demand}M</td>
-                              <td className="py-2 px-2">{gap.supply}</td>
-                              <td className="py-2 px-2">
-                                <span className="px-2 py-0.5 rounded text-xs font-medium text-white" style={{ backgroundColor: OPPORTUNITY_COLORS[gap.gap] || "#94a3b8" }}>
-                                  {gap.gap}
-                                </span>
-                              </td>
-                              <td className="py-2 px-2 font-bold text-green-700">{gap.score}/10</td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
                     </div>
-                    <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="p-3 bg-green-100 rounded-lg">
-                        <h4 className="text-sm font-semibold text-green-800 mb-1">End User Markets</h4>
-                        <p className="text-xs text-green-700">Countries where {productLabel} is consumed or processed locally. These markets offer stable, long-term demand and direct buyer relationships.</p>
-                      </div>
-                      <div className="p-3 bg-blue-100 rounded-lg">
-                        <h4 className="text-sm font-semibold text-blue-800 mb-1">Trading / Re-exporting Hubs</h4>
-                        <p className="text-xs text-blue-700">Major distribution centers that import and redistribute to surrounding regions. Lower barriers to entry but may have more competitive pricing dynamics.</p>
-                      </div>
-                    </div>
-                    <p className="text-xs text-slate-500 mt-3">
-                      <strong>Key insight:</strong> High Demand + Low Supply = Best Export Opportunity. Prioritize "High Opportunity" markets for faster market penetration. Trading hubs can serve as stepping stones to multiple regional markets.
-                    </p>
                   </div>
 
-                  {/* Competition Intensity Score with Detailed Explanation */}
-                  <div className="p-5 bg-gradient-to-r from-red-50 to-orange-50 rounded-lg border border-red-200" data-testid="competition-score">
-                    <h3 className="text-lg font-semibold text-slate-800 mb-3">Competition Intensity Score</h3>
-                    
-                    {/* Score Explanation */}
-                    <div className="mb-4 p-4 bg-white rounded-lg border border-slate-200">
-                      <h4 className="text-sm font-semibold text-slate-700 mb-2">What does this score mean?</h4>
-                      <p className="text-sm text-slate-600 mb-3">
-                        The Competition Intensity Score measures how difficult it is to compete in the {productLabel} export market. A higher score indicates more competition, meaning exporters need stronger differentiation strategies to succeed.
-                      </p>
-                      <h4 className="text-sm font-semibold text-slate-700 mb-2">How is it calculated?</h4>
-                      <p className="text-sm text-slate-600 mb-2">
-                        The score is a weighted composite of three key factors:
-                      </p>
-                      <ul className="text-sm text-slate-600 space-y-1 pl-4">
-                        <li>• <strong>Number of Exporters (30%):</strong> More exporters = higher competition. Markets with 100+ active exporters score "High".</li>
-                        <li>• <strong>Supply Concentration (40%):</strong> If top 5 exporters control over 75% market share, it's harder for new entrants. Lower concentration = more opportunity.</li>
-                        <li>• <strong>Price Competition (30%):</strong> Wide price variance (premium vs budget suppliers) indicates price pressure. Narrow ranges suggest stable pricing.</li>
-                      </ul>
-                      <p className="text-xs text-slate-500 mt-3 italic">
-                        Score Range: 1-10. Below 4 = Low competition (easier entry). 4-6 = Medium. Above 6 = High competition (differentiation critical).
-                      </p>
+                  {/* 3. TOP EXPORTING COUNTRIES */}
+                  <div className="mb-4">
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className="w-10 h-10 rounded-full bg-orange-600 text-white flex items-center justify-center font-bold">3</div>
+                      <h3 className="text-xl font-semibold text-slate-800">Top Exporting Countries</h3>
                     </div>
-                    
-                    <div className="grid grid-cols-3 gap-4 mb-4">
-                      <div className="text-center p-3 bg-white rounded-lg border border-slate-100">
-                        <p className="text-xs text-slate-500 mb-1">Number of Exporters</p>
-                        <p className={`text-lg font-bold ${report.competitive_landscape?.competition_score_exporters === "High" ? "text-red-600" : report.competitive_landscape?.competition_score_exporters === "Medium" ? "text-orange-600" : "text-green-600"}`}>
-                          {report.competitive_landscape?.competition_score_exporters || "Medium"}
-                        </p>
-                        <p className="text-xs text-slate-400">{report.competitive_landscape?.exporting_countries_count || 95}+ countries</p>
-                      </div>
-                      <div className="text-center p-3 bg-white rounded-lg border border-slate-100">
-                        <p className="text-xs text-slate-500 mb-1">Supply Concentration</p>
-                        <p className={`text-lg font-bold ${report.competitive_landscape?.competition_score_concentration === "High" ? "text-red-600" : report.competitive_landscape?.competition_score_concentration === "Medium" ? "text-orange-600" : "text-green-600"}`}>
-                          {report.competitive_landscape?.competition_score_concentration || "Medium"}
-                        </p>
-                        <p className="text-xs text-slate-400">Top 5 = {report.competitive_landscape?.supply_concentration_top5 || 75}%</p>
-                      </div>
-                      <div className="text-center p-3 bg-white rounded-lg border border-slate-100">
-                        <p className="text-xs text-slate-500 mb-1">Price Competition</p>
-                        <p className={`text-lg font-bold ${report.competitive_landscape?.competition_score_price === "High" ? "text-red-600" : report.competitive_landscape?.competition_score_price === "Medium" ? "text-orange-600" : "text-green-600"}`}>
-                          {report.competitive_landscape?.competition_score_price || "High"}
-                        </p>
-                        <p className="text-xs text-slate-400">Price variance level</p>
-                      </div>
+                    <p className="text-sm text-slate-600 mb-4">
+                      Countries ranked by export volume and value for {productLabel}.
+                    </p>
+                    <div className="overflow-x-auto mb-4">
+                      <table className="w-full text-left text-sm">
+                        <thead className="border-b border-slate-200 bg-orange-50 text-slate-600">
+                          <tr>
+                            <th className="py-3 px-4">Country</th>
+                            <th className="py-3 px-4">Export Volume</th>
+                            <th className="py-3 px-4">Export Value</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(progressiveData?.competitive_landscape?.top_exporting_countries || report.competitive_landscape?.top_exporting_countries_llm || []).slice(0, 10).map((e, index) => (
+                            <tr key={`export-${index}`} className="border-b border-slate-100 hover:bg-orange-50">
+                              <td className="py-3 px-4 font-semibold text-orange-700">{e.country}</td>
+                              <td className="py-3 px-4">{e.export_volume}</td>
+                              <td className="py-3 px-4 text-green-700 font-medium">{e.export_value}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
-                    <div className="text-center p-4 bg-white rounded-lg border border-red-200">
-                      <p className="text-sm text-slate-600 mb-1">Overall Competition Level</p>
-                      <p className={`text-lg font-bold ${report.competitive_landscape?.competition_level === "Very High" || report.competitive_landscape?.competition_level === "High" ? "text-red-600" : "text-orange-600"}`}>
-                        {report.competitive_landscape?.competition_level || "HIGH"}
+                    <div className="p-3 bg-orange-50 border border-orange-200 rounded-lg">
+                      <p className="text-xs text-orange-800">
+                        <span className="font-semibold">Competitive Insight:</span> Understanding the export landscape helps identify where competition is concentrated. Markets with fewer dominant exporters may offer better entry opportunities for {productLabel}.
                       </p>
-                      <p className="text-4xl font-bold text-red-600 mt-2">{report.competitive_landscape?.overall_competition_score || 6.5} <span className="text-xl text-slate-400">/ 10</span></p>
-                      <p className="text-xs text-slate-500 mt-2">Higher score indicates more competitive market. Focus on quality differentiation, certifications, and niche positioning to stand out.</p>
                     </div>
                   </div>
                 </SectionCard>

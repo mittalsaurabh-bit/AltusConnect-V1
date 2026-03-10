@@ -440,6 +440,7 @@ REPORT_SECTIONS = [
     {"id": "trade_development", "name": "Trade Development Resources", "order": 5},
     {"id": "export_strategy", "name": "Export Strategy", "order": 6},
     {"id": "buyer_discovery", "name": "Customer List (Buyer Discovery)", "order": 7},
+    {"id": "altus_connect_help", "name": "How Altus Connect Can Help", "order": 8},
 ]
 
 
@@ -1993,6 +1994,10 @@ async def generate_section(payload: GenerateSectionRequest):
             section_data = await _generate_buyer_discovery_section(product_context, base_session_id)
             session["accumulated_data"]["buyer_discovery"] = section_data
         
+        elif section_id == "altus_connect_help":
+            section_data = await _generate_altus_connect_help_section(product_context, base_session_id)
+            session["accumulated_data"]["altus_connect_help"] = section_data
+        
         # Mark as completed
         session["sections"][section_id]["status"] = "completed"
         session["sections"][section_id]["data"] = section_data
@@ -2997,6 +3002,155 @@ def _default_buyer_discovery(product_name: str) -> dict:
         ],
         "trade_data_intelligence": [
             {"company": "Sample Importer 1", "country": "USA", "website": "importer.com", "import_volume": "Est. 10,000 MT/year", "notes": "Regular importer", "contact_person": "Buyer", "email": "buyer@importer.com"},
+        ],
+    }
+
+
+async def _get_altus_connect_help(product_name: str, known_hs_code: str, known_description: str, session_id: str) -> dict:
+    """LLM Call: Generate How Altus Connect Can Help section - product-specific export marketing report."""
+    hs_context = f" (HS Code: {known_hs_code})" if known_hs_code else ""
+    desc_context = f"\nProduct Description: {known_description}" if known_description else ""
+    
+    prompt = f"""You are a global trade intelligence analyst specializing in export marketing and buyer discovery.
+
+Product: {product_name}
+HS Code: {known_hs_code if known_hs_code else "Determine appropriate code"}
+{desc_context}
+
+Your task is to generate a product-specific export marketing report explaining how Altus Connect will help exporters of this product find international buyers.
+
+Important rules:
+- All industries, markets, buyer companies, and examples must be specific to "{product_name}".
+- Do not give generic industries or companies.
+- Identify realistic industries that actually use this product.
+- Identify countries that actually import this product based on trade patterns.
+- Example companies must be relevant buyers, distributors, importers, or manufacturers that use this product.
+- Ensure the report reads like a professional export intelligence document.
+
+Return JSON with the following structure:
+{{
+  "how_altus_helps": "3-4 sentences explaining how Altus Connect helps exporters of {product_name} reach international buyers and generate export inquiries.",
+  "buyer_generation_process": {{
+    "global_buyer_reach": "Explanation of how Altus Connect puts {product_name} in front of importers, distributors, wholesalers, and sourcing companies worldwide.",
+    "buyer_discovery": "Explanation of how we identify and reach out to companies that regularly import {product_name}.",
+    "market_intelligence": "Explanation of insights on global demand, key importing countries, pricing benchmarks, competitor activity.",
+    "export_marketing_support": "Explanation of how the company and product are promoted to targeted buyers."
+  }},
+  "industry_mapping": [
+    {{"industry": "Industry 1 that uses {product_name}", "usage": "One-line explanation of how {product_name} is used"}},
+    {{"industry": "Industry 2", "usage": "Usage explanation"}},
+    {{"industry": "Industry 3", "usage": "Usage explanation"}},
+    {{"industry": "Industry 4", "usage": "Usage explanation"}},
+    {{"industry": "Industry 5", "usage": "Usage explanation"}},
+    {{"industry": "Industry 6", "usage": "Usage explanation"}},
+    {{"industry": "Industry 7", "usage": "Usage explanation"}}
+  ],
+  "top_importing_countries": [
+    "Country 1", "Country 2", "Country 3", "Country 4", "Country 5",
+    "Country 6", "Country 7", "Country 8", "Country 9", "Country 10"
+  ],
+  "real_buyer_companies": [
+    {{"company": "Real Company 1", "country": "Country", "industry": "Industry sector", "type": "Importer/Distributor/Manufacturer/Trader", "website": "company.com"}},
+    {{"company": "Real Company 2", "country": "Country", "industry": "Industry", "type": "Type", "website": "website.com"}},
+    {{"company": "Real Company 3", "country": "Country", "industry": "Industry", "type": "Type", "website": "website.com"}},
+    {{"company": "Real Company 4", "country": "Country", "industry": "Industry", "type": "Type", "website": "website.com"}},
+    {{"company": "Real Company 5", "country": "Country", "industry": "Industry", "type": "Type", "website": "website.com"}},
+    {{"company": "Real Company 6", "country": "Country", "industry": "Industry", "type": "Type", "website": "website.com"}},
+    {{"company": "Real Company 7", "country": "Country", "industry": "Industry", "type": "Type", "website": "website.com"}},
+    {{"company": "Real Company 8", "country": "Country", "industry": "Industry", "type": "Type", "website": "website.com"}},
+    {{"company": "Real Company 9", "country": "Country", "industry": "Industry", "type": "Type", "website": "website.com"}},
+    {{"company": "Real Company 10", "country": "Country", "industry": "Industry", "type": "Type", "website": "website.com"}}
+  ],
+  "procurement_decision_makers": [
+    {{"role": "Procurement Manager", "description": "Responsible for sourcing {product_name} for company operations"}},
+    {{"role": "Strategic Sourcing Manager", "description": "Role description"}},
+    {{"role": "Raw Materials Buyer", "description": "Role description"}},
+    {{"role": "Category Manager", "description": "Role description"}},
+    {{"role": "Supply Chain Director", "description": "Role description"}}
+  ],
+  "export_marketing_outreach": {{
+    "direct_buyer_outreach": "Explanation of direct outreach to qualified buyers of {product_name}",
+    "distributor_partnerships": "Explanation of distributor network approach",
+    "trade_network_promotion": "Explanation of trade network promotion",
+    "supplier_introduction": "Explanation of supplier introduction email campaigns"
+  }},
+  "exporter_outcomes": [
+    "Reach thousands of global buyers actively seeking {product_name}",
+    "Generate qualified export leads and inquiries",
+    "Build long-term international partnerships",
+    "Expand global sales and market presence"
+  ]
+}}
+
+Return valid JSON only. All data must be specific to {product_name}."""
+    
+    return await _call_llm(session_id, prompt, max_tokens=4000)
+
+
+async def _generate_altus_connect_help_section(product_context: dict, session_id: str) -> dict:
+    """Generate How Altus Connect Can Help section with LLM."""
+    product_name = product_context["name"] if isinstance(product_context, dict) else product_context
+    known_hs_code = product_context.get("hs_code", "") if isinstance(product_context, dict) else ""
+    known_description = product_context.get("description", "") if isinstance(product_context, dict) else ""
+    
+    try:
+        llm_data = await _get_altus_connect_help(product_name, known_hs_code, known_description, f"{session_id}-altus-help")
+        
+        return {
+            "how_altus_helps": llm_data.get("how_altus_helps", f"Altus Connect helps exporters of {product_name} reach international buyers through targeted export marketing and buyer discovery."),
+            "buyer_generation_process": llm_data.get("buyer_generation_process", {}),
+            "industry_mapping": llm_data.get("industry_mapping", []),
+            "top_importing_countries": llm_data.get("top_importing_countries", []),
+            "real_buyer_companies": llm_data.get("real_buyer_companies", []),
+            "procurement_decision_makers": llm_data.get("procurement_decision_makers", []),
+            "export_marketing_outreach": llm_data.get("export_marketing_outreach", {}),
+            "exporter_outcomes": llm_data.get("exporter_outcomes", []),
+        }
+    
+    except Exception as e:
+        logger.warning(f"Altus Connect Help LLM call failed: {str(e)[:200]}. Using defaults.")
+        return _default_altus_connect_help(product_name)
+
+
+def _default_altus_connect_help(product_name: str) -> dict:
+    """Default Altus Connect Help if LLM fails."""
+    return {
+        "how_altus_helps": f"Altus Connect helps exporters of {product_name} reach international buyers through targeted export marketing, buyer discovery, and market intelligence services.",
+        "buyer_generation_process": {
+            "global_buyer_reach": f"Altus Connect puts your {product_name} in front of thousands of importers, distributors, wholesalers, and sourcing companies worldwide who actively procure this product category.",
+            "buyer_discovery": f"We identify and reach out to companies that regularly import {product_name}, helping generate genuine interest, leads, and inquiries from international buyers looking for reliable suppliers.",
+            "market_intelligence": f"Get insights on global demand for {product_name}, key importing countries, pricing benchmarks, competitor activity, and emerging opportunities in international markets.",
+            "export_marketing_support": f"Your company and {product_name} are promoted to targeted buyers through structured outreach, global trade databases, and buyer discovery systems designed to create export opportunities.",
+        },
+        "industry_mapping": [
+            {"industry": "Food & Beverage", "usage": f"{product_name} used as ingredient in food products"},
+            {"industry": "Pharmaceutical", "usage": f"Medicinal and health applications of {product_name}"},
+            {"industry": "Nutraceuticals", "usage": f"{product_name} in dietary supplements"},
+            {"industry": "Cosmetics & Personal Care", "usage": f"{product_name} in beauty and skincare products"},
+            {"industry": "Industrial Manufacturing", "usage": f"Industrial applications of {product_name}"},
+        ],
+        "top_importing_countries": ["United States", "Germany", "United Kingdom", "Japan", "UAE", "Netherlands", "France", "Canada", "Australia", "Singapore"],
+        "real_buyer_companies": [
+            {"company": "Sample Importer Co.", "country": "USA", "industry": "Food Processing", "type": "Importer", "website": "example.com"},
+        ],
+        "procurement_decision_makers": [
+            {"role": "Procurement Manager", "description": f"Responsible for sourcing {product_name} for company operations"},
+            {"role": "Strategic Sourcing Manager", "description": "Manages supplier relationships and contract negotiations"},
+            {"role": "Raw Materials Buyer", "description": "Handles day-to-day purchasing of raw materials"},
+            {"role": "Category Manager", "description": "Oversees specific product category procurement"},
+            {"role": "Supply Chain Director", "description": "Strategic decisions on supplier selection and partnerships"},
+        ],
+        "export_marketing_outreach": {
+            "direct_buyer_outreach": f"Direct outreach to qualified buyers and importers of {product_name} in target markets",
+            "distributor_partnerships": "Building partnerships with international distributors and trading companies",
+            "trade_network_promotion": "Promotion through global trade networks, B2B platforms, and industry databases",
+            "supplier_introduction": "Structured supplier introduction campaigns to decision-makers at target companies",
+        },
+        "exporter_outcomes": [
+            f"Reach thousands of global buyers actively seeking {product_name}",
+            "Generate qualified export leads and inquiries",
+            "Build long-term international partnerships",
+            "Expand global sales and market presence",
         ],
     }
 

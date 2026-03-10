@@ -272,6 +272,7 @@ export const generateExportReportPDF = (reportData, productName) => {
     { label: "Trade Development Resources", page: 8 },
     { label: "Export Strategy", page: 9 },
     { label: "Customer List (Buyer Discovery)", page: 10 },
+    { label: "How Altus Connect Can Help", page: 11 },
   ];
 
   addCoverPage(doc, productName);
@@ -597,6 +598,106 @@ export const generateExportReportPDF = (reportData, productName) => {
   doc.setFontSize(9);
   const noteText = doc.splitTextToSize("For detailed buyer lists including sample buyers, distributors, importers, and trade data intelligence with contact information, please view the full interactive report on Altus Connect or contact our export advisory team.", 160);
   doc.text(noteText, 25, yPos + 22);
+
+  addFooter(doc, pageNum);
+  pageNum++;
+
+  // CHAPTER 9: HOW ALTUS CONNECT CAN HELP (New Page)
+  doc.addPage();
+  yPos = addChapterHeader(doc, 9, "How Altus Connect Can Help");
+
+  const altusHelp = report.altus_connect_help || {};
+  
+  yPos = addParagraph(doc, safeText(altusHelp.how_altus_helps, `Altus Connect helps exporters of ${productName} reach international buyers through targeted export marketing, buyer discovery, and market intelligence services.`), yPos);
+  yPos += 5;
+
+  yPos = addSectionTitle(doc, "Buyer Generation Process", yPos);
+  const buyerGenProcess = altusHelp.buyer_generation_process || {};
+  autoTable(doc, {
+    startY: yPos,
+    head: [["Service", "Description"]],
+    body: [
+      ["Global Buyer Reach", safeText(buyerGenProcess.global_buyer_reach, `Connects ${productName} with global importers`).substring(0, 100)],
+      ["Buyer Discovery", safeText(buyerGenProcess.buyer_discovery, "Identifies companies that import this product").substring(0, 100)],
+      ["Market Intelligence", safeText(buyerGenProcess.market_intelligence, "Provides demand insights and pricing benchmarks").substring(0, 100)],
+      ["Export Marketing", safeText(buyerGenProcess.export_marketing_support, "Promotes to targeted buyers").substring(0, 100)],
+    ],
+    theme: "grid",
+    headStyles: { fillColor: COLORS.primary, fontSize: 9 },
+    bodyStyles: { fontSize: 8 },
+    margin: { left: 25, right: 25 },
+  });
+  yPos = doc.lastAutoTable.finalY + 15;
+
+  yPos = addSectionTitle(doc, "Target Industries & Markets", yPos);
+  const industryMapping = altusHelp.industry_mapping || [];
+  if (industryMapping.length > 0) {
+    autoTable(doc, {
+      startY: yPos,
+      head: [["Industry", "Product Usage"]],
+      body: industryMapping.slice(0, 6).map(ind => [
+        ind.industry || "Industry",
+        String(ind.usage || "").substring(0, 60),
+      ]),
+      theme: "grid",
+      headStyles: { fillColor: COLORS.primary, fontSize: 9 },
+      bodyStyles: { fontSize: 8 },
+      margin: { left: 25, right: 25 },
+    });
+    yPos = doc.lastAutoTable.finalY + 15;
+  }
+
+  // Top importing countries as a list
+  const topCountries = altusHelp.top_importing_countries || [];
+  if (topCountries.length > 0) {
+    doc.setFontSize(10);
+    doc.setTextColor(...COLORS.dark);
+    doc.setFont("helvetica", "bold");
+    doc.text("Top Importing Countries:", 25, yPos);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.text(topCountries.slice(0, 10).join(", "), 25, yPos + 8);
+    yPos += 20;
+  }
+
+  const checkAltus = checkPageBreak(doc, yPos, 100, pageNum);
+  yPos = checkAltus.yPos;
+  if (checkAltus.pageNum > pageNum) {
+    pageNum = checkAltus.pageNum;
+  }
+
+  yPos = addSectionTitle(doc, "Identified Buyer Companies", yPos);
+  const buyerCompanies = altusHelp.real_buyer_companies || [];
+  if (buyerCompanies.length > 0) {
+    autoTable(doc, {
+      startY: yPos,
+      head: [["Company", "Country", "Industry", "Type", "Website"]],
+      body: buyerCompanies.slice(0, 8).map(buyer => [
+        buyer.company || "Company",
+        buyer.country || "",
+        String(buyer.industry || "").substring(0, 25),
+        buyer.type || "",
+        buyer.website || "",
+      ]),
+      theme: "grid",
+      headStyles: { fillColor: COLORS.primary, fontSize: 8 },
+      bodyStyles: { fontSize: 7 },
+      margin: { left: 15, right: 15 },
+    });
+    yPos = doc.lastAutoTable.finalY + 15;
+  }
+
+  // Exporter outcomes
+  const outcomes = altusHelp.exporter_outcomes || [];
+  if (outcomes.length > 0) {
+    yPos = addSectionTitle(doc, "Outcomes for Your Business", yPos);
+    outcomes.slice(0, 4).forEach((outcome, idx) => {
+      doc.setFontSize(9);
+      doc.setTextColor(...COLORS.dark);
+      doc.text(`• ${outcome}`, 30, yPos);
+      yPos += 8;
+    });
+  }
 
   addFooter(doc, pageNum);
   pageNum++;

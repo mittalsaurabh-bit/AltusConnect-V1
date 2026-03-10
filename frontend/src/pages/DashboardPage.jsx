@@ -270,12 +270,12 @@ export default function DashboardPage() {
       executive_summary: basics.executive_summary || `${productName} presents significant global export potential.`,
       product_overview: basics.product_summary || basics.product_description || `${productName} is a globally traded commodity.`,
       product_overview_data: {
-        hs_code_primary: basics.hs_code || "000000",
+        hs_code_primary: basics.hs_code_primary || basics.hs_code || "000000",
         hs_code_alternate: [],
         hs_code_hierarchy: basics.hs_code_hierarchy || [
           { level: "Chapter", code: basics.hs_chapter || "00" },
           { level: "Heading", code: basics.hs_heading || "0000" },
-          { level: "Subheading", code: basics.hs_code || "000000" },
+          { level: "Subheading", code: basics.hs_code_primary || basics.hs_code || "000000" },
         ],
         product_description: basics.product_summary || basics.product_description || "",
         product_summary: basics.product_summary || "",
@@ -717,7 +717,7 @@ export default function DashboardPage() {
                     <p className="text-slate-700 mb-4">{report.product_overview_data?.product_summary || report.product_overview_data?.product_description || report.product_overview}</p>
                     
                     {/* Product Characteristics Grid */}
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mt-4">
                       <div className="p-3 bg-slate-50 rounded-lg">
                         <p className="text-xs text-slate-500 mb-1">Physical Form</p>
                         <p className="font-medium text-slate-800">{report.product_overview_data?.physical_form || "Various"}</p>
@@ -729,10 +729,6 @@ export default function DashboardPage() {
                       <div className="p-3 bg-slate-50 rounded-lg">
                         <p className="text-xs text-slate-500 mb-1">Source</p>
                         <p className="font-medium text-slate-800">{report.product_overview_data?.source || "Agricultural"}</p>
-                      </div>
-                      <div className="p-3 bg-slate-50 rounded-lg">
-                        <p className="text-xs text-slate-500 mb-1">HS Code</p>
-                        <p className="font-mono font-medium text-blue-700">{report.product_overview_data?.hs_code_primary || "N/A"}</p>
                       </div>
                     </div>
 
@@ -758,25 +754,6 @@ export default function DashboardPage() {
                           </div>
                         </div>
                       )}
-                    </div>
-                  </div>
-
-                  {/* Total Global Market Size */}
-                  <div className="mb-6" data-testid="market-size">
-                    <h3 className="text-lg font-semibold text-slate-800 border-b pb-2 mb-4">Total Global Market Size</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <div className="p-4 bg-blue-50 rounded-lg border border-blue-100">
-                        <p className="text-sm text-slate-600 mb-1">Global Market Value</p>
-                        <p className="text-2xl font-bold text-blue-700">{report.product_overview_data?.global_market_size?.market_value_usd || `$${(report.product_overview_data?.global_market_size?.market_value_billion || 10).toFixed(1)}B`}</p>
-                      </div>
-                      <div className="p-4 bg-green-50 rounded-lg border border-green-100">
-                        <p className="text-sm text-slate-600 mb-1">Production Volume</p>
-                        <p className="text-2xl font-bold text-green-700">{report.product_overview_data?.global_market_size?.production_volume || "N/A"}</p>
-                      </div>
-                      <div className="p-4 bg-orange-50 rounded-lg border border-orange-100">
-                        <p className="text-sm text-slate-600 mb-1">Market CAGR</p>
-                        <p className="text-2xl font-bold text-orange-700">{(report.product_overview_data?.global_market_size?.cagr_percent || 5).toFixed(1)}%</p>
-                      </div>
                     </div>
                   </div>
 
@@ -1088,9 +1065,36 @@ export default function DashboardPage() {
                       <div className="w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold">1</div>
                       <h3 className="text-xl font-semibold text-slate-800">Global Production Overview</h3>
                     </div>
-                    <p className="text-slate-700 bg-blue-50 border border-blue-200 rounded-lg p-4">
-                      {progressiveData?.competitive_landscape?.global_production_overview || report.competitive_landscape?.global_production_overview || `${productLabel} production is concentrated in a few key regions, with significant supply from Asia. The supply chain involves multiple stages from cultivation/extraction to processing and export, with quality and compliance requirements becoming increasingly important for market access.`}
-                    </p>
+                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                      {(() => {
+                        const overview = progressiveData?.competitive_landscape?.global_production_overview || report.competitive_landscape?.global_production_overview || "";
+                        if (typeof overview === "string" && overview.includes("•")) {
+                          return (
+                            <ul className="space-y-2">
+                              {overview.split("•").filter(item => item.trim()).map((item, idx) => (
+                                <li key={idx} className="flex items-start gap-2 text-slate-700">
+                                  <span className="text-blue-600 font-bold mt-0.5">•</span>
+                                  <span>{item.trim()}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          );
+                        } else if (typeof overview === "string" && overview.includes("\n")) {
+                          return (
+                            <ul className="space-y-2">
+                              {overview.split("\n").filter(item => item.trim()).map((item, idx) => (
+                                <li key={idx} className="flex items-start gap-2 text-slate-700">
+                                  <span className="text-blue-600 font-bold mt-0.5">•</span>
+                                  <span>{item.replace(/^[-•]\s*/, "").trim()}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          );
+                        } else {
+                          return <p className="text-slate-700">{overview || `${productLabel} production is concentrated in key regions with significant supply chain infrastructure.`}</p>;
+                        }
+                      })()}
+                    </div>
                   </div>
 
                   {/* 2. TOP PRODUCING COUNTRIES (TOP 10) */}
@@ -1779,7 +1783,6 @@ export default function DashboardPage() {
                             <th className="py-3 px-4">Industry</th>
                             <th className="py-3 px-4">Website</th>
                             <th className="py-3 px-4">Contact</th>
-                            <th className="py-3 px-4">Email</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -1790,7 +1793,6 @@ export default function DashboardPage() {
                               <td className="py-3 px-4 text-xs">{b.industry}</td>
                               <td className="py-3 px-4"><a href={`https://${b.website}`} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline text-xs">{b.website}</a></td>
                               <td className="py-3 px-4 text-xs">{b.contact_person}<br/><span className="text-slate-400">{b.designation}</span></td>
-                              <td className="py-3 px-4"><a href={`mailto:${b.email}`} className="text-blue-600 hover:underline text-xs">{b.email}</a></td>
                             </tr>
                           ))}
                         </tbody>
@@ -1812,7 +1814,6 @@ export default function DashboardPage() {
                             <th className="py-3 px-4">Company</th>
                             <th className="py-3 px-4">Country</th>
                             <th className="py-3 px-4">Website</th>
-                            <th className="py-3 px-4">Email</th>
                             <th className="py-3 px-4">Description</th>
                           </tr>
                         </thead>
@@ -1822,7 +1823,6 @@ export default function DashboardPage() {
                               <td className="py-3 px-4 font-semibold text-orange-700">{d.company}</td>
                               <td className="py-3 px-4">{d.country}</td>
                               <td className="py-3 px-4"><a href={`https://${d.website}`} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline text-xs">{d.website}</a></td>
-                              <td className="py-3 px-4"><a href={`mailto:${d.email}`} className="text-blue-600 hover:underline text-xs">{d.email}</a></td>
                               <td className="py-3 px-4 text-xs text-slate-600">{d.description}</td>
                             </tr>
                           ))}
@@ -1848,7 +1848,6 @@ export default function DashboardPage() {
                             <th className="py-3 px-4">Import Volume</th>
                             <th className="py-3 px-4">Notes</th>
                             <th className="py-3 px-4">Contact</th>
-                            <th className="py-3 px-4">Email</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -1860,7 +1859,6 @@ export default function DashboardPage() {
                               <td className="py-3 px-4 text-xs">{t.import_volume}</td>
                               <td className="py-3 px-4 text-xs text-slate-600">{t.notes}</td>
                               <td className="py-3 px-4 text-xs">{t.contact_person}</td>
-                              <td className="py-3 px-4"><a href={`mailto:${t.email}`} className="text-blue-600 hover:underline text-xs">{t.email}</a></td>
                             </tr>
                           ))}
                         </tbody>
@@ -1893,28 +1891,96 @@ export default function DashboardPage() {
                           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                         </div>
                         <h4 className="font-semibold text-blue-900 mb-2">Global Buyer Reach</h4>
-                        <p className="text-sm text-blue-800">{progressiveData?.altus_connect_help?.buyer_generation_process?.global_buyer_reach || `Altus Connect puts your ${productLabel} in front of thousands of importers, distributors, wholesalers, and sourcing companies worldwide.`}</p>
+                        <div className="text-sm text-blue-800">
+                          {(() => {
+                            const content = progressiveData?.altus_connect_help?.buyer_generation_process?.global_buyer_reach || "";
+                            if (content.includes("•") || content.includes("\n")) {
+                              return (
+                                <ul className="space-y-1">
+                                  {content.split(/[•\n]/).filter(item => item.trim()).map((item, idx) => (
+                                    <li key={idx} className="flex items-start gap-1">
+                                      <span className="text-blue-600">•</span>
+                                      <span>{item.trim()}</span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              );
+                            }
+                            return <p>{content || `Your ${productLabel} promoted to importers, distributors, wholesalers globally`}</p>;
+                          })()}
+                        </div>
                       </div>
                       <div className="p-4 bg-gradient-to-br from-green-50 to-green-100 rounded-xl border border-green-200">
                         <div className="w-10 h-10 rounded-full bg-green-600 text-white flex items-center justify-center mb-3">
                           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
                         </div>
                         <h4 className="font-semibold text-green-900 mb-2">Buyer Discovery & Connections</h4>
-                        <p className="text-sm text-green-800">{progressiveData?.altus_connect_help?.buyer_generation_process?.buyer_discovery || `We identify and reach out to companies that regularly import ${productLabel}, generating genuine leads and inquiries.`}</p>
+                        <div className="text-sm text-green-800">
+                          {(() => {
+                            const content = progressiveData?.altus_connect_help?.buyer_generation_process?.buyer_discovery || "";
+                            if (content.includes("•") || content.includes("\n")) {
+                              return (
+                                <ul className="space-y-1">
+                                  {content.split(/[•\n]/).filter(item => item.trim()).map((item, idx) => (
+                                    <li key={idx} className="flex items-start gap-1">
+                                      <span className="text-green-600">•</span>
+                                      <span>{item.trim()}</span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              );
+                            }
+                            return <p>{content || `Identify companies that import ${productLabel}, generate genuine leads`}</p>;
+                          })()}
+                        </div>
                       </div>
                       <div className="p-4 bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl border border-purple-200">
                         <div className="w-10 h-10 rounded-full bg-purple-600 text-white flex items-center justify-center mb-3">
                           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
                         </div>
                         <h4 className="font-semibold text-purple-900 mb-2">Market Intelligence</h4>
-                        <p className="text-sm text-purple-800">{progressiveData?.altus_connect_help?.buyer_generation_process?.market_intelligence || `Get insights on global demand for ${productLabel}, key importing countries, pricing benchmarks, and competitor activity.`}</p>
+                        <div className="text-sm text-purple-800">
+                          {(() => {
+                            const content = progressiveData?.altus_connect_help?.buyer_generation_process?.market_intelligence || "";
+                            if (content.includes("•") || content.includes("\n")) {
+                              return (
+                                <ul className="space-y-1">
+                                  {content.split(/[•\n]/).filter(item => item.trim()).map((item, idx) => (
+                                    <li key={idx} className="flex items-start gap-1">
+                                      <span className="text-purple-600">•</span>
+                                      <span>{item.trim()}</span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              );
+                            }
+                            return <p>{content || `Global demand insights, pricing benchmarks, competitor analysis`}</p>;
+                          })()}
+                        </div>
                       </div>
                       <div className="p-4 bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl border border-orange-200">
                         <div className="w-10 h-10 rounded-full bg-orange-600 text-white flex items-center justify-center mb-3">
                           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" /></svg>
                         </div>
                         <h4 className="font-semibold text-orange-900 mb-2">Export Marketing Support</h4>
-                        <p className="text-sm text-orange-800">{progressiveData?.altus_connect_help?.buyer_generation_process?.export_marketing_support || `Your company and ${productLabel} are promoted to targeted buyers through structured outreach and trade databases.`}</p>
+                        <div className="text-sm text-orange-800">
+                          {(() => {
+                            const content = progressiveData?.altus_connect_help?.buyer_generation_process?.export_marketing_support || "";
+                            if (content.includes("•") || content.includes("\n")) {
+                              return (
+                                <ul className="space-y-1">
+                                  {content.split(/[•\n]/).filter(item => item.trim()).map((item, idx) => (
+                                    <li key={idx} className="flex items-start gap-1">
+                                      <span className="text-orange-600">•</span>
+                                      <span>{item.trim()}</span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              );
+                            }
+                            return <p>{content || `Structured outreach, trade database visibility, product promotion`}</p>;
+                          })()}
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -1965,7 +2031,11 @@ export default function DashboardPage() {
                       <div className="w-10 h-10 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold">3</div>
                       <h3 className="text-xl font-semibold text-slate-800">Identification of Real Buyer Companies</h3>
                     </div>
-                    <p className="text-sm text-slate-600 mb-4">Companies that realistically import, distribute, or use {productLabel}.</p>
+                    <div className="p-4 bg-indigo-50 border border-indigo-200 rounded-lg mb-4">
+                      <p className="text-sm text-indigo-800">
+                        <span className="font-semibold">Our Reach:</span> We can connect you with thousands of similar companies across the globe, putting your {productLabel} and company directly in front of qualified international buyers, distributors, and manufacturers actively sourcing this product category.
+                      </p>
+                    </div>
                     <div className="overflow-x-auto">
                       <table className="w-full text-left text-sm">
                         <thead className="border-b border-slate-200 bg-indigo-50 text-slate-600">
@@ -2005,12 +2075,16 @@ export default function DashboardPage() {
                       <div className="w-10 h-10 rounded-full bg-pink-600 text-white flex items-center justify-center font-bold">4</div>
                       <h3 className="text-xl font-semibold text-slate-800">Procurement Decision Maker Roles</h3>
                     </div>
-                    <p className="text-sm text-slate-600 mb-4">People inside companies who typically purchase {productLabel}.</p>
+                    <div className="p-4 bg-pink-50 border border-pink-200 rounded-lg mb-4">
+                      <p className="text-sm text-pink-800">
+                        <span className="font-semibold">Altus Connect Advantage:</span> We identify and reach out to these key decision-makers in each target company on your behalf, ensuring your {productLabel} gets in front of the right people who have the authority to make purchasing decisions.
+                      </p>
+                    </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                       {(progressiveData?.altus_connect_help?.procurement_decision_makers || []).slice(0, 6).map((dm, index) => (
-                        <div key={`dm-${index}`} className="p-4 bg-pink-50 rounded-lg border border-pink-200">
+                        <div key={`dm-${index}`} className="p-4 bg-white rounded-lg border border-pink-200 shadow-sm">
                           <h5 className="font-semibold text-pink-800 mb-1">{dm.role}</h5>
-                          <p className="text-xs text-pink-700">{dm.description}</p>
+                          <p className="text-xs text-slate-600">{dm.description}</p>
                         </div>
                       ))}
                     </div>
@@ -2049,20 +2123,24 @@ export default function DashboardPage() {
                       <div className="w-10 h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold">6</div>
                       <h3 className="text-xl font-semibold text-slate-800">Outcome for the Exporter</h3>
                     </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      {(progressiveData?.altus_connect_help?.exporter_outcomes || [
-                        `Reach thousands of global buyers actively seeking ${productLabel}`,
-                        "Generate qualified export leads and inquiries",
-                        "Build long-term international partnerships",
-                        "Expand global sales and market presence"
-                      ]).map((outcome, index) => (
-                        <div key={`outcome-${index}`} className="flex items-start gap-3 p-3 bg-emerald-50 rounded-lg border border-emerald-200">
-                          <svg className="w-6 h-6 text-emerald-600 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                          </svg>
-                          <p className="text-sm text-emerald-800">{outcome}</p>
-                        </div>
-                      ))}
+                    <div className="bg-gradient-to-br from-emerald-50 to-green-50 rounded-xl p-6 border border-emerald-200">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {(progressiveData?.altus_connect_help?.exporter_outcomes || [
+                          `Reach thousands of global buyers actively seeking ${productLabel}`,
+                          "Generate qualified export leads and inquiries",
+                          "Build long-term international partnerships",
+                          "Expand global sales and market presence"
+                        ]).map((outcome, index) => (
+                          <div key={`outcome-${index}`} className="flex items-center gap-3 bg-white p-4 rounded-lg shadow-sm border border-emerald-100">
+                            <div className="w-10 h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center flex-shrink-0">
+                              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                              </svg>
+                            </div>
+                            <p className="text-sm font-medium text-emerald-900">{outcome}</p>
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   </div>
 

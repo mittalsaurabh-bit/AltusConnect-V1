@@ -895,8 +895,10 @@ async def _get_buyer_discovery(product_name: str, known_hs_code: str, known_desc
 Generate a Buyer Discovery section for "{product_name}"{hs_context}.
 {desc_context}
 
-Provide concise, structured insights that help exporters identify industries, markets, and potential buyers.
-All data must be realistic and specific to "{product_name}".
+IMPORTANT RULES:
+- All companies MUST be from countries OTHER THAN India. Do NOT include any Indian companies.
+- All data must be realistic and specific to "{product_name}".
+- Include companies from USA, Europe, Middle East, Asia (excluding India), Africa, etc.
 
 Return JSON:
 {{
@@ -910,7 +912,7 @@ Return JSON:
     {{"industry": "Industry 7", "product_use": "Product usage"}}
   ],
   "top_importing_countries": [
-    {{"country": "Country 1", "import_volume": "Import volume (e.g., 150,000 MT)", "key_industry": "Main consuming industry"}},
+    {{"country": "Country 1 (NOT India)", "import_volume": "Import volume (e.g., 150,000 MT)", "key_industry": "Main consuming industry"}},
     {{"country": "Country 2", "import_volume": "Volume", "key_industry": "Industry"}},
     {{"country": "Country 3", "import_volume": "Volume", "key_industry": "Industry"}},
     {{"country": "Country 4", "import_volume": "Volume", "key_industry": "Industry"}},
@@ -919,42 +921,44 @@ Return JSON:
     {{"country": "Country 7", "import_volume": "Volume", "key_industry": "Industry"}}
   ],
   "sample_buyers": [
-    {{"company": "Company Name 1", "country": "Country", "industry": "Industry sector", "website": "company.com", "contact_person": "Procurement Manager Name", "designation": "Procurement Manager", "email": "procurement@company.com"}},
-    {{"company": "Company 2", "country": "Country", "industry": "Industry", "website": "website.com", "contact_person": "Name", "designation": "Title", "email": "email@company.com"}},
-    {{"company": "Company 3", "country": "Country", "industry": "Industry", "website": "website.com", "contact_person": "Name", "designation": "Title", "email": "email@company.com"}},
-    {{"company": "Company 4", "country": "Country", "industry": "Industry", "website": "website.com", "contact_person": "Name", "designation": "Title", "email": "email@company.com"}},
-    {{"company": "Company 5", "country": "Country", "industry": "Industry", "website": "website.com", "contact_person": "Name", "designation": "Title", "email": "email@company.com"}},
-    {{"company": "Company 6", "country": "Country", "industry": "Industry", "website": "website.com", "contact_person": "Name", "designation": "Title", "email": "email@company.com"}},
-    {{"company": "Company 7", "country": "Country", "industry": "Industry", "website": "website.com", "contact_person": "Name", "designation": "Title", "email": "email@company.com"}},
-    {{"company": "Company 8", "country": "Country", "industry": "Industry", "website": "website.com", "contact_person": "Name", "designation": "Title", "email": "email@company.com"}},
-    {{"company": "Company 9", "country": "Country", "industry": "Industry", "website": "website.com", "contact_person": "Name", "designation": "Title", "email": "email@company.com"}},
-    {{"company": "Company 10", "country": "Country", "industry": "Industry", "website": "website.com", "contact_person": "Name", "designation": "Title", "email": "email@company.com"}}
+    {{"company": "Company Name 1 (NOT from India)", "country": "Country (NOT India)", "industry": "Industry sector", "website": "company.com", "contact_person": "Procurement Manager", "designation": "Procurement Manager"}},
+    {{"company": "Company 2", "country": "USA/Europe/Middle East/etc", "industry": "Industry", "website": "website.com", "contact_person": "Name", "designation": "Title"}},
+    {{"company": "Company 3", "country": "Country", "industry": "Industry", "website": "website.com", "contact_person": "Name", "designation": "Title"}},
+    {{"company": "Company 4", "country": "Country", "industry": "Industry", "website": "website.com", "contact_person": "Name", "designation": "Title"}},
+    {{"company": "Company 5", "country": "Country", "industry": "Industry", "website": "website.com", "contact_person": "Name", "designation": "Title"}},
+    {{"company": "Company 6", "country": "Country", "industry": "Industry", "website": "website.com", "contact_person": "Name", "designation": "Title"}},
+    {{"company": "Company 7", "country": "Country", "industry": "Industry", "website": "website.com", "contact_person": "Name", "designation": "Title"}},
+    {{"company": "Company 8", "country": "Country", "industry": "Industry", "website": "website.com", "contact_person": "Name", "designation": "Title"}},
+    {{"company": "Company 9", "country": "Country", "industry": "Industry", "website": "website.com", "contact_person": "Name", "designation": "Title"}},
+    {{"company": "Company 10", "country": "Country", "industry": "Industry", "website": "website.com", "contact_person": "Name", "designation": "Title"}}
   ],
   "distributors_importers": [
-    {{"company": "Distributor 1", "country": "Country", "website": "distributor.com", "email": "info@distributor.com", "description": "Specializes in {product_name} distribution"}},
-    {{"company": "Distributor 2", "country": "Country", "website": "website.com", "email": "email@company.com", "description": "Description"}},
-    {{"company": "Distributor 3", "country": "Country", "website": "website.com", "email": "email@company.com", "description": "Description"}},
-    {{"company": "Distributor 4", "country": "Country", "website": "website.com", "email": "email@company.com", "description": "Description"}},
-    {{"company": "Distributor 5", "country": "Country", "website": "website.com", "email": "email@company.com", "description": "Description"}},
-    {{"company": "Distributor 6", "country": "Country", "website": "website.com", "email": "email@company.com", "description": "Description"}},
-    {{"company": "Distributor 7", "country": "Country", "website": "website.com", "email": "email@company.com", "description": "Description"}},
-    {{"company": "Distributor 8", "country": "Country", "website": "website.com", "email": "email@company.com", "description": "Description"}},
-    {{"company": "Distributor 9", "country": "Country", "website": "website.com", "email": "email@company.com", "description": "Description"}},
-    {{"company": "Distributor 10", "country": "Country", "website": "website.com", "email": "email@company.com", "description": "Description"}}
+    {{"company": "Distributor 1 (NOT from India)", "country": "Country (NOT India)", "website": "distributor.com", "description": "Specializes in {product_name} distribution"}},
+    {{"company": "Distributor 2", "country": "Country", "website": "website.com", "description": "Description"}},
+    {{"company": "Distributor 3", "country": "Country", "website": "website.com", "description": "Description"}},
+    {{"company": "Distributor 4", "country": "Country", "website": "website.com", "description": "Description"}},
+    {{"company": "Distributor 5", "country": "Country", "website": "website.com", "description": "Description"}},
+    {{"company": "Distributor 6", "country": "Country", "website": "website.com", "description": "Description"}},
+    {{"company": "Distributor 7", "country": "Country", "website": "website.com", "description": "Description"}},
+    {{"company": "Distributor 8", "country": "Country", "website": "website.com", "description": "Description"}},
+    {{"company": "Distributor 9", "country": "Country", "website": "website.com", "description": "Description"}},
+    {{"company": "Distributor 10", "country": "Country", "website": "website.com", "description": "Description"}}
   ],
   "trade_data_intelligence": [
-    {{"company": "Importer 1", "country": "Country", "website": "importer.com", "import_volume": "Est. annual import volume", "notes": "Key supplier relationships", "contact_person": "Buyer Name", "email": "buyer@importer.com"}},
-    {{"company": "Importer 2", "country": "Country", "website": "website.com", "import_volume": "Volume", "notes": "Notes", "contact_person": "Name", "email": "email@company.com"}},
-    {{"company": "Importer 3", "country": "Country", "website": "website.com", "import_volume": "Volume", "notes": "Notes", "contact_person": "Name", "email": "email@company.com"}},
-    {{"company": "Importer 4", "country": "Country", "website": "website.com", "import_volume": "Volume", "notes": "Notes", "contact_person": "Name", "email": "email@company.com"}},
-    {{"company": "Importer 5", "country": "Country", "website": "website.com", "import_volume": "Volume", "notes": "Notes", "contact_person": "Name", "email": "email@company.com"}},
-    {{"company": "Importer 6", "country": "Country", "website": "website.com", "import_volume": "Volume", "notes": "Notes", "contact_person": "Name", "email": "email@company.com"}},
-    {{"company": "Importer 7", "country": "Country", "website": "website.com", "import_volume": "Volume", "notes": "Notes", "contact_person": "Name", "email": "email@company.com"}},
-    {{"company": "Importer 8", "country": "Country", "website": "website.com", "import_volume": "Volume", "notes": "Notes", "contact_person": "Name", "email": "email@company.com"}},
-    {{"company": "Importer 9", "country": "Country", "website": "website.com", "import_volume": "Volume", "notes": "Notes", "contact_person": "Name", "email": "email@company.com"}},
-    {{"company": "Importer 10", "country": "Country", "website": "website.com", "import_volume": "Volume", "notes": "Notes", "contact_person": "Name", "email": "email@company.com"}}
+    {{"company": "Importer 1 (NOT from India)", "country": "Country (NOT India)", "website": "importer.com", "import_volume": "Est. annual import volume", "notes": "Key supplier relationships", "contact_person": "Buyer Name"}},
+    {{"company": "Importer 2", "country": "Country", "website": "website.com", "import_volume": "Volume", "notes": "Notes", "contact_person": "Name"}},
+    {{"company": "Importer 3", "country": "Country", "website": "website.com", "import_volume": "Volume", "notes": "Notes", "contact_person": "Name"}},
+    {{"company": "Importer 4", "country": "Country", "website": "website.com", "import_volume": "Volume", "notes": "Notes", "contact_person": "Name"}},
+    {{"company": "Importer 5", "country": "Country", "website": "website.com", "import_volume": "Volume", "notes": "Notes", "contact_person": "Name"}},
+    {{"company": "Importer 6", "country": "Country", "website": "website.com", "import_volume": "Volume", "notes": "Notes", "contact_person": "Name"}},
+    {{"company": "Importer 7", "country": "Country", "website": "website.com", "import_volume": "Volume", "notes": "Notes", "contact_person": "Name"}},
+    {{"company": "Importer 8", "country": "Country", "website": "website.com", "import_volume": "Volume", "notes": "Notes", "contact_person": "Name"}},
+    {{"company": "Importer 9", "country": "Country", "website": "website.com", "import_volume": "Volume", "notes": "Notes", "contact_person": "Name"}},
+    {{"company": "Importer 10", "country": "Country", "website": "website.com", "import_volume": "Volume", "notes": "Notes", "contact_person": "Name"}}
   ]
 }}
+
+REMINDER: NO INDIAN COMPANIES. All companies must be from international markets (USA, EU, UK, UAE, Japan, China, etc.)
 Return valid JSON only."""
     
     return await _call_llm(session_id, prompt, max_tokens=4000)
@@ -966,56 +970,58 @@ async def _get_export_readiness(product_name: str, known_hs_code: str, known_des
     desc_context = f"\nProduct: {known_description}" if known_description else ""
     
     prompt = f"""You are a global trade compliance and export advisory expert.
-Generate Export Readiness information for "{product_name}"{hs_context}.
+Generate Export Readiness information SPECIFICALLY for "{product_name}"{hs_context}.
 {desc_context}
 
-Provide concise, practical guidance useful for exporters preparing to sell this product internationally.
-All data must be specific to "{product_name}" and its industry.
+CRITICAL: All information must be SPECIFIC to "{product_name}" - NOT generic export advice.
+Include certifications, regulations, and requirements that are UNIQUE to this product category.
 
 Return JSON:
 {{
   "certifications_required": [
-    {{"certification": "Certification name", "applicable_market": "Market/Region", "purpose": "Why needed", "how_to_obtain": "How to get it"}},
-    {{"certification": "Cert 2", "applicable_market": "Market", "purpose": "Purpose", "how_to_obtain": "Process"}},
-    {{"certification": "Cert 3", "applicable_market": "Market", "purpose": "Purpose", "how_to_obtain": "Process"}},
+    {{"certification": "Certification specific to {product_name}", "applicable_market": "Market/Region", "purpose": "Why {product_name} needs this", "how_to_obtain": "How to get it"}},
+    {{"certification": "Cert 2 for {product_name}", "applicable_market": "Market", "purpose": "Product-specific purpose", "how_to_obtain": "Process"}},
+    {{"certification": "Cert 3", "applicable_market": "Market", "purpose": "Purpose for {product_name}", "how_to_obtain": "Process"}},
     {{"certification": "Cert 4", "applicable_market": "Market", "purpose": "Purpose", "how_to_obtain": "Process"}},
     {{"certification": "Cert 5", "applicable_market": "Market", "purpose": "Purpose", "how_to_obtain": "Process"}}
   ],
   "compliance_requirements": [
-    {{"market": "Market/Country", "regulation": "Regulation name", "description": "What it requires for {product_name}"}},
-    {{"market": "Market 2", "regulation": "Regulation", "description": "Description"}},
-    {{"market": "Market 3", "regulation": "Regulation", "description": "Description"}},
-    {{"market": "Market 4", "regulation": "Regulation", "description": "Description"}},
-    {{"market": "Market 5", "regulation": "Regulation", "description": "Description"}}
+    {{"market": "USA", "regulation": "Regulation specific to {product_name}", "description": "What it requires for {product_name} specifically"}},
+    {{"market": "EU", "regulation": "EU regulation for this product", "description": "Description specific to {product_name}"}},
+    {{"market": "UK", "regulation": "Regulation", "description": "Description for {product_name}"}},
+    {{"market": "UAE", "regulation": "Regulation", "description": "Description"}},
+    {{"market": "Japan", "regulation": "Regulation", "description": "Description"}}
   ],
   "export_documentation": [
-    {{"document": "Document name", "purpose": "Why needed for {product_name} exports"}},
-    {{"document": "Commercial Invoice", "purpose": "Purpose"}},
-    {{"document": "Packing List", "purpose": "Purpose"}},
-    {{"document": "Certificate of Origin", "purpose": "Purpose"}},
-    {{"document": "Bill of Lading", "purpose": "Purpose"}},
-    {{"document": "Phytosanitary Certificate", "purpose": "Purpose if applicable"}},
-    {{"document": "Quality Test Certificate", "purpose": "Purpose"}}
+    {{"document": "Document specific to {product_name} exports", "purpose": "Why needed for {product_name}"}},
+    {{"document": "Commercial Invoice", "purpose": "Details specific to {product_name}"}},
+    {{"document": "Packing List", "purpose": "Requirements for {product_name}"}},
+    {{"document": "Certificate of Origin", "purpose": "Why needed for {product_name}"}},
+    {{"document": "Product-specific certificate (e.g., Phytosanitary/Health/Quality)", "purpose": "Specific to {product_name}"}},
+    {{"document": "Quality/Grade Certificate", "purpose": "Specific to {product_name}"}},
+    {{"document": "Lab Test Report", "purpose": "Testing requirements for {product_name}"}}
   ],
   "testing_quality_standards": [
-    {{"test": "Test name", "region": "Region/Market", "purpose": "Why required for {product_name}"}},
-    {{"test": "Test 2", "region": "Region", "purpose": "Purpose"}},
+    {{"test": "Test specific to {product_name}", "region": "Region/Market", "purpose": "Why required for {product_name}"}},
+    {{"test": "Test 2 for this product", "region": "Region", "purpose": "Purpose for {product_name}"}},
     {{"test": "Test 3", "region": "Region", "purpose": "Purpose"}},
     {{"test": "Test 4", "region": "Region", "purpose": "Purpose"}},
     {{"test": "Test 5", "region": "Region", "purpose": "Purpose"}}
   ],
   "export_readiness_checklist": [
-    {{"item": "Checklist item", "category": "Category (License/Certification/Documentation/Packaging/Quality)", "details": "Specific details for {product_name}"}},
-    {{"item": "Item 2", "category": "Category", "details": "Details"}},
-    {{"item": "Item 3", "category": "Category", "details": "Details"}},
-    {{"item": "Item 4", "category": "Category", "details": "Details"}},
-    {{"item": "Item 5", "category": "Category", "details": "Details"}},
-    {{"item": "Item 6", "category": "Category", "details": "Details"}},
-    {{"item": "Item 7", "category": "Category", "details": "Details"}},
-    {{"item": "Item 8", "category": "Category", "details": "Details"}}
+    {{"item": "Checklist item specific to {product_name}", "category": "Certification", "details": "Details for {product_name}"}},
+    {{"item": "Item 2 for {product_name}", "category": "Quality", "details": "Details"}},
+    {{"item": "Item 3", "category": "Documentation", "details": "Details"}},
+    {{"item": "Item 4", "category": "Packaging", "details": "Details for {product_name}"}},
+    {{"item": "Item 5", "category": "License", "details": "Details"}},
+    {{"item": "Item 6", "category": "Labeling", "details": "Details for {product_name}"}},
+    {{"item": "Item 7", "category": "Storage/Handling", "details": "Details"}},
+    {{"item": "Item 8", "category": "Compliance", "details": "Details"}}
   ]
 }}
-Include India-specific requirements where applicable.
+
+IMPORTANT: Make all certifications, regulations, tests, and checklist items SPECIFIC to {product_name}.
+Do NOT use generic export advice that would apply to any product.
 Return valid JSON only."""
     
     return await _call_llm(session_id, prompt, max_tokens=2500)
@@ -2052,9 +2058,13 @@ async def _generate_product_basics_section(product_context: dict, session_id: st
     
     llm_data = await _get_product_basics(product_name, known_hs_code, known_description, f"{session_id}-basics")
     
-    hs_code = str(llm_data.get("hs_code", "000000"))
-    hs_chapter = str(llm_data.get("hs_chapter", hs_code[:2]))
-    hs_heading = str(llm_data.get("hs_heading", hs_code[:4]))
+    # Use known HS code from user input if available, else use LLM's response
+    hs_code = known_hs_code if known_hs_code else str(llm_data.get("hs_code", ""))
+    if not hs_code or hs_code == "000000":
+        hs_code = str(llm_data.get("hs_code", "N/A"))
+    
+    hs_chapter = str(llm_data.get("hs_chapter", hs_code[:2] if len(hs_code) >= 2 else ""))
+    hs_heading = str(llm_data.get("hs_heading", hs_code[:4] if len(hs_code) >= 4 else ""))
     
     variants = llm_data.get("variants", [])
     if not isinstance(variants, list) or len(variants) < 2:
@@ -2064,8 +2074,29 @@ async def _generate_product_basics_section(product_context: dict, session_id: st
             {"variant": f"Export Grade {product_name}", "application": "International trade"},
         ]
     
+    # Get top producing countries from LLM
+    top_producing_countries = llm_data.get("top_producing_countries", [])
+    if not isinstance(top_producing_countries, list) or len(top_producing_countries) < 3:
+        top_producing_countries = []
+    
+    # Get consuming industries from LLM  
+    consuming_industries = llm_data.get("consuming_industries", [])
+    if not isinstance(consuming_industries, list) or len(consuming_industries) < 3:
+        consuming_industries = []
+    
+    # Get major applications from LLM
+    major_applications = llm_data.get("major_applications", [])
+    if not isinstance(major_applications, list) or len(major_applications) < 3:
+        major_applications = []
+    
+    # Get commercial forms from LLM
+    commercial_forms = llm_data.get("commercial_forms", [])
+    if not isinstance(commercial_forms, list):
+        commercial_forms = []
+    
     return {
         "executive_summary": llm_data.get("executive_summary", f"{product_name} presents significant global export potential."),
+        "product_summary": llm_data.get("product_summary", llm_data.get("product_description", f"{product_name} is a globally traded commodity.")),
         "product_description": llm_data.get("product_description", f"{product_name} is a globally traded commodity."),
         "hs_code_primary": hs_code,
         "hs_code_hierarchy": [
@@ -2078,6 +2109,10 @@ async def _generate_product_basics_section(product_context: dict, session_id: st
         "source": llm_data.get("source", rng.choice(["Agricultural", "Industrial"])),
         "chemical_formula": llm_data.get("chemical_formula"),
         "variants": variants[:4],
+        "commercial_forms": commercial_forms[:5],
+        "top_producing_countries": top_producing_countries[:7],
+        "consuming_industries": consuming_industries[:7],
+        "major_applications": major_applications[:7],
     }
 
 
@@ -2995,13 +3030,13 @@ def _default_buyer_discovery(product_name: str) -> dict:
             {"country": "UAE", "import_volume": "45,000 MT", "key_industry": "Re-export"},
         ],
         "sample_buyers": [
-            {"company": "Sample Company 1", "country": "USA", "industry": "Food Processing", "website": "example.com", "contact_person": "Procurement Manager", "designation": "Procurement", "email": "contact@example.com"},
+            {"company": "Sample Company 1", "country": "USA", "industry": "Food Processing", "website": "example.com", "contact_person": "Procurement Manager", "designation": "Procurement"},
         ],
         "distributors_importers": [
-            {"company": "Sample Distributor 1", "country": "USA", "website": "distributor.com", "email": "info@distributor.com", "description": f"Specializes in {product_name} distribution"},
+            {"company": "Sample Distributor 1", "country": "USA", "website": "distributor.com", "description": f"Specializes in {product_name} distribution"},
         ],
         "trade_data_intelligence": [
-            {"company": "Sample Importer 1", "country": "USA", "website": "importer.com", "import_volume": "Est. 10,000 MT/year", "notes": "Regular importer", "contact_person": "Buyer", "email": "buyer@importer.com"},
+            {"company": "Sample Importer 1", "country": "USA", "website": "importer.com", "import_volume": "Est. 10,000 MT/year", "notes": "Regular importer", "contact_person": "Buyer"},
         ],
     }
 
@@ -3019,38 +3054,37 @@ HS Code: {known_hs_code if known_hs_code else "Determine appropriate code"}
 
 Your task is to generate a product-specific export marketing report explaining how Altus Connect will help exporters of this product find international buyers.
 
-Important rules:
+CRITICAL RULES:
 - All industries, markets, buyer companies, and examples must be specific to "{product_name}".
-- Do not give generic industries or companies.
-- Identify realistic industries that actually use this product.
-- Identify countries that actually import this product based on trade patterns.
-- Example companies must be relevant buyers, distributors, importers, or manufacturers that use this product.
+- Do NOT give generic industries or companies.
+- Do NOT include any Indian companies. All companies must be from international markets (USA, EU, UK, UAE, Japan, etc.)
+- All content must be CONCISE - use bullet points and short sentences, NOT paragraphs.
 - Ensure the report reads like a professional export intelligence document.
 
 Return JSON with the following structure:
 {{
-  "how_altus_helps": "3-4 sentences explaining how Altus Connect helps exporters of {product_name} reach international buyers and generate export inquiries.",
+  "how_altus_helps": "2-3 concise sentences explaining how Altus Connect helps {product_name} exporters reach international buyers.",
   "buyer_generation_process": {{
-    "global_buyer_reach": "Explanation of how Altus Connect puts {product_name} in front of importers, distributors, wholesalers, and sourcing companies worldwide.",
-    "buyer_discovery": "Explanation of how we identify and reach out to companies that regularly import {product_name}.",
-    "market_intelligence": "Explanation of insights on global demand, key importing countries, pricing benchmarks, competitor activity.",
-    "export_marketing_support": "Explanation of how the company and product are promoted to targeted buyers."
+    "global_buyer_reach": "• Your {product_name} promoted to importers, distributors, wholesalers globally\\n• Access to trade databases and buyer networks\\n• Targeted outreach to active sourcing companies",
+    "buyer_discovery": "• Identify companies actively importing {product_name}\\n• Direct introductions to procurement teams\\n• Generate genuine inquiries from qualified buyers",
+    "market_intelligence": "• Global demand insights for {product_name}\\n• Key importing countries and volumes\\n• Pricing benchmarks and competitor analysis",
+    "export_marketing_support": "• Structured buyer outreach campaigns\\n• Product profile creation and promotion\\n• Trade database visibility"
   }},
   "industry_mapping": [
-    {{"industry": "Industry 1 that uses {product_name}", "usage": "One-line explanation of how {product_name} is used"}},
-    {{"industry": "Industry 2", "usage": "Usage explanation"}},
-    {{"industry": "Industry 3", "usage": "Usage explanation"}},
-    {{"industry": "Industry 4", "usage": "Usage explanation"}},
-    {{"industry": "Industry 5", "usage": "Usage explanation"}},
-    {{"industry": "Industry 6", "usage": "Usage explanation"}},
-    {{"industry": "Industry 7", "usage": "Usage explanation"}}
+    {{"industry": "Industry 1 that uses {product_name}", "usage": "Brief one-line usage"}},
+    {{"industry": "Industry 2", "usage": "Brief usage"}},
+    {{"industry": "Industry 3", "usage": "Brief usage"}},
+    {{"industry": "Industry 4", "usage": "Brief usage"}},
+    {{"industry": "Industry 5", "usage": "Brief usage"}},
+    {{"industry": "Industry 6", "usage": "Brief usage"}},
+    {{"industry": "Industry 7", "usage": "Brief usage"}}
   ],
   "top_importing_countries": [
-    "Country 1", "Country 2", "Country 3", "Country 4", "Country 5",
+    "Country 1 (NOT India)", "Country 2", "Country 3", "Country 4", "Country 5",
     "Country 6", "Country 7", "Country 8", "Country 9", "Country 10"
   ],
   "real_buyer_companies": [
-    {{"company": "Real Company 1", "country": "Country", "industry": "Industry sector", "type": "Importer/Distributor/Manufacturer/Trader", "website": "company.com"}},
+    {{"company": "Real Company 1 (NOT from India)", "country": "USA/EU/UK/etc", "industry": "Industry sector", "type": "Importer/Distributor/Manufacturer/Trader", "website": "company.com"}},
     {{"company": "Real Company 2", "country": "Country", "industry": "Industry", "type": "Type", "website": "website.com"}},
     {{"company": "Real Company 3", "country": "Country", "industry": "Industry", "type": "Type", "website": "website.com"}},
     {{"company": "Real Company 4", "country": "Country", "industry": "Industry", "type": "Type", "website": "website.com"}},
@@ -3062,26 +3096,27 @@ Return JSON with the following structure:
     {{"company": "Real Company 10", "country": "Country", "industry": "Industry", "type": "Type", "website": "website.com"}}
   ],
   "procurement_decision_makers": [
-    {{"role": "Procurement Manager", "description": "Responsible for sourcing {product_name} for company operations"}},
-    {{"role": "Strategic Sourcing Manager", "description": "Role description"}},
-    {{"role": "Raw Materials Buyer", "description": "Role description"}},
-    {{"role": "Category Manager", "description": "Role description"}},
-    {{"role": "Supply Chain Director", "description": "Role description"}}
+    {{"role": "Procurement Manager", "description": "Manages supplier sourcing and purchasing decisions"}},
+    {{"role": "Strategic Sourcing Manager", "description": "Handles supplier evaluation and contract negotiations"}},
+    {{"role": "Raw Materials Buyer", "description": "Day-to-day purchasing of {product_name} and related materials"}},
+    {{"role": "Category Manager", "description": "Oversees specific product category procurement strategy"}},
+    {{"role": "Supply Chain Director", "description": "Strategic decisions on supplier partnerships"}}
   ],
   "export_marketing_outreach": {{
-    "direct_buyer_outreach": "Explanation of direct outreach to qualified buyers of {product_name}",
-    "distributor_partnerships": "Explanation of distributor network approach",
-    "trade_network_promotion": "Explanation of trade network promotion",
-    "supplier_introduction": "Explanation of supplier introduction email campaigns"
+    "direct_buyer_outreach": "• Personalized emails to procurement teams\\n• Company profile and product introduction\\n• Follow-up sequences for lead conversion",
+    "distributor_partnerships": "• Connect with regional distributors\\n• Partnership opportunity introductions\\n• Long-term channel development",
+    "trade_network_promotion": "• B2B platform visibility\\n• Industry database listings\\n• Trade show connections",
+    "supplier_introduction": "• Structured introduction to decision-makers\\n• Company capability presentation\\n• Sample and trial facilitation"
   }},
   "exporter_outcomes": [
-    "Reach thousands of global buyers actively seeking {product_name}",
-    "Generate qualified export leads and inquiries",
-    "Build long-term international partnerships",
-    "Expand global sales and market presence"
+    "Reach thousands of qualified buyers actively seeking {product_name}",
+    "Generate genuine export inquiries and sales leads",
+    "Build lasting partnerships with international distributors",
+    "Expand your global market presence and revenue"
   ]
 }}
 
+REMINDER: NO INDIAN COMPANIES. Keep content CONCISE with bullet points.
 Return valid JSON only. All data must be specific to {product_name}."""
     
     return await _call_llm(session_id, prompt, max_tokens=4000)

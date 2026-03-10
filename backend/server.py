@@ -429,7 +429,9 @@ class SectionResponse(BaseModel):
 
 
 # In-memory storage for report sessions (for progressive generation)
+# Note: Also persisted to MongoDB for resilience against server restarts
 report_sessions = {}
+sessions_collection = db["report_sessions"]
 
 # Section definitions for progressive generation
 REPORT_SECTIONS = [
@@ -1883,7 +1885,7 @@ async def start_report_session(payload: GenerateReportRequest):
     # Create seed for consistent random generation
     seed = int(hashlib.sha256(product_name.lower().encode()).hexdigest()[:8], 16)
     
-    report_sessions[session_id] = {
+    session_data = {
         "product_name": product_name,
         "hs_code": hs_code,
         "product_description": product_description,
@@ -1893,21 +1895,47 @@ async def start_report_session(payload: GenerateReportRequest):
         "accumulated_data": {},  # Store data from previous sections for building report
     }
     
+    # Store in memory
+    report_sessions[session_id] = session_data
+    
+    # Persist to MongoDB for resilience
+    try:
+        await sessions_collection.update_one(
+            {"_id": session_id},
+            {"$set": session_data},
+            upsert=True
+        )
+    except Exception as e:
+        logger.warning(f"Failed to persist session to MongoDB: {str(e)[:100]}")
+    
     logger.info(f"Started report session {session_id} for product: {product_name} (HS: {hs_code})")
     
     return ReportSessionResponse(
         session_id=session_id,
         product_name=product_name,
         sections=sections,
-        created_at=report_sessions[session_id]["created_at"]
+        created_at=session_data["created_at"]
     )
 
 
 @api_router.get("/reports/session/{session_id}", response_model=ReportSessionResponse)
 async def get_report_session(session_id: str):
     """Get current status of all sections in a report session."""
+    # Try in-memory first
     if session_id not in report_sessions:
-        raise HTTPException(status_code=404, detail="Session not found")
+        # Try to load from MongoDB
+        try:
+            session_doc = await sessions_collection.find_one({"_id": session_id})
+            if session_doc:
+                del session_doc["_id"]  # Remove MongoDB _id
+                report_sessions[session_id] = session_doc
+            else:
+                raise HTTPException(status_code=404, detail="Session not found or expired. Please start a new report.")
+        except HTTPException:
+            raise
+        except Exception as e:
+            logger.warning(f"Failed to load session from MongoDB: {str(e)[:100]}")
+            raise HTTPException(status_code=404, detail="Session not found or expired. Please start a new report.")
     
     session = report_sessions[session_id]
     sections = [SectionStatus(**sec) for sec in session["sections"].values()]
@@ -1927,8 +1955,20 @@ async def generate_section(payload: GenerateSectionRequest):
     session_id = payload.session_id
     section_id = payload.section_id
     
+    # Try in-memory first, then MongoDB
     if session_id not in report_sessions:
-        raise HTTPException(status_code=404, detail="Session not found")
+        try:
+            session_doc = await sessions_collection.find_one({"_id": session_id})
+            if session_doc:
+                del session_doc["_id"]
+                report_sessions[session_id] = session_doc
+            else:
+                raise HTTPException(status_code=404, detail="Session not found or expired. Please start a new report.")
+        except HTTPException:
+            raise
+        except Exception as e:
+            logger.warning(f"Failed to load session from MongoDB: {str(e)[:100]}")
+            raise HTTPException(status_code=404, detail="Session not found or expired. Please start a new report.")
     
     session = report_sessions[session_id]
     if section_id not in session["sections"]:
@@ -2008,6 +2048,18 @@ async def generate_section(payload: GenerateSectionRequest):
         session["sections"][section_id]["status"] = "completed"
         session["sections"][section_id]["data"] = section_data
         session["sections"][section_id]["error"] = None
+        
+        # Persist to MongoDB
+        try:
+            await sessions_collection.update_one(
+                {"_id": session_id},
+                {"$set": {
+                    f"sections.{section_id}": session["sections"][section_id],
+                    f"accumulated_data.{section_id}": section_data
+                }}
+            )
+        except Exception as e:
+            logger.warning(f"Failed to persist section to MongoDB: {str(e)[:100]}")
         
         logger.info(f"Section {section_id} completed for session {session_id}")
         

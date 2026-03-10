@@ -222,14 +222,36 @@ export default function DashboardPage() {
           
         } catch (sectionError) {
           console.error(`Section ${section.id} failed:`, sectionError);
+          
+          // Extract detailed error message
+          let errorMessage = "Failed to generate";
+          if (sectionError?.response?.data?.detail) {
+            errorMessage = sectionError.response.data.detail;
+          } else if (sectionError?.response?.data?.error) {
+            errorMessage = sectionError.response.data.error;
+          } else if (sectionError?.message) {
+            errorMessage = sectionError.message;
+          }
+          
+          // Check for specific error types
+          if (sectionError?.code === 'ERR_NETWORK') {
+            errorMessage = "Network error - please check your connection";
+          } else if (sectionError?.response?.status === 404) {
+            errorMessage = "Session expired - please refresh and try again";
+          } else if (sectionError?.response?.status === 500) {
+            errorMessage = "Server error - please try again";
+          }
+          
           setSectionStatuses(prev => ({
             ...prev,
             [section.id]: { 
               ...prev[section.id], 
               status: "failed",
-              error: sectionError?.response?.data?.error || "Failed to generate"
+              error: errorMessage
             }
           }));
+          
+          toast.error(`${section.name}: ${errorMessage}`);
           // Continue with next section even if one fails
         }
       }

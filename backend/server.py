@@ -543,6 +543,13 @@ async def _call_llm(session_id: str, prompt: str, max_tokens: int = 2000, timeou
     
     response = await chat.send_message(UserMessage(text=prompt))
     
+    # Detailed debugging of response
+    logger.info(f"LLM Response Debug - Type: {type(response).__name__}")
+    if response is not None:
+        if hasattr(response, '__dict__'):
+            logger.info(f"LLM Response __dict__: {response.__dict__}")
+        logger.info(f"LLM Response str repr (first 500 chars): {str(response)[:500]}")
+    
     # Try multiple ways to extract the text content
     raw_text = None
     if isinstance(response, str):
@@ -554,13 +561,12 @@ async def _call_llm(session_id: str, prompt: str, max_tokens: int = 2000, timeou
     elif hasattr(response, 'message'):
         raw_text = str(response.message)
     else:
-        raw_text = str(response)
+        raw_text = str(response) if response else ""
     
-    # Log response details for debugging
-    logger.info(f"LLM response type: {type(response).__name__}, raw_text length: {len(raw_text) if raw_text else 0}")
+    logger.info(f"LLM extracted text length: {len(raw_text) if raw_text else 0}")
     
     if not raw_text or not raw_text.strip():
-        logger.warning(f"Empty LLM response for session {session_id}. Response type: {type(response).__name__}, attrs: {dir(response) if response else 'None'}")
+        logger.warning(f"Empty LLM response for session {session_id}. Response type: {type(response).__name__}")
         raise ValueError("Empty response from LLM")
     
     return _extract_json_from_text(raw_text)
@@ -981,45 +987,51 @@ Return valid JSON only."""
 
 
 async def _get_export_readiness(product_name: str, known_hs_code: str, known_description: str, session_id: str) -> dict:
-    """LLM Call: Get Export Readiness - comprehensive export readiness report with certifications, compliance, documentation, testing, and checklist."""
+    """LLM Call: Get Export Readiness - comprehensive export readiness report."""
     hs_code_str = known_hs_code if known_hs_code else "N/A"
     
-    prompt = f"""You are an international trade compliance expert. Generate a comprehensive Export Readiness Report for "{product_name}" (HS Code: {hs_code_str}).
+    prompt = f"""Generate Export Readiness Report for {product_name} (HS Code: {hs_code_str}).
 
-IMPORTANT: All information must be SPECIFIC to {product_name}, NOT generic advice.
+Return JSON with 5 arrays as shown below. Fill each with relevant items for {product_name}:
 
-Return a JSON object with these 5 sections:
+{{
+  "certifications_required": [
+    {{"certification": "ISO 22000", "applicable_market": "Global", "purpose": "Food safety management system", "how_to_obtain": "Third-party certification body audit"}},
+    {{"certification": "HACCP", "applicable_market": "Global", "purpose": "Hazard analysis critical control points", "how_to_obtain": "Accredited certification body"}},
+    {{"certification": "More certifications relevant to {product_name}...", "applicable_market": "...", "purpose": "...", "how_to_obtain": "..."}}
+  ],
+  "compliance_requirements": [
+    {{"market": "United States", "regulation": "FDA FSMA", "description": "Food safety requirements for {product_name}"}},
+    {{"market": "European Union", "regulation": "EU regulation", "description": "Description for {product_name}"}},
+    {{"market": "UK", "regulation": "...", "description": "..."}},
+    {{"market": "UAE", "regulation": "...", "description": "..."}},
+    {{"market": "Japan", "regulation": "...", "description": "..."}},
+    {{"market": "Australia", "regulation": "...", "description": "..."}}
+  ],
+  "export_documentation": [
+    {{"document": "Commercial Invoice", "purpose": "Trade document detailing goods and prices"}},
+    {{"document": "Certificate of Origin", "purpose": "Proof of country of manufacture"}},
+    {{"document": "More documents for {product_name}...", "purpose": "..."}}
+  ],
+  "testing_quality_standards": [
+    {{"test": "Purity Testing", "region": "Global", "purpose": "Verify product quality"}},
+    {{"test": "Heavy Metal Testing", "region": "EU, USA", "purpose": "Check contamination levels"}},
+    {{"test": "More tests for {product_name}...", "region": "...", "purpose": "..."}}
+  ],
+  "export_readiness_checklist": [
+    {{"item": "Obtain IEC Code", "category": "Legal & Compliance", "details": "Register with DGFT"}},
+    {{"item": "Product certifications", "category": "Legal & Compliance", "details": "ISO, HACCP as required"}},
+    {{"item": "Quality testing completed", "category": "Product & Quality", "details": "Lab tests for {product_name}"}},
+    {{"item": "Export packaging ready", "category": "Packaging & Labeling", "details": "Export-grade packaging"}},
+    {{"item": "Documentation prepared", "category": "Logistics & Documentation", "details": "Invoice, packing list, COO"}},
+    {{"item": "Buyer requirements verified", "category": "Market Preparation", "details": "Importer specifications"}}
+  ]
+}}
 
-1. "certifications_required": Array of 6-8 objects with:
-   - "certification": Name of certification specific to {product_name}
-   - "applicable_market": Market/region where required
-   - "purpose": Why {product_name} needs this
-   - "how_to_obtain": How to get certified
-
-2. "compliance_requirements": Array of 6-8 objects for different markets (USA, EU, UK, UAE, Japan, Australia, etc.) with:
-   - "market": Country/region name
-   - "regulation": Specific regulation name for {product_name}
-   - "description": What it requires for {product_name}
-
-3. "export_documentation": Array of 7-9 objects with:
-   - "document": Document name
-   - "purpose": Why needed for {product_name} exports
-
-4. "testing_quality_standards": Array of 5-7 objects with:
-   - "test": Test name specific to {product_name}
-   - "region": Where required
-   - "purpose": Why this test matters for {product_name}
-
-5. "export_readiness_checklist": Array of 10-14 objects with:
-   - "item": Checklist action item
-   - "category": One of: Legal & Compliance, Product & Quality, Packaging & Labeling, Logistics & Documentation, Market Preparation
-   - "details": Specific details for {product_name}
-
-Focus on certifications like ISO, HACCP, Organic, Halal, FDA registration, CE marking as relevant to {product_name}.
-Include regulations for major markets: USA (FDA/USDA), EU, UK, Canada, UAE, Saudi Arabia, Japan, Australia.
-Return valid JSON only."""
+Include 6-8 certifications, 6 compliance requirements, 7-8 documents, 5-6 tests, and 10 checklist items.
+All information must be specific to {product_name}. Return valid JSON only."""
     
-    return await _call_llm(session_id, prompt, max_tokens=3500, timeout=120)
+    return await _call_llm(session_id, prompt, max_tokens=3000, timeout=90)
 
 
 async def _generate_detailed_report(product_name: str, session_owner: str) -> DetailedExportReport:
@@ -2697,7 +2709,9 @@ async def _generate_export_readiness_section(product_context: dict, session_id: 
     for attempt in range(max_retries):
         try:
             logger.info(f"Export readiness LLM call attempt {attempt + 1} for {product_name}")
-            llm_data = await _get_export_readiness(product_name, known_hs_code, known_description, f"{session_id}-exportready-{attempt}")
+            # Use shorter session ID to avoid potential issues
+            short_session = session_id[-12:] if len(session_id) > 12 else session_id
+            llm_data = await _get_export_readiness(product_name, known_hs_code, known_description, f"er-{short_session}-{attempt}")
             
             # Validate LLM data - must have at least certifications
             llm_certs = llm_data.get("certifications_required", [])

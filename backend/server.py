@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, status
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, status, BackgroundTasks
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -1950,8 +1950,8 @@ async def get_report_session(session_id: str):
 
 
 @api_router.post("/reports/generate-section", response_model=SectionResponse)
-async def generate_section(payload: GenerateSectionRequest):
-    """Generate a specific section of the report with auto-retry."""
+async def generate_section(payload: GenerateSectionRequest, background_tasks: BackgroundTasks):
+    """Generate a specific section of the report. Uses background task to avoid timeout."""
     session_id = payload.session_id
     section_id = payload.section_id
     
@@ -1974,80 +1974,105 @@ async def generate_section(payload: GenerateSectionRequest):
     if section_id not in session["sections"]:
         raise HTTPException(status_code=404, detail="Section not found")
     
-    product_name = session["product_name"]
-    hs_code = session.get("hs_code", "")
-    product_description = session.get("product_description", "")
-    seed = session["seed"]
-    rng = random.Random(seed)
-    base_session_id = f"progressive-{session_id}"
+    # Check if section is already completed or processing
+    current_status = session["sections"][section_id].get("status", "pending")
+    if current_status == "completed":
+        return SectionResponse(
+            session_id=session_id,
+            section_id=section_id,
+            section_name=next((s["name"] for s in REPORT_SECTIONS if s["id"] == section_id), section_id),
+            status="completed",
+            data=session["sections"][section_id].get("data")
+        )
     
-    # Create product context for LLM prompts
-    product_context = {
-        "name": product_name,
-        "hs_code": hs_code,
-        "description": product_description
-    }
+    if current_status == "generating":
+        # Already processing, return current status
+        return SectionResponse(
+            session_id=session_id,
+            section_id=section_id,
+            section_name=next((s["name"] for s in REPORT_SECTIONS if s["id"] == section_id), section_id),
+            status="generating",
+            data=None
+        )
     
-    # Update status to generating
+    # Mark as generating and start background task
     session["sections"][section_id]["status"] = "generating"
     
-    max_retries = 2
-    retry_count = session["sections"][section_id].get("retry_count", 0)
-    
+    # Persist status change
     try:
+        await sessions_collection.update_one(
+            {"_id": session_id},
+            {"$set": {f"sections.{section_id}.status": "generating"}}
+        )
+    except Exception:
+        pass
+    
+    # Start generation in background
+    background_tasks.add_task(_generate_section_background, session_id, section_id)
+    
+    return SectionResponse(
+        session_id=session_id,
+        section_id=section_id,
+        section_name=next((s["name"] for s in REPORT_SECTIONS if s["id"] == section_id), section_id),
+        status="generating",
+        data=None
+    )
+
+
+async def _generate_section_background(session_id: str, section_id: str):
+    """Background task to generate section - runs asynchronously."""
+    try:
+        if session_id not in report_sessions:
+            # Try to load from MongoDB
+            session_doc = await sessions_collection.find_one({"_id": session_id})
+            if session_doc:
+                del session_doc["_id"]
+                report_sessions[session_id] = session_doc
+            else:
+                logger.error(f"Session {session_id} not found for background generation")
+                return
+        
+        session = report_sessions[session_id]
+        product_name = session["product_name"]
+        hs_code = session.get("hs_code", "")
+        product_description = session.get("product_description", "")
+        seed = session["seed"]
+        rng = random.Random(seed)
+        base_session_id = f"progressive-{session_id}"
+        
+        product_context = {
+            "name": product_name,
+            "hs_code": hs_code,
+            "description": product_description
+        }
+        
         section_data = None
         section_name = next((s["name"] for s in REPORT_SECTIONS if s["id"] == section_id), section_id)
         
         # Generate section based on section_id
         if section_id == "product_basics":
             section_data = await _generate_product_basics_section(product_context, base_session_id, rng)
-            session["accumulated_data"]["product_basics"] = section_data
-            
-        elif section_id == "trade_data":
-            section_data = await _generate_trade_data_section(product_context, base_session_id, rng)
-            session["accumulated_data"]["trade_data"] = section_data
-            
-        elif section_id == "market_analysis":
-            section_data = await _generate_market_analysis_section(product_context, base_session_id, rng)
-            session["accumulated_data"]["market_analysis"] = section_data
-            
         elif section_id == "demand_intelligence":
             section_data = await _generate_demand_intelligence_section(product_context, base_session_id)
-            session["accumulated_data"]["demand_intelligence"] = section_data
-            
         elif section_id == "competitive_landscape":
             section_data = await _generate_competitive_landscape_section(product_context, base_session_id)
-            session["accumulated_data"]["competitive_landscape"] = section_data
-            
-        elif section_id == "export_opportunities":
-            trade_data = session["accumulated_data"].get("trade_data", {})
-            section_data = _build_export_opportunities_section(product_context, trade_data, rng)
-            session["accumulated_data"]["export_opportunities"] = section_data
-            
         elif section_id == "export_readiness":
             section_data = await _generate_export_readiness_section(product_context, base_session_id)
-            session["accumulated_data"]["export_readiness"] = section_data
-            
         elif section_id == "trade_development":
             section_data = await _generate_trade_development_section(product_context, base_session_id)
-            session["accumulated_data"]["trade_development"] = section_data
-            
         elif section_id == "export_strategy":
             section_data = await _generate_export_strategy_section(product_context, base_session_id)
-            session["accumulated_data"]["export_strategy"] = section_data
-            
         elif section_id == "buyer_discovery":
             section_data = await _generate_buyer_discovery_section(product_context, base_session_id)
-            session["accumulated_data"]["buyer_discovery"] = section_data
-        
         elif section_id == "altus_connect_help":
             section_data = await _generate_altus_connect_help_section(product_context, base_session_id)
-            session["accumulated_data"]["altus_connect_help"] = section_data
+        else:
+            section_data = {"error": f"Unknown section: {section_id}"}
         
-        # Mark as completed
+        # Update session with completed data
         session["sections"][section_id]["status"] = "completed"
         session["sections"][section_id]["data"] = section_data
-        session["sections"][section_id]["error"] = None
+        session["accumulated_data"][section_id] = section_data
         
         # Persist to MongoDB
         try:
@@ -2061,44 +2086,55 @@ async def generate_section(payload: GenerateSectionRequest):
         except Exception as e:
             logger.warning(f"Failed to persist section to MongoDB: {str(e)[:100]}")
         
-        logger.info(f"Section {section_id} completed for session {session_id}")
+        logger.info(f"Background: Section {section_id} completed for session {session_id}")
         
-        return SectionResponse(
-            session_id=session_id,
-            section_id=section_id,
-            section_name=section_name,
-            status="completed",
-            data=section_data
-        )
-        
-    except Exception as exc:
-        error_msg = str(exc)[:200]
-        logger.warning(f"Section {section_id} failed for session {session_id}: {error_msg}")
-        
-        # Check if we should retry
-        if retry_count < max_retries:
-            session["sections"][section_id]["status"] = "retrying"
-            session["sections"][section_id]["retry_count"] = retry_count + 1
-            session["sections"][section_id]["error"] = f"Retrying... ({retry_count + 1}/{max_retries})"
-            
-            # Attempt retry
+    except Exception as e:
+        logger.error(f"Background generation failed for {section_id}: {str(e)[:200]}")
+        if session_id in report_sessions:
+            report_sessions[session_id]["sections"][section_id]["status"] = "failed"
+            report_sessions[session_id]["sections"][section_id]["error"] = str(e)[:200]
             try:
-                await asyncio.sleep(1)  # Brief pause before retry
-                return await generate_section(payload)
-            except Exception as retry_exc:
-                error_msg = str(retry_exc)[:200]
-        
-        # Mark as failed after retries exhausted
-        session["sections"][section_id]["status"] = "failed"
-        session["sections"][section_id]["error"] = error_msg
-        
-        return SectionResponse(
-            session_id=session_id,
-            section_id=section_id,
-            section_name=next((s["name"] for s in REPORT_SECTIONS if s["id"] == section_id), section_id),
-            status="failed",
-            error=error_msg
-        )
+                await sessions_collection.update_one(
+                    {"_id": session_id},
+                    {"$set": {
+                        f"sections.{section_id}.status": "failed",
+                        f"sections.{section_id}.error": str(e)[:200]
+                    }}
+                )
+            except Exception:
+                pass
+
+
+# Keep the old synchronous endpoint for polling status
+@api_router.get("/reports/section-status/{session_id}/{section_id}")
+async def get_section_status(session_id: str, section_id: str):
+    """Poll for section generation status."""
+    if session_id not in report_sessions:
+        try:
+            session_doc = await sessions_collection.find_one({"_id": session_id})
+            if session_doc:
+                del session_doc["_id"]
+                report_sessions[session_id] = session_doc
+            else:
+                raise HTTPException(status_code=404, detail="Session not found")
+        except HTTPException:
+            raise
+        except Exception:
+            raise HTTPException(status_code=404, detail="Session not found")
+    
+    session = report_sessions[session_id]
+    if section_id not in session["sections"]:
+        raise HTTPException(status_code=404, detail="Section not found")
+    
+    section = session["sections"][section_id]
+    return SectionResponse(
+        session_id=session_id,
+        section_id=section_id,
+        section_name=next((s["name"] for s in REPORT_SECTIONS if s["id"] == section_id), section_id),
+        status=section.get("status", "pending"),
+        data=section.get("data"),
+        error=section.get("error")
+    )
 
 
 # Section-specific generation functions

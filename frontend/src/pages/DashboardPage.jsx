@@ -174,13 +174,34 @@ export default function DashboardPage() {
     // Local storage for section data (since state updates are async)
     const collectedData = {};
     
+    // Helper function to make API call with retry logic
+    const callWithRetry = async (apiCall, maxRetries = 3, retryDelay = 2000) => {
+      for (let attempt = 1; attempt <= maxRetries; attempt++) {
+        try {
+          return await apiCall();
+        } catch (error) {
+          const isNetworkError = error.code === 'ERR_NETWORK' || error.code === 'ECONNABORTED' || error.message?.includes('timeout');
+          const isRetryable = isNetworkError || error.response?.status >= 500;
+          
+          if (attempt < maxRetries && isRetryable) {
+            console.log(`Attempt ${attempt} failed, retrying in ${retryDelay}ms...`);
+            await new Promise(resolve => setTimeout(resolve, retryDelay));
+            continue;
+          }
+          throw error;
+        }
+      }
+    };
+    
     try {
       // Step 1: Start a new session with product context
-      const sessionResponse = await api.post("/reports/start-session", { 
-        product_name: targetProduct,
-        hs_code: hsCode,
-        product_description: productDescription
-      });
+      const sessionResponse = await callWithRetry(() => 
+        api.post("/reports/start-session", { 
+          product_name: targetProduct,
+          hs_code: hsCode,
+          product_description: productDescription
+        })
+      );
       const newSessionId = sessionResponse.data.session_id;
       setSessionId(newSessionId);
       
@@ -200,23 +221,51 @@ export default function DashboardPage() {
         }));
         
         try {
-          const sectionResponse = await api.post("/reports/generate-section", {
-            session_id: newSessionId,
-            section_id: section.id
-          });
+          // Start generation - returns immediately with "generating" status
+          let sectionResponse = await callWithRetry(
+            () => api.post("/reports/generate-section", {
+              session_id: newSessionId,
+              section_id: section.id
+            }),
+            3,
+            2000
+          );
           
-          // Update status to completed with green checkmark
-          setSectionStatuses(prev => ({
-            ...prev,
-            [section.id]: { ...prev[section.id], status: "completed" }
-          }));
+          // Poll for completion if status is "generating"
+          let pollCount = 0;
+          const maxPolls = 60; // Max 2 minutes of polling (2s intervals)
           
-          // Store the section data locally AND in state
-          collectedData[section.id] = sectionResponse.data.data;
-          setProgressiveData(prev => ({
-            ...prev,
-            [section.id]: sectionResponse.data.data
-          }));
+          while (sectionResponse.data.status === "generating" && pollCount < maxPolls) {
+            await new Promise(resolve => setTimeout(resolve, 2000)); // Wait 2 seconds
+            pollCount++;
+            
+            try {
+              sectionResponse = await api.get(`/reports/section-status/${newSessionId}/${section.id}`);
+            } catch (pollError) {
+              console.log(`Poll ${pollCount} failed, retrying...`);
+              continue;
+            }
+          }
+          
+          if (sectionResponse.data.status === "completed") {
+            // Update status to completed with green checkmark
+            setSectionStatuses(prev => ({
+              ...prev,
+              [section.id]: { ...prev[section.id], status: "completed" }
+            }));
+            
+            // Store the section data locally AND in state
+            collectedData[section.id] = sectionResponse.data.data;
+            setProgressiveData(prev => ({
+              ...prev,
+              [section.id]: sectionResponse.data.data
+            }));
+          } else if (sectionResponse.data.status === "failed") {
+            throw new Error(sectionResponse.data.error || "Section generation failed");
+          } else {
+            // Still generating after max polls - mark as timeout
+            throw new Error("Generation timed out - please try again");
+          }
           
           toast.success(`✓ ${section.name} completed`);
           

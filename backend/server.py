@@ -3371,10 +3371,19 @@ async def startup_indexes():
     asyncio.create_task(_ensure_indexes())
 
 
+# Configure CORS - handle wildcard properly
+cors_origins_env = os.environ.get("CORS_ORIGINS", "*").strip('"').strip("'")
+if cors_origins_env == "*":
+    cors_origins = ["*"]
+    allow_creds = False  # Cannot use credentials with wildcard origin
+else:
+    cors_origins = [origin.strip() for origin in cors_origins_env.split(",")]
+    allow_creds = True
+
 app.add_middleware(
     CORSMiddleware,
-    allow_credentials=True,
-    allow_origins=os.environ.get("CORS_ORIGINS", "*").split(","),
+    allow_credentials=allow_creds,
+    allow_origins=cors_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )

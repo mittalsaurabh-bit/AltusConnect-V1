@@ -530,7 +530,7 @@ async def _decode_user_from_token(token: str, raise_on_error: bool = True) -> Op
     return _serialize_user(user_doc)
 
 
-async def _call_llm(session_id: str, prompt: str, max_tokens: int = 2000) -> dict:
+async def _call_llm(session_id: str, prompt: str, max_tokens: int = 2000, timeout: int = 120) -> dict:
     """Make a single focused LLM call with error handling."""
     chat = LlmChat(
         api_key=emergent_llm_key,
@@ -538,17 +538,29 @@ async def _call_llm(session_id: str, prompt: str, max_tokens: int = 2000) -> dic
         system_message=LLM_SYSTEM_PROMPT,
     ).with_model("openai", "gpt-5.2").with_params(
         max_tokens=max_tokens,
-        timeout=60,
+        timeout=timeout,
     )
     
     response = await chat.send_message(UserMessage(text=prompt))
-    raw_text = response if isinstance(response, str) else getattr(response, "text", str(response))
     
-    # Better logging for debugging
-    logger.debug(f"LLM response type: {type(response)}, raw_text length: {len(raw_text) if raw_text else 0}")
+    # Try multiple ways to extract the text content
+    raw_text = None
+    if isinstance(response, str):
+        raw_text = response
+    elif hasattr(response, 'text'):
+        raw_text = response.text
+    elif hasattr(response, 'content'):
+        raw_text = response.content
+    elif hasattr(response, 'message'):
+        raw_text = str(response.message)
+    else:
+        raw_text = str(response)
+    
+    # Log response details for debugging
+    logger.info(f"LLM response type: {type(response).__name__}, raw_text length: {len(raw_text) if raw_text else 0}")
     
     if not raw_text or not raw_text.strip():
-        logger.warning(f"Empty LLM response for session {session_id}. Response object: {response}")
+        logger.warning(f"Empty LLM response for session {session_id}. Response type: {type(response).__name__}, attrs: {dir(response) if response else 'None'}")
         raise ValueError("Empty response from LLM")
     
     return _extract_json_from_text(raw_text)
@@ -970,89 +982,44 @@ Return valid JSON only."""
 
 async def _get_export_readiness(product_name: str, known_hs_code: str, known_description: str, session_id: str) -> dict:
     """LLM Call: Get Export Readiness - comprehensive export readiness report with certifications, compliance, documentation, testing, and checklist."""
-    hs_context = f" (HS Code: {known_hs_code})" if known_hs_code else ""
-    desc_context = f"\nProduct Description: {known_description}" if known_description else ""
+    hs_code_str = known_hs_code if known_hs_code else "N/A"
     
-    prompt = f"""Act as an international trade consultant and export compliance expert with deep knowledge of global regulatory standards, certification requirements, and export documentation.
+    prompt = f"""You are an international trade compliance expert. Generate a comprehensive Export Readiness Report for "{product_name}" (HS Code: {hs_code_str}).
 
-Generate a comprehensive Export Readiness Report for the following product.
+IMPORTANT: All information must be SPECIFIC to {product_name}, NOT generic advice.
 
-Inputs:
-Product Name: {product_name}
-HS Code: {known_hs_code if known_hs_code else "Determine appropriate code"}
-{desc_context}
+Return a JSON object with these 5 sections:
 
-Focus on the most relevant export markets globally for this product (such as US, EU, UK, Middle East, Southeast Asia, Japan, Australia, etc.).
-Ensure all information is practical, accurate, and structured for exporters preparing to enter international markets.
+1. "certifications_required": Array of 6-8 objects with:
+   - "certification": Name of certification specific to {product_name}
+   - "applicable_market": Market/region where required
+   - "purpose": Why {product_name} needs this
+   - "how_to_obtain": How to get certified
 
-CRITICAL: All information must be SPECIFIC to "{product_name}" - NOT generic export advice.
+2. "compliance_requirements": Array of 6-8 objects for different markets (USA, EU, UK, UAE, Japan, Australia, etc.) with:
+   - "market": Country/region name
+   - "regulation": Specific regulation name for {product_name}
+   - "description": What it requires for {product_name}
 
-Return JSON with the following structure:
+3. "export_documentation": Array of 7-9 objects with:
+   - "document": Document name
+   - "purpose": Why needed for {product_name} exports
 
-{{
-  "certifications_required": [
-    {{"certification": "Certification name specific to {product_name}", "applicable_market": "Market/Region", "purpose": "Why {product_name} needs this certification", "how_to_obtain": "Process to obtain - accreditation body, application process"}},
-    {{"certification": "Cert 2", "applicable_market": "Market", "purpose": "Purpose for {product_name}", "how_to_obtain": "Process"}},
-    {{"certification": "Cert 3", "applicable_market": "Market", "purpose": "Purpose", "how_to_obtain": "Process"}},
-    {{"certification": "Cert 4", "applicable_market": "Market", "purpose": "Purpose", "how_to_obtain": "Process"}},
-    {{"certification": "Cert 5", "applicable_market": "Market", "purpose": "Purpose", "how_to_obtain": "Process"}},
-    {{"certification": "Cert 6", "applicable_market": "Market", "purpose": "Purpose", "how_to_obtain": "Process"}},
-    {{"certification": "Cert 7", "applicable_market": "Market", "purpose": "Purpose", "how_to_obtain": "Process"}},
-    {{"certification": "Cert 8", "applicable_market": "Market", "purpose": "Purpose", "how_to_obtain": "Process"}}
-  ],
-  "compliance_requirements": [
-    {{"market": "United States", "regulation": "Regulation specific to {product_name}", "description": "Legal requirements, product safety, labeling rules, import regulations for {product_name}"}},
-    {{"market": "European Union", "regulation": "EU regulation for {product_name}", "description": "Description specific to {product_name}"}},
-    {{"market": "United Kingdom", "regulation": "UK regulation", "description": "Post-Brexit requirements for {product_name}"}},
-    {{"market": "Canada", "regulation": "Canadian regulation", "description": "Requirements for {product_name}"}},
-    {{"market": "UAE", "regulation": "UAE/GCC regulation", "description": "Gulf standards for {product_name}"}},
-    {{"market": "Saudi Arabia", "regulation": "SASO/SFDA regulation", "description": "Requirements for {product_name}"}},
-    {{"market": "Japan", "regulation": "Japanese regulation", "description": "Requirements for {product_name}"}},
-    {{"market": "Australia", "regulation": "Australian regulation", "description": "Requirements for {product_name}"}}
-  ],
-  "export_documentation": [
-    {{"document": "Commercial Invoice", "purpose": "Legal document detailing goods, prices, parties involved for {product_name}"}},
-    {{"document": "Packing List", "purpose": "Detailed list of package contents, weights, dimensions"}},
-    {{"document": "Bill of Lading / Airway Bill", "purpose": "Transport document and title of goods"}},
-    {{"document": "Certificate of Origin", "purpose": "Proof of country of manufacture for tariff purposes"}},
-    {{"document": "Inspection Certificate", "purpose": "Third-party quality inspection verification"}},
-    {{"document": "Product-specific certificate (Phytosanitary/Health/Quality)", "purpose": "Specific regulatory certificate for {product_name}"}},
-    {{"document": "Quality Test Certificate", "purpose": "Laboratory analysis results for {product_name}"}},
-    {{"document": "Insurance Certificate", "purpose": "Proof of cargo insurance coverage"}},
-    {{"document": "Export License (if applicable)", "purpose": "Government authorization for export"}}
-  ],
-  "testing_quality_standards": [
-    {{"test": "Test specific to {product_name}", "region": "Region/Market where required", "purpose": "Why this test is required for {product_name}"}},
-    {{"test": "Purity/Quality testing", "region": "Global", "purpose": "Verify product meets quality specifications"}},
-    {{"test": "Contamination testing", "region": "EU, USA, Japan", "purpose": "Detect unwanted substances"}},
-    {{"test": "Heavy metal testing", "region": "Global", "purpose": "Check for lead, arsenic, cadmium, mercury"}},
-    {{"test": "Moisture content analysis", "region": "Global", "purpose": "Ensure proper storage stability"}},
-    {{"test": "Microbial testing", "region": "Global", "purpose": "Detect bacteria, yeast, mold contamination"}},
-    {{"test": "Product-specific test", "region": "Market-specific", "purpose": "Specific to {product_name} requirements"}}
-  ],
-  "export_readiness_checklist": [
-    {{"item": "Obtain IEC (Import Export Code)", "category": "Legal & Compliance", "details": "Register with DGFT for export license"}},
-    {{"item": "Product certifications completed", "category": "Legal & Compliance", "details": "ISO, HACCP, Organic, Halal as per buyer requirements for {product_name}"}},
-    {{"item": "Regulatory approvals obtained", "category": "Legal & Compliance", "details": "FSSAI, FDA registration, CE marking as applicable"}},
-    {{"item": "Quality assurance procedures", "category": "Product & Quality", "details": "QC processes documented and implemented for {product_name}"}},
-    {{"item": "Product testing completed", "category": "Product & Quality", "details": "Lab testing for {product_name} specific parameters"}},
-    {{"item": "Compliance documentation ready", "category": "Product & Quality", "details": "All certificates and test reports organized"}},
-    {{"item": "Export packaging standards met", "category": "Packaging & Labeling", "details": "Export-grade packaging for {product_name}"}},
-    {{"item": "Label compliance by market", "category": "Packaging & Labeling", "details": "Market-specific labeling requirements"}},
-    {{"item": "Barcode/traceability implemented", "category": "Packaging & Labeling", "details": "GS1 barcodes, batch tracking"}},
-    {{"item": "Export documentation prepared", "category": "Logistics & Documentation", "details": "Commercial invoice, packing list, COO ready"}},
-    {{"item": "Freight planning completed", "category": "Logistics & Documentation", "details": "Shipping mode, freight forwarder selected"}},
-    {{"item": "Customs clearance preparation", "category": "Logistics & Documentation", "details": "HS code verified, duties calculated"}},
-    {{"item": "Importer requirements verified", "category": "Market Preparation", "details": "Buyer specifications understood"}},
-    {{"item": "Payment terms finalized", "category": "Market Preparation", "details": "LC, advance payment, credit terms agreed"}}
-  ]
-}}
+4. "testing_quality_standards": Array of 5-7 objects with:
+   - "test": Test name specific to {product_name}
+   - "region": Where required
+   - "purpose": Why this test matters for {product_name}
 
-Focus only on certifications, regulations, tests, and requirements that are SPECIFIC and RELEVANT to {product_name}.
-Avoid generic export advice - make all information actionable for {product_name} exporters.
+5. "export_readiness_checklist": Array of 10-14 objects with:
+   - "item": Checklist action item
+   - "category": One of: Legal & Compliance, Product & Quality, Packaging & Labeling, Logistics & Documentation, Market Preparation
+   - "details": Specific details for {product_name}
+
+Focus on certifications like ISO, HACCP, Organic, Halal, FDA registration, CE marking as relevant to {product_name}.
+Include regulations for major markets: USA (FDA/USDA), EU, UK, Canada, UAE, Saudi Arabia, Japan, Australia.
 Return valid JSON only."""
     
-    return await _call_llm(session_id, prompt, max_tokens=4000)
+    return await _call_llm(session_id, prompt, max_tokens=3500, timeout=120)
 
 
 async def _generate_detailed_report(product_name: str, session_owner: str) -> DetailedExportReport:
@@ -2718,17 +2685,29 @@ def _build_certifications_section(product_context: dict, market_data: dict) -> d
 
 
 async def _generate_export_readiness_section(product_context: dict, session_id: str) -> dict:
-    """Generate Export Readiness section with LLM."""
+    """Generate Export Readiness section with LLM with retry logic."""
     product_name = product_context["name"] if isinstance(product_context, dict) else product_context
     known_hs_code = product_context.get("hs_code", "") if isinstance(product_context, dict) else ""
     known_description = product_context.get("description", "") if isinstance(product_context, dict) else ""
     
-    try:
-        llm_data = await _get_export_readiness(product_name, known_hs_code, known_description, f"{session_id}-exportready")
-        
-        # Process certifications required
-        llm_certs = llm_data.get("certifications_required", [])
-        if isinstance(llm_certs, list) and len(llm_certs) >= 3:
+    # Retry logic - try up to 2 times
+    max_retries = 2
+    last_error = None
+    
+    for attempt in range(max_retries):
+        try:
+            logger.info(f"Export readiness LLM call attempt {attempt + 1} for {product_name}")
+            llm_data = await _get_export_readiness(product_name, known_hs_code, known_description, f"{session_id}-exportready-{attempt}")
+            
+            # Validate LLM data - must have at least certifications
+            llm_certs = llm_data.get("certifications_required", [])
+            if not isinstance(llm_certs, list) or len(llm_certs) < 3:
+                logger.warning(f"LLM returned insufficient certifications ({len(llm_certs) if isinstance(llm_certs, list) else 0}), retrying...")
+                if attempt < max_retries - 1:
+                    await asyncio.sleep(2)  # Brief delay before retry
+                    continue
+            
+            # Process certifications required
             certifications_required = [
                 {
                     "certification": c.get("certification", "Required Certification"),
@@ -2737,13 +2716,10 @@ async def _generate_export_readiness_section(product_context: dict, session_id: 
                     "how_to_obtain": c.get("how_to_obtain", "Contact certification body")
                 }
                 for c in llm_certs[:10]
-            ]
-        else:
-            certifications_required = _default_certifications(product_name)
-        
-        # Process compliance requirements
-        llm_compliance = llm_data.get("compliance_requirements", [])
-        if isinstance(llm_compliance, list) and len(llm_compliance) >= 3:
+            ] if isinstance(llm_certs, list) and len(llm_certs) >= 3 else _default_certifications(product_name)
+            
+            # Process compliance requirements
+            llm_compliance = llm_data.get("compliance_requirements", [])
             compliance_requirements = [
                 {
                     "market": cr.get("market", "International"),
@@ -2751,26 +2727,20 @@ async def _generate_export_readiness_section(product_context: dict, session_id: 
                     "description": cr.get("description", "Compliance requirement")
                 }
                 for cr in llm_compliance[:10]
-            ]
-        else:
-            compliance_requirements = _default_compliance(product_name)
-        
-        # Process export documentation
-        llm_docs = llm_data.get("export_documentation", [])
-        if isinstance(llm_docs, list) and len(llm_docs) >= 3:
+            ] if isinstance(llm_compliance, list) and len(llm_compliance) >= 3 else _default_compliance(product_name)
+            
+            # Process export documentation
+            llm_docs = llm_data.get("export_documentation", [])
             export_documentation = [
                 {
                     "document": d.get("document", "Export Document"),
                     "purpose": d.get("purpose", "Required for export")
                 }
                 for d in llm_docs[:12]
-            ]
-        else:
-            export_documentation = _default_documentation(product_name)
-        
-        # Process testing & quality standards
-        llm_tests = llm_data.get("testing_quality_standards", [])
-        if isinstance(llm_tests, list) and len(llm_tests) >= 3:
+            ] if isinstance(llm_docs, list) and len(llm_docs) >= 3 else _default_documentation(product_name)
+            
+            # Process testing & quality standards
+            llm_tests = llm_data.get("testing_quality_standards", [])
             testing_quality_standards = [
                 {
                     "test": t.get("test", "Quality Test"),
@@ -2778,13 +2748,10 @@ async def _generate_export_readiness_section(product_context: dict, session_id: 
                     "purpose": t.get("purpose", "Quality assurance")
                 }
                 for t in llm_tests[:10]
-            ]
-        else:
-            testing_quality_standards = _default_testing(product_name)
-        
-        # Process export readiness checklist
-        llm_checklist = llm_data.get("export_readiness_checklist", [])
-        if isinstance(llm_checklist, list) and len(llm_checklist) >= 3:
+            ] if isinstance(llm_tests, list) and len(llm_tests) >= 3 else _default_testing(product_name)
+            
+            # Process export readiness checklist
+            llm_checklist = llm_data.get("export_readiness_checklist", [])
             export_readiness_checklist = [
                 {
                     "item": ch.get("item", "Checklist Item"),
@@ -2792,27 +2759,34 @@ async def _generate_export_readiness_section(product_context: dict, session_id: 
                     "details": ch.get("details", "Complete this before exporting")
                 }
                 for ch in llm_checklist[:15]
-            ]
-        else:
-            export_readiness_checklist = _default_checklist(product_name)
-        
-        return {
-            "certifications_required": certifications_required,
-            "compliance_requirements": compliance_requirements,
-            "export_documentation": export_documentation,
-            "testing_quality_standards": testing_quality_standards,
-            "export_readiness_checklist": export_readiness_checklist
-        }
+            ] if isinstance(llm_checklist, list) and len(llm_checklist) >= 3 else _default_checklist(product_name)
+            
+            logger.info(f"Export readiness LLM call successful for {product_name}: certs={len(certifications_required)}, compliance={len(compliance_requirements)}")
+            
+            return {
+                "certifications_required": certifications_required,
+                "compliance_requirements": compliance_requirements,
+                "export_documentation": export_documentation,
+                "testing_quality_standards": testing_quality_standards,
+                "export_readiness_checklist": export_readiness_checklist
+            }
+            
+        except Exception as e:
+            last_error = e
+            logger.warning(f"Export readiness LLM call attempt {attempt + 1} failed: {str(e)[:200]}")
+            if attempt < max_retries - 1:
+                await asyncio.sleep(2)
+                continue
     
-    except Exception as e:
-        logger.warning(f"Export readiness LLM call failed: {str(e)[:200]}. Using defaults.")
-        return {
-            "certifications_required": _default_certifications(product_name),
-            "compliance_requirements": _default_compliance(product_name),
-            "export_documentation": _default_documentation(product_name),
-            "testing_quality_standards": _default_testing(product_name),
-            "export_readiness_checklist": _default_checklist(product_name)
-        }
+    # All retries failed - use defaults
+    logger.error(f"Export readiness LLM call failed after {max_retries} attempts. Using defaults. Last error: {str(last_error)[:200]}")
+    return {
+        "certifications_required": _default_certifications(product_name),
+        "compliance_requirements": _default_compliance(product_name),
+        "export_documentation": _default_documentation(product_name),
+        "testing_quality_standards": _default_testing(product_name),
+        "export_readiness_checklist": _default_checklist(product_name)
+    }
 
 
 def _default_certifications(product_name: str) -> list:

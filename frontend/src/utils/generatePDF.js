@@ -452,30 +452,136 @@ export const generateExportReportPDF = (reportData, productName) => {
   doc.addPage();
   yPos = addChapterHeader(doc, 5, "Export Readiness");
 
-  yPos = addSectionTitle(doc, "Certifications Required", yPos);
-  const certifications = (report.certifications_required || []).length > 0 ? report.certifications_required : [
-    { certification: "ISO 22000", required_in: "Global", why_required: "Food safety" },
-  ];
-  autoTable(doc, {
-    startY: yPos,
-    head: [["Certification", "Required In", "Why Required"]],
-    body: certifications.slice(0, 7).map(c => [
-      c.certification || "N/A",
-      c.required_in || "Global",
-      String(c.why_required || "Compliance").substring(0, 50),
-    ]),
-    theme: "grid",
-    headStyles: { fillColor: COLORS.primary, fontSize: 8 },
-    bodyStyles: { fontSize: 8 },
-    margin: { left: 25, right: 25 },
-  });
-  yPos = doc.lastAutoTable.finalY + 15;
+  // 1. Certifications Required
+  yPos = addSectionTitle(doc, "1. Certifications Required", yPos);
+  // Try progressive data first, then fall back to report data
+  const progressiveCerts = report.export_readiness?.certifications_required || [];
+  const certifications = progressiveCerts.length > 0 ? progressiveCerts : (report.certifications_required || []);
+  if (certifications.length > 0) {
+    autoTable(doc, {
+      startY: yPos,
+      head: [["Certification", "Applicable Market", "Purpose", "How to Obtain"]],
+      body: certifications.slice(0, 8).map(c => [
+        String(c.certification || "N/A").substring(0, 25),
+        String(c.applicable_market || c.required_in || "Global").substring(0, 20),
+        String(c.purpose || c.why_required || "Compliance").substring(0, 35),
+        String(c.how_to_obtain || "Certification body").substring(0, 35),
+      ]),
+      theme: "grid",
+      headStyles: { fillColor: COLORS.primary, fontSize: 7 },
+      bodyStyles: { fontSize: 7 },
+      margin: { left: 15, right: 15 },
+    });
+    yPos = doc.lastAutoTable.finalY + 10;
+  }
 
+  // 2. Compliance Requirements
+  yPos = addSectionTitle(doc, "2. Compliance Requirements", yPos);
+  const progressiveCompliance = report.export_readiness?.compliance_requirements || [];
+  const complianceReqs = progressiveCompliance.length > 0 ? progressiveCompliance : [];
+  if (complianceReqs.length > 0) {
+    autoTable(doc, {
+      startY: yPos,
+      head: [["Market", "Regulation", "Description"]],
+      body: complianceReqs.slice(0, 8).map(c => [
+        String(c.market || "International").substring(0, 20),
+        String(c.regulation || "Trade Regulation").substring(0, 30),
+        String(c.description || "Compliance required").substring(0, 50),
+      ]),
+      theme: "grid",
+      headStyles: { fillColor: COLORS.primary, fontSize: 7 },
+      bodyStyles: { fontSize: 7 },
+      margin: { left: 15, right: 15 },
+    });
+    yPos = doc.lastAutoTable.finalY + 10;
+  }
+
+  // Check page break
+  let exportReadinessCheck = checkPageBreak(doc, yPos, 80, pageNum);
+  yPos = exportReadinessCheck.yPos;
+  if (exportReadinessCheck.pageNum > pageNum) {
+    addFooter(doc, pageNum);
+    pageNum = exportReadinessCheck.pageNum;
+  }
+
+  // 3. Export Documentation
+  yPos = addSectionTitle(doc, "3. Export Documentation", yPos);
+  const progressiveDocs = report.export_readiness?.export_documentation || [];
+  if (progressiveDocs.length > 0) {
+    autoTable(doc, {
+      startY: yPos,
+      head: [["Document", "Purpose"]],
+      body: progressiveDocs.slice(0, 9).map(d => [
+        String(d.document || "Document").substring(0, 35),
+        String(d.purpose || "Required for export").substring(0, 60),
+      ]),
+      theme: "grid",
+      headStyles: { fillColor: COLORS.primary, fontSize: 8 },
+      bodyStyles: { fontSize: 7 },
+      margin: { left: 25, right: 25 },
+    });
+    yPos = doc.lastAutoTable.finalY + 10;
+  }
+
+  // Check page break
+  exportReadinessCheck = checkPageBreak(doc, yPos, 80, pageNum);
+  yPos = exportReadinessCheck.yPos;
+  if (exportReadinessCheck.pageNum > pageNum) {
+    addFooter(doc, pageNum);
+    pageNum = exportReadinessCheck.pageNum;
+  }
+
+  // 4. Testing & Quality Standards
+  yPos = addSectionTitle(doc, "4. Testing & Quality Standards", yPos);
+  const progressiveTests = report.export_readiness?.testing_quality_standards || [];
+  if (progressiveTests.length > 0) {
+    autoTable(doc, {
+      startY: yPos,
+      head: [["Test", "Region", "Purpose"]],
+      body: progressiveTests.slice(0, 7).map(t => [
+        String(t.test || "Quality Test").substring(0, 30),
+        String(t.region || "Global").substring(0, 20),
+        String(t.purpose || "Quality assurance").substring(0, 45),
+      ]),
+      theme: "grid",
+      headStyles: { fillColor: COLORS.primary, fontSize: 8 },
+      bodyStyles: { fontSize: 7 },
+      margin: { left: 25, right: 25 },
+    });
+    yPos = doc.lastAutoTable.finalY + 10;
+  }
+
+  // Check page break
+  exportReadinessCheck = checkPageBreak(doc, yPos, 60, pageNum);
+  yPos = exportReadinessCheck.yPos;
+  if (exportReadinessCheck.pageNum > pageNum) {
+    addFooter(doc, pageNum);
+    pageNum = exportReadinessCheck.pageNum;
+  }
+
+  // 5. Export Readiness Checklist
+  yPos = addSectionTitle(doc, "5. Export Readiness Checklist", yPos);
+  const progressiveChecklist = report.export_readiness?.export_readiness_checklist || [];
+  if (progressiveChecklist.length > 0) {
+    autoTable(doc, {
+      startY: yPos,
+      head: [["Checklist Item", "Category", "Details"]],
+      body: progressiveChecklist.slice(0, 10).map(ch => [
+        String(ch.item || "Item").substring(0, 35),
+        String(ch.category || "General").substring(0, 20),
+        String(ch.details || "").substring(0, 40),
+      ]),
+      theme: "grid",
+      headStyles: { fillColor: COLORS.primary, fontSize: 7 },
+      bodyStyles: { fontSize: 7 },
+      margin: { left: 15, right: 15 },
+    });
+    yPos = doc.lastAutoTable.finalY + 10;
+  }
+
+  // Barriers and requirements
   yPos = addSectionTitle(doc, "Barriers for Manufacturers", yPos);
   yPos = addParagraph(doc, safeText(report.barriers_for_manufacturers, `${productName} exporters face challenges including quality consistency, meeting international standards, and buyer discovery.`), yPos);
-
-  yPos = addSectionTitle(doc, "Export Readiness Requirements", yPos);
-  yPos = addParagraph(doc, safeText(report.export_readiness_requirements, "Production capacity, quality documentation, compliant packaging, pricing strategy, and logistics partnerships."), yPos);
   addFooter(doc, pageNum);
   pageNum++;
 

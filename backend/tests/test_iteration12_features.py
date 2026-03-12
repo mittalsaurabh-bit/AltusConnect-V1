@@ -13,7 +13,7 @@ import pytest
 import requests
 import time
 
-BASE_URL = "https://buyer-discovery-lab.preview.emergentagent.com"
+BASE_URL = "https://product-export-ai.preview.emergentagent.com"
 
 
 class TestProductValidation:

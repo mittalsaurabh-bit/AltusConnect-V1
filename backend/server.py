@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, status, BackgroundTasks
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, status, BackgroundTasks, Request
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -28,6 +28,8 @@ load_dotenv(ROOT_DIR / ".env")
 # Configure Resend
 resend.api_key = os.environ.get("RESEND_API_KEY")
 LEAD_NOTIFICATION_EMAIL = os.environ.get("LEAD_NOTIFICATION_EMAIL", "mittalsaurabh@gmail.com")
+# Report generation notification emails
+REPORT_NOTIFICATION_EMAILS = ["saurabh.mittal@altusexports.com", "mittalsaurabh@gmail.com"]
 
 # Configure logging
 logging.basicConfig(
@@ -967,66 +969,90 @@ Return valid JSON only."""
 
 
 async def _get_export_readiness(product_name: str, known_hs_code: str, known_description: str, session_id: str) -> dict:
-    """LLM Call: Get Export Readiness - certifications, compliance, documentation, testing, checklist."""
+    """LLM Call: Get Export Readiness - comprehensive export readiness report with certifications, compliance, documentation, testing, and checklist."""
     hs_context = f" (HS Code: {known_hs_code})" if known_hs_code else ""
-    desc_context = f"\nProduct: {known_description}" if known_description else ""
+    desc_context = f"\nProduct Description: {known_description}" if known_description else ""
     
-    prompt = f"""You are a global trade compliance and export advisory expert.
-Generate Export Readiness information SPECIFICALLY for "{product_name}"{hs_context}.
+    prompt = f"""Act as an international trade consultant and export compliance expert with deep knowledge of global regulatory standards, certification requirements, and export documentation.
+
+Generate a comprehensive Export Readiness Report for the following product.
+
+Inputs:
+Product Name: {product_name}
+HS Code: {known_hs_code if known_hs_code else "Determine appropriate code"}
 {desc_context}
 
-CRITICAL: All information must be SPECIFIC to "{product_name}" - NOT generic export advice.
-Include certifications, regulations, and requirements that are UNIQUE to this product category.
+Focus on the most relevant export markets globally for this product (such as US, EU, UK, Middle East, Southeast Asia, Japan, Australia, etc.).
+Ensure all information is practical, accurate, and structured for exporters preparing to enter international markets.
 
-Return JSON:
+CRITICAL: All information must be SPECIFIC to "{product_name}" - NOT generic export advice.
+
+Return JSON with the following structure:
+
 {{
   "certifications_required": [
-    {{"certification": "Certification specific to {product_name}", "applicable_market": "Market/Region", "purpose": "Why {product_name} needs this", "how_to_obtain": "How to get it"}},
-    {{"certification": "Cert 2 for {product_name}", "applicable_market": "Market", "purpose": "Product-specific purpose", "how_to_obtain": "Process"}},
-    {{"certification": "Cert 3", "applicable_market": "Market", "purpose": "Purpose for {product_name}", "how_to_obtain": "Process"}},
+    {{"certification": "Certification name specific to {product_name}", "applicable_market": "Market/Region", "purpose": "Why {product_name} needs this certification", "how_to_obtain": "Process to obtain - accreditation body, application process"}},
+    {{"certification": "Cert 2", "applicable_market": "Market", "purpose": "Purpose for {product_name}", "how_to_obtain": "Process"}},
+    {{"certification": "Cert 3", "applicable_market": "Market", "purpose": "Purpose", "how_to_obtain": "Process"}},
     {{"certification": "Cert 4", "applicable_market": "Market", "purpose": "Purpose", "how_to_obtain": "Process"}},
-    {{"certification": "Cert 5", "applicable_market": "Market", "purpose": "Purpose", "how_to_obtain": "Process"}}
+    {{"certification": "Cert 5", "applicable_market": "Market", "purpose": "Purpose", "how_to_obtain": "Process"}},
+    {{"certification": "Cert 6", "applicable_market": "Market", "purpose": "Purpose", "how_to_obtain": "Process"}},
+    {{"certification": "Cert 7", "applicable_market": "Market", "purpose": "Purpose", "how_to_obtain": "Process"}},
+    {{"certification": "Cert 8", "applicable_market": "Market", "purpose": "Purpose", "how_to_obtain": "Process"}}
   ],
   "compliance_requirements": [
-    {{"market": "USA", "regulation": "Regulation specific to {product_name}", "description": "What it requires for {product_name} specifically"}},
-    {{"market": "EU", "regulation": "EU regulation for this product", "description": "Description specific to {product_name}"}},
-    {{"market": "UK", "regulation": "Regulation", "description": "Description for {product_name}"}},
-    {{"market": "UAE", "regulation": "Regulation", "description": "Description"}},
-    {{"market": "Japan", "regulation": "Regulation", "description": "Description"}}
+    {{"market": "United States", "regulation": "Regulation specific to {product_name}", "description": "Legal requirements, product safety, labeling rules, import regulations for {product_name}"}},
+    {{"market": "European Union", "regulation": "EU regulation for {product_name}", "description": "Description specific to {product_name}"}},
+    {{"market": "United Kingdom", "regulation": "UK regulation", "description": "Post-Brexit requirements for {product_name}"}},
+    {{"market": "Canada", "regulation": "Canadian regulation", "description": "Requirements for {product_name}"}},
+    {{"market": "UAE", "regulation": "UAE/GCC regulation", "description": "Gulf standards for {product_name}"}},
+    {{"market": "Saudi Arabia", "regulation": "SASO/SFDA regulation", "description": "Requirements for {product_name}"}},
+    {{"market": "Japan", "regulation": "Japanese regulation", "description": "Requirements for {product_name}"}},
+    {{"market": "Australia", "regulation": "Australian regulation", "description": "Requirements for {product_name}"}}
   ],
   "export_documentation": [
-    {{"document": "Document specific to {product_name} exports", "purpose": "Why needed for {product_name}"}},
-    {{"document": "Commercial Invoice", "purpose": "Details specific to {product_name}"}},
-    {{"document": "Packing List", "purpose": "Requirements for {product_name}"}},
-    {{"document": "Certificate of Origin", "purpose": "Why needed for {product_name}"}},
-    {{"document": "Product-specific certificate (e.g., Phytosanitary/Health/Quality)", "purpose": "Specific to {product_name}"}},
-    {{"document": "Quality/Grade Certificate", "purpose": "Specific to {product_name}"}},
-    {{"document": "Lab Test Report", "purpose": "Testing requirements for {product_name}"}}
+    {{"document": "Commercial Invoice", "purpose": "Legal document detailing goods, prices, parties involved for {product_name}"}},
+    {{"document": "Packing List", "purpose": "Detailed list of package contents, weights, dimensions"}},
+    {{"document": "Bill of Lading / Airway Bill", "purpose": "Transport document and title of goods"}},
+    {{"document": "Certificate of Origin", "purpose": "Proof of country of manufacture for tariff purposes"}},
+    {{"document": "Inspection Certificate", "purpose": "Third-party quality inspection verification"}},
+    {{"document": "Product-specific certificate (Phytosanitary/Health/Quality)", "purpose": "Specific regulatory certificate for {product_name}"}},
+    {{"document": "Quality Test Certificate", "purpose": "Laboratory analysis results for {product_name}"}},
+    {{"document": "Insurance Certificate", "purpose": "Proof of cargo insurance coverage"}},
+    {{"document": "Export License (if applicable)", "purpose": "Government authorization for export"}}
   ],
   "testing_quality_standards": [
-    {{"test": "Test specific to {product_name}", "region": "Region/Market", "purpose": "Why required for {product_name}"}},
-    {{"test": "Test 2 for this product", "region": "Region", "purpose": "Purpose for {product_name}"}},
-    {{"test": "Test 3", "region": "Region", "purpose": "Purpose"}},
-    {{"test": "Test 4", "region": "Region", "purpose": "Purpose"}},
-    {{"test": "Test 5", "region": "Region", "purpose": "Purpose"}}
+    {{"test": "Test specific to {product_name}", "region": "Region/Market where required", "purpose": "Why this test is required for {product_name}"}},
+    {{"test": "Purity/Quality testing", "region": "Global", "purpose": "Verify product meets quality specifications"}},
+    {{"test": "Contamination testing", "region": "EU, USA, Japan", "purpose": "Detect unwanted substances"}},
+    {{"test": "Heavy metal testing", "region": "Global", "purpose": "Check for lead, arsenic, cadmium, mercury"}},
+    {{"test": "Moisture content analysis", "region": "Global", "purpose": "Ensure proper storage stability"}},
+    {{"test": "Microbial testing", "region": "Global", "purpose": "Detect bacteria, yeast, mold contamination"}},
+    {{"test": "Product-specific test", "region": "Market-specific", "purpose": "Specific to {product_name} requirements"}}
   ],
   "export_readiness_checklist": [
-    {{"item": "Checklist item specific to {product_name}", "category": "Certification", "details": "Details for {product_name}"}},
-    {{"item": "Item 2 for {product_name}", "category": "Quality", "details": "Details"}},
-    {{"item": "Item 3", "category": "Documentation", "details": "Details"}},
-    {{"item": "Item 4", "category": "Packaging", "details": "Details for {product_name}"}},
-    {{"item": "Item 5", "category": "License", "details": "Details"}},
-    {{"item": "Item 6", "category": "Labeling", "details": "Details for {product_name}"}},
-    {{"item": "Item 7", "category": "Storage/Handling", "details": "Details"}},
-    {{"item": "Item 8", "category": "Compliance", "details": "Details"}}
+    {{"item": "Obtain IEC (Import Export Code)", "category": "Legal & Compliance", "details": "Register with DGFT for export license"}},
+    {{"item": "Product certifications completed", "category": "Legal & Compliance", "details": "ISO, HACCP, Organic, Halal as per buyer requirements for {product_name}"}},
+    {{"item": "Regulatory approvals obtained", "category": "Legal & Compliance", "details": "FSSAI, FDA registration, CE marking as applicable"}},
+    {{"item": "Quality assurance procedures", "category": "Product & Quality", "details": "QC processes documented and implemented for {product_name}"}},
+    {{"item": "Product testing completed", "category": "Product & Quality", "details": "Lab testing for {product_name} specific parameters"}},
+    {{"item": "Compliance documentation ready", "category": "Product & Quality", "details": "All certificates and test reports organized"}},
+    {{"item": "Export packaging standards met", "category": "Packaging & Labeling", "details": "Export-grade packaging for {product_name}"}},
+    {{"item": "Label compliance by market", "category": "Packaging & Labeling", "details": "Market-specific labeling requirements"}},
+    {{"item": "Barcode/traceability implemented", "category": "Packaging & Labeling", "details": "GS1 barcodes, batch tracking"}},
+    {{"item": "Export documentation prepared", "category": "Logistics & Documentation", "details": "Commercial invoice, packing list, COO ready"}},
+    {{"item": "Freight planning completed", "category": "Logistics & Documentation", "details": "Shipping mode, freight forwarder selected"}},
+    {{"item": "Customs clearance preparation", "category": "Logistics & Documentation", "details": "HS code verified, duties calculated"}},
+    {{"item": "Importer requirements verified", "category": "Market Preparation", "details": "Buyer specifications understood"}},
+    {{"item": "Payment terms finalized", "category": "Market Preparation", "details": "LC, advance payment, credit terms agreed"}}
   ]
 }}
 
-IMPORTANT: Make all certifications, regulations, tests, and checklist items SPECIFIC to {product_name}.
-Do NOT use generic export advice that would apply to any product.
+Focus only on certifications, regulations, tests, and requirements that are SPECIFIC and RELEVANT to {product_name}.
+Avoid generic export advice - make all information actionable for {product_name} exporters.
 Return valid JSON only."""
     
-    return await _call_llm(session_id, prompt, max_tokens=2500)
+    return await _call_llm(session_id, prompt, max_tokens=4000)
 
 
 async def _generate_detailed_report(product_name: str, session_owner: str) -> DetailedExportReport:
@@ -1862,12 +1888,39 @@ Return ONLY the JSON object, no additional text."""
 # ==================== PROGRESSIVE REPORT GENERATION ====================
 
 @api_router.post("/reports/start-session", response_model=ReportSessionResponse)
-async def start_report_session(payload: GenerateReportRequest):
+async def start_report_session(payload: GenerateReportRequest, request: Request):
     """Start a new progressive report generation session."""
     session_id = str(uuid.uuid4())
     product_name = payload.product_name.strip()
     hs_code = payload.hs_code.strip() if payload.hs_code else ""
     product_description = payload.product_description.strip() if payload.product_description else ""
+    
+    # Capture user location from request headers (Cloudflare, X-Forwarded-For, or direct IP)
+    user_location = None
+    try:
+        # Try various headers for location/IP
+        cf_country = request.headers.get("CF-IPCountry")
+        cf_city = request.headers.get("CF-IPCity")
+        x_forwarded_for = request.headers.get("X-Forwarded-For")
+        x_real_ip = request.headers.get("X-Real-IP")
+        client_ip = request.client.host if request.client else None
+        
+        location_parts = []
+        if cf_city:
+            location_parts.append(cf_city)
+        if cf_country:
+            location_parts.append(cf_country)
+        
+        if location_parts:
+            user_location = ", ".join(location_parts)
+        elif x_forwarded_for:
+            user_location = f"IP: {x_forwarded_for.split(',')[0].strip()}"
+        elif x_real_ip:
+            user_location = f"IP: {x_real_ip}"
+        elif client_ip:
+            user_location = f"IP: {client_ip}"
+    except Exception:
+        user_location = None
     
     # Initialize session with all sections in pending state
     sections = [
@@ -1893,6 +1946,7 @@ async def start_report_session(payload: GenerateReportRequest):
         "created_at": datetime.now(timezone.utc).isoformat(),
         "seed": seed,
         "accumulated_data": {},  # Store data from previous sections for building report
+        "user_location": user_location,  # Store user location for notification
     }
     
     # Store in memory
@@ -2088,6 +2142,10 @@ async def _generate_section_background(session_id: str, section_id: str):
         
         logger.info(f"Background: Section {section_id} completed for session {session_id}")
         
+        # If this is the last section (altus_connect_help), send email notification
+        if section_id == "altus_connect_help":
+            await _send_report_generation_notification(session_id, product_name, session.get("user_location"))
+        
     except Exception as e:
         logger.error(f"Background generation failed for {section_id}: {str(e)[:200]}")
         if session_id in report_sessions:
@@ -2103,6 +2161,76 @@ async def _generate_section_background(session_id: str, section_id: str):
                 )
             except Exception:
                 pass
+
+
+async def _send_report_generation_notification(session_id: str, product_name: str, user_location: str = None):
+    """Send email notification when a report is generated."""
+    try:
+        location_info = f"User Location: {user_location}" if user_location else "User Location: Not available"
+        timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+        
+        html_content = f"""
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <style>
+                body {{ font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; }}
+                .header {{ background: linear-gradient(135deg, #2563eb, #1e40af); padding: 25px; text-align: center; border-radius: 8px 8px 0 0; }}
+                .header h1 {{ color: white; margin: 0; font-size: 24px; }}
+                .content {{ padding: 30px; background: #f8fafc; border: 1px solid #e2e8f0; }}
+                .product-name {{ font-size: 20px; color: #2563eb; font-weight: bold; margin: 15px 0; padding: 15px; background: white; border-radius: 8px; border-left: 4px solid #2563eb; }}
+                .info-row {{ padding: 10px 0; border-bottom: 1px solid #e2e8f0; }}
+                .info-label {{ font-weight: bold; color: #64748b; }}
+                .footer {{ text-align: center; padding: 20px; font-size: 12px; color: #64748b; }}
+            </style>
+        </head>
+        <body>
+            <div class="header">
+                <h1>New Report Generated</h1>
+            </div>
+            <div class="content">
+                <p>A new Global Export Opportunity Report has been generated on Altus Connect.</p>
+                
+                <div class="product-name">
+                    Product: {product_name}
+                </div>
+                
+                <div class="info-row">
+                    <span class="info-label">Session ID:</span> {session_id}
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Generated At:</span> {timestamp}
+                </div>
+                <div class="info-row">
+                    <span class="info-label">{location_info}</span>
+                </div>
+                
+                <p style="margin-top: 25px;">
+                    This report includes comprehensive export intelligence including market analysis, 
+                    buyer discovery, compliance requirements, and trade development resources.
+                </p>
+            </div>
+            <div class="footer">
+                This notification was sent from Altus Connect Export Intelligence Platform<br>
+                www.altusconnect.com
+            </div>
+        </body>
+        </html>
+        """
+        
+        params = {
+            "from": "Altus Connect <onboarding@resend.dev>",
+            "to": REPORT_NOTIFICATION_EMAILS,
+            "subject": f"New Report Generated: {product_name}",
+            "html": html_content
+        }
+        
+        await asyncio.to_thread(resend.Emails.send, params)
+        logger.info(f"Report generation notification sent for product: {product_name}")
+        
+    except Exception as e:
+        # Log error but don't fail - report is already generated
+        logger.error(f"Failed to send report generation notification: {str(e)}")
 
 
 # Keep the old synchronous endpoint for polling status

@@ -74,7 +74,7 @@ export function PurchaseManagersSection({ productName, sessionId }) {
         product_name: productName,
         industries: selectedIndustries.length > 0 ? selectedIndustries : null,
         countries: selectedCountries.length > 0 ? selectedCountries : null,
-        keywords: keywordFilter || productName,
+        keywords: keywordFilter || null,
         page: 1,
         page_size: 50
       });
@@ -85,7 +85,7 @@ export function PurchaseManagersSection({ productName, sessionId }) {
         product_name: productName,
         industries: selectedIndustries.length > 0 ? selectedIndustries : null,
         countries: selectedCountries.length > 0 ? selectedCountries : null,
-        keywords: keywordFilter || productName,
+        keywords: keywordFilter || null,
         page: page,
         page_size: 50
       });

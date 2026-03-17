@@ -101,3 +101,130 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+
+user_problem_statement: "Test the complete 'Purchase Managers List' feature on the Altus Connect dashboard - P0 verification"
+
+backend:
+  - task: "Purchase Managers Database Status Endpoint"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: "NA"
+          agent: "testing"
+          comment: "API endpoint implemented at GET /purchase-managers/status. Returns total_records, unique_industries, unique_countries, industries list, and countries list. Needs testing."
+        - working: true
+          agent: "testing"
+          comment: "VERIFIED: Endpoint returns 664,040 total_records, 146 unique_industries, 235 unique_countries correctly. Working as expected."
+
+  - task: "AI Industry Mapping Endpoint"
+    implemented: true
+    working: false
+    file: "/app/backend/server.py"
+    stuck_count: 1
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "testing"
+          comment: "API endpoint implemented at POST /purchase-managers/map-industries. Uses LLM to map product to relevant industries with relevance levels. Needs testing."
+        - working: false
+          agent: "testing"
+          comment: "CRITICAL BUG: AI mapping works but returns industry names (e.g. 'Food & Beverage') that don't match database industry names (e.g. 'food & beverages') causing 0 search results. Fix needed: Either make search case-insensitive OR return exact database industry names from AI mapping."
+
+  - task: "Purchase Managers Search Endpoint"
+    implemented: true
+    working: false
+    file: "/app/backend/server.py"
+    stuck_count: 1
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "testing"
+          comment: "API endpoint implemented at POST /purchase-managers/search. Supports filtering by industries, countries, keywords with pagination (50 per page). Needs testing."
+        - working: false
+          agent: "testing"
+          comment: "Endpoint works but filters are CASE-SENSITIVE causing no results when industry names from AI don't match database exactly. Works correctly when using exact lowercase industry names or keyword search. Fix: Make industry filter case-insensitive."
+
+  - task: "Purchase Managers Summary Endpoint"
+    implemented: true
+    working: false
+    file: "/app/backend/server.py"
+    stuck_count: 1
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "testing"
+          comment: "API endpoint implemented at POST /purchase-managers/summary. Returns aggregated summary by industry and country with total leads, companies, industries_count, countries_count. Needs testing."
+        - working: false
+          agent: "testing"
+          comment: "Same issue as search endpoint - case-sensitive industry filter causes 0 results. Fix: Make industry filter case-insensitive."
+
+frontend:
+  - task: "Purchase Managers Section UI"
+    implemented: true
+    working: false
+    file: "/app/frontend/src/components/dashboard/PurchaseManagersSection.jsx"
+    stuck_count: 1
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "testing"
+          comment: "Component shows database status, AI industry mapping, filters, summary table, and paginated results (50 per page). Needs complete flow testing."
+        - working: false
+          agent: "testing"
+          comment: "CRITICAL BUG FOUND: Database status shows correctly (~664k contacts), AI industry mapping works, but search returns 0 results due to case-sensitive industry name mismatch. AI returns 'Food & Beverage' but database has 'food & beverages'. The search query needs case-insensitive matching or industry mapping must return exact database names."
+
+  - task: "Sidebar Purchase Managers Navigation"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/components/dashboard/SidebarMenu.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "testing"
+          comment: "Sidebar menu includes 'Purchase Managers List' option with id 'purchase_managers'. Needs testing."
+
+  - task: "Dashboard Integration with Purchase Managers"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/pages/DashboardPage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "testing"
+          comment: "Dashboard integrates PurchaseManagersSection component and passes productName and sessionId props. Needs complete integration testing."
+
+metadata:
+  created_by: "testing_agent"
+  version: "1.0"
+  test_sequence: 1
+  run_ui: true
+
+test_plan:
+  current_focus:
+    - "Complete Purchase Managers List Feature Flow"
+    - "Database Status Display"
+    - "AI Industry Mapping"
+    - "Summary Table"
+    - "Filters Functionality"
+    - "Paginated Results"
+  stuck_tasks: []
+  test_all: true
+  test_priority: "high_first"
+
+agent_communication:
+    - agent: "testing"
+      message: "Starting comprehensive testing of Purchase Managers List feature. Will test complete user flow from homepage to paginated results with 50 leads per page."
+    - agent: "testing"
+      message: "Testing completed. CRITICAL BUG FOUND: Industry name case-sensitivity mismatch between AI mapping and database causing 0 search results. Database has 664,040 contacts and all endpoints work, but industry filter is case-sensitive. AI returns 'Food & Beverage' while database has 'food & beverages'. Fix required in backend search/summary endpoints to make industry matching case-insensitive."

@@ -3789,33 +3789,49 @@ async def get_purchase_managers_status():
 
 @api_router.post("/purchase-managers/map-industries")
 async def map_product_to_industries(product_name: str, session_id: str = "pm-mapping"):
-    """Use AI to map a product to relevant industries."""
+    """Use AI to map a product to relevant industries from the actual database."""
     try:
+        # First, get the actual list of industries from the database
+        available_industries = await db.purchase_managers.distinct("industry")
+        
+        # Sort and clean the list
+        available_industries = sorted([ind for ind in available_industries if ind and ind.strip()])
+        
+        # Create a formatted list for the prompt
+        industries_list = "\n".join([f"- {ind}" for ind in available_industries])
+        
         prompt = f"""You are an expert in global trade and procurement.
-Given the product "{product_name}", identify the industries that would need to purchase this product.
+Given the product "{product_name}", select the most relevant industries from the list below that would need to purchase this product.
+
+AVAILABLE INDUSTRIES (choose ONLY from this list):
+{industries_list}
 
 Return JSON with:
 {{
   "relevant_industries": [
-    {{"industry": "Industry Name", "relevance": "High/Medium/Low", "use_case": "How this industry uses {product_name}"}}
+    {{"industry": "Exact Industry Name from list", "relevance": "High/Medium/Low", "use_case": "How this industry uses {product_name}"}}
   ],
-  "keywords": ["keyword1", "keyword2", "keyword3"],
+  "keywords": ["{product_name.lower()}", "other", "related", "keywords"],
   "buyer_titles": ["Purchase Manager", "Procurement Head", "Sourcing Manager"]
 }}
 
-Include 5-8 relevant industries. Focus on B2B buyers who would import this product.
+CRITICAL: Use EXACT industry names from the list above. Do not create new industry names.
+Include 5-8 relevant industries ranked by relevance (High/Medium/Low).
+Focus on B2B buyers who would import this product.
 Return valid JSON only."""
 
-        result = await _call_llm(session_id, prompt, max_tokens=1000, timeout=60)
+        result = await _call_llm(session_id, prompt, max_tokens=1200, timeout=60)
         return result
     except Exception as e:
         logger.error(f"Industry mapping error: {str(e)}")
-        # Return default mapping
+        # Return default mapping with common industries from DB
         return {
             "relevant_industries": [
-                {"industry": "Food & Beverage", "relevance": "High", "use_case": f"Processing and manufacturing using {product_name}"},
-                {"industry": "Retail", "relevance": "High", "use_case": f"Reselling {product_name} to consumers"},
-                {"industry": "Import/Export", "relevance": "High", "use_case": f"Trading {product_name} internationally"},
+                {"industry": "food & beverages", "relevance": "High", "use_case": f"Processing and manufacturing using {product_name}"},
+                {"industry": "retail", "relevance": "High", "use_case": f"Reselling {product_name} to consumers"},
+                {"industry": "import & export", "relevance": "High", "use_case": f"Trading {product_name} internationally"},
+                {"industry": "wholesale", "relevance": "Medium", "use_case": f"Distributing {product_name} to retailers"},
+                {"industry": "restaurants", "relevance": "Medium", "use_case": f"Using {product_name} in food service"},
             ],
             "keywords": [product_name.lower()],
             "buyer_titles": ["Purchase Manager", "Procurement Head", "Buyer"]

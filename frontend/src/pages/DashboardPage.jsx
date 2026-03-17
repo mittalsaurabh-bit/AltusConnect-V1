@@ -12,7 +12,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Loader2, Check, X, RefreshCw, Download } from "lucide-react";
+import { Loader2, Check, X, RefreshCw, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -22,7 +22,6 @@ import { toast } from "@/components/ui/sonner";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { AuthModal } from "@/components/auth/AuthModal";
-import { generateExportReportPDF } from "@/utils/generatePDF";
 
 // Import refactored dashboard components
 import { 
@@ -50,28 +49,6 @@ const SectionCard = ({ id, title, children, activeSection, sectionStatus, onGene
     <Card id={id} className="bg-white shadow-sm border border-slate-200" data-testid={`section-card-${id}`}>
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle className="text-2xl font-semibold text-slate-900" data-testid={`section-title-${id}`}>{title}</CardTitle>
-        {!isCompleted && onGenerate && (
-          <Button 
-            onClick={onGenerate}
-            disabled={isCurrentlyGenerating || isGenerating}
-            className="bg-blue-600 hover:bg-blue-700"
-            data-testid={`generate-btn-${id}`}
-          >
-            {isCurrentlyGenerating ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Generating...
-              </>
-            ) : isFailed ? (
-              <>
-                <RefreshCw className="mr-2 h-4 w-4" />
-                Retry
-              </>
-            ) : (
-              "Generate"
-            )}
-          </Button>
-        )}
         {isCompleted && (
           <span className="text-green-600 flex items-center gap-1 text-sm font-medium">
             <Check className="h-4 w-4" /> Generated
@@ -79,22 +56,48 @@ const SectionCard = ({ id, title, children, activeSection, sectionStatus, onGene
         )}
       </CardHeader>
       <CardContent data-testid={`section-content-${id}`}>
-        {isPending && !isCurrentlyGenerating ? (
-          <div className="text-center py-12 text-slate-500">
-            <p className="text-lg mb-2">Click "Generate" to load this section</p>
-            <p className="text-sm">AI will analyze your product and provide insights</p>
+        {isPending && !isCurrentlyGenerating && onGenerate ? (
+          <div className="text-center py-16">
+            <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-gradient-to-br from-green-50 to-emerald-100 flex items-center justify-center">
+              <Sparkles className="h-10 w-10 text-green-600" />
+            </div>
+            <h3 className="text-xl font-semibold text-slate-800 mb-2">Generate {title}</h3>
+            <p className="text-slate-500 mb-6 max-w-md mx-auto">
+              Click the button below to generate AI-powered insights for this section
+            </p>
+            <Button 
+              onClick={onGenerate}
+              disabled={isGenerating}
+              className="bg-green-600 hover:bg-green-700 text-white px-8 py-3 text-lg font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all"
+              data-testid={`generate-btn-${id}`}
+            >
+              Generate
+            </Button>
           </div>
         ) : isCurrentlyGenerating ? (
-          <div className="text-center py-12">
-            <Loader2 className="h-8 w-8 animate-spin mx-auto text-blue-600 mb-4" />
-            <p className="text-slate-600">Generating {title}...</p>
-            <p className="text-sm text-slate-400 mt-2">This may take a few moments</p>
+          <div className="text-center py-16">
+            <Loader2 className="h-12 w-12 animate-spin mx-auto text-green-600 mb-6" />
+            <h3 className="text-xl font-semibold text-slate-800 mb-2">Generating {title}...</h3>
+            <p className="text-slate-500">This may take a few moments</p>
           </div>
         ) : isFailed ? (
-          <div className="text-center py-12 text-red-500">
-            <X className="h-8 w-8 mx-auto mb-4" />
-            <p className="text-lg mb-2">Failed to generate</p>
-            <p className="text-sm">{sectionStatus?.error || "Please try again"}</p>
+          <div className="text-center py-16">
+            <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-red-50 flex items-center justify-center">
+              <X className="h-10 w-10 text-red-500" />
+            </div>
+            <h3 className="text-xl font-semibold text-slate-800 mb-2">Generation Failed</h3>
+            <p className="text-slate-500 mb-6">{sectionStatus?.error || "Please try again"}</p>
+            {onGenerate && (
+              <Button 
+                onClick={onGenerate}
+                disabled={isGenerating}
+                className="bg-green-600 hover:bg-green-700 text-white px-8 py-3 text-lg font-semibold rounded-lg"
+                data-testid={`retry-btn-${id}`}
+              >
+                <RefreshCw className="mr-2 h-5 w-5" />
+                Retry
+              </Button>
+            )}
           </div>
         ) : (
           children
@@ -141,7 +144,7 @@ export default function DashboardPage() {
 
   // Section order for progressive generation - aligned with sidebar menu
   const SECTION_ORDER = [
-    { id: "product_basics", name: "Product Overview", displayId: "product_overview", autoGenerate: true },
+    { id: "product_basics", name: "Product Overview", displayId: "product_overview", autoGenerate: false },
     { id: "demand_intelligence", name: "Global Demand Intelligence", displayId: "global_demand_intelligence", autoGenerate: false },
     { id: "competitive_landscape", name: "Competitive Landscape", displayId: "competitive_landscape", autoGenerate: false },
     { id: "export_readiness", name: "Export Readiness", displayId: "export_readiness", autoGenerate: false },
@@ -363,7 +366,7 @@ export default function DashboardPage() {
       });
       
       setActiveSection("product_overview");
-      toast.success("Product Overview ready! Click 'Generate' on other sections to see more insights.");
+      toast.success("Report session started! Click 'Generate' on any section to see insights.");
       
     } catch (error) {
       toast.error(error?.response?.data?.detail || "Unable to start report generation");
@@ -900,7 +903,8 @@ export default function DashboardPage() {
                   id="product_overview" 
                   title="Product Overview"
                   sectionStatus={sectionStatuses.product_basics}
-                  isGenerating={generating}
+                  onGenerate={() => generateSingleSection("product_basics")}
+                  isGenerating={currentGeneratingSection === "product_basics"}
                 >
                   {/* Header with Product Name, HS Code, and Export Opportunity Score */}
                   <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6 p-4 bg-gradient-to-r from-blue-50 to-slate-50 rounded-lg border border-slate-200" data-testid="product-overview-header">
@@ -2449,33 +2453,6 @@ export default function DashboardPage() {
                   </div>
                 </CardContent>
               </Card>
-            )}
-
-            {report && (
-              <section className="mt-6 rounded-xl border border-slate-200 bg-gradient-to-r from-blue-50 to-slate-50 p-5" data-testid="dashboard-download-section">
-                <div className="flex flex-col items-center justify-center gap-3 md:flex-row md:justify-between">
-                  <div>
-                    <h3 className="text-lg font-semibold text-slate-900" data-testid="download-section-title">Download Report</h3>
-                    <p className="text-sm text-slate-600">Get a professionally formatted PDF of your export intelligence report.</p>
-                  </div>
-                  <Button
-                    onClick={() => {
-                      try {
-                        generateExportReportPDF(reportData, productLabel);
-                        toast.success("PDF downloaded successfully!");
-                      } catch (error) {
-                        console.error("PDF generation error:", error);
-                        toast.error("PDF generation failed. Please try again.");
-                      }
-                    }}
-                    className="gap-2 px-6"
-                    data-testid="download-pdf-button"
-                  >
-                    <Download className="h-4 w-4" />
-                    Download PDF
-                  </Button>
-                </div>
-              </section>
             )}
 
             {/* AI Disclaimer */}

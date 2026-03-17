@@ -3538,7 +3538,7 @@ class PurchaseManagerLead(BaseModel):
 
 
 @api_router.post("/purchase-managers/import-from-path")
-async def import_from_file_path(file_path: str):
+async def import_from_file_path(file_path: str, append: bool = False):
     """Import purchase managers from a file path on the server."""
     try:
         import csv
@@ -3548,8 +3548,9 @@ async def import_from_file_path(file_path: str):
         if not path.exists():
             raise HTTPException(status_code=404, detail=f"File not found: {file_path}")
         
-        # Clear existing data
-        await db.purchase_managers.delete_many({})
+        # Clear existing data only if not appending
+        if not append:
+            await db.purchase_managers.delete_many({})
         
         # Read and process CSV
         batch_size = 1000

@@ -28,8 +28,8 @@ load_dotenv(ROOT_DIR / ".env")
 # Configure Resend
 resend.api_key = os.environ.get("RESEND_API_KEY")
 LEAD_NOTIFICATION_EMAIL = os.environ.get("LEAD_NOTIFICATION_EMAIL", "mittalsaurabh@gmail.com")
-# Report generation notification emails
-REPORT_NOTIFICATION_EMAILS = ["saurabh.mittal@altusexports.com", "mittalsaurabh@gmail.com"]
+# Report generation notification emails - from environment variable
+REPORT_NOTIFICATION_EMAILS = os.environ.get("REPORT_NOTIFICATION_EMAILS", "saurabh.mittal@altusexports.com,mittalsaurabh@gmail.com").split(",")
 
 # Configure logging
 logging.basicConfig(

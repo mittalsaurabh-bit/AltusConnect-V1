@@ -33,6 +33,9 @@ export function PurchaseManagersSection({ productName, sessionId }) {
   const [selectedIndustries, setSelectedIndustries] = useState([]);
   const [selectedCountries, setSelectedCountries] = useState([]);
   const [keywordFilter, setKeywordFilter] = useState("");
+  
+  // UI state
+  const [showFilters, setShowFilters] = useState(false);
 
   // Check database status on mount
   useEffect(() => {
@@ -230,195 +233,250 @@ export function PurchaseManagersSection({ productName, sessionId }) {
         </div>
       )}
 
-      {/* Industry Mapping Results - Cleaner UI */}
+      {/* Industry Mapping Results - Improved Spacing & Styling */}
       {industryMapping && (
-        <Card className="border-slate-200 shadow-sm">
-          <CardContent className="pt-6">
-            {/* Selected Industries Display */}
-            {selectedIndustries.length > 0 && (
-              <div className="mb-4 pb-4 border-b border-slate-200">
-                <h4 className="text-sm font-medium text-slate-700 mb-2">Selected Industries</h4>
-                <div className="flex flex-wrap gap-2">
-                  {selectedIndustries.map((industry, idx) => (
-                    <span 
-                      key={idx}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-green-100 text-green-700 rounded-full text-sm font-medium"
-                    >
-                      {industry}
-                      <button
-                        onClick={() => toggleIndustry(industry)}
-                        className="hover:bg-green-200 rounded-full p-0.5"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Filters in Clean Grid Layout */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-              {/* Industry Dropdown */}
-              <div>
-                <Label className="text-sm font-medium text-slate-700 mb-2 flex items-center gap-2">
-                  <Filter className="h-4 w-4 text-green-600" />
-                  Industries
-                </Label>
-                <Select onValueChange={(value) => toggleIndustry(value)}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select industries..." />
-                  </SelectTrigger>
-                  <SelectContent className="max-h-64">
-                    {industryMapping.relevant_industries?.map((ind, idx) => (
-                      <SelectItem key={idx} value={ind.industry}>
-                        <div className="flex items-center gap-2">
-                          {ind.industry}
-                          {ind.relevance === "High" && <span className="text-yellow-500">★</span>}
-                        </div>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <p className="text-xs text-slate-500 mt-1">
-                  {industryMapping.relevant_industries?.length} relevant industries found
-                </p>
+        <div className="space-y-6">
+          <Card className="border-slate-300 shadow-md">
+            <CardContent className="p-6">
+              {/* Header */}
+              <div className="mb-6">
+                <h3 className="text-xl font-bold text-slate-800 mb-2">Filter Purchase Managers</h3>
+                <p className="text-sm text-slate-600">Select industries and optionally filter by country to find relevant decision-makers</p>
               </div>
 
-              {/* Country Dropdown with Selected Display */}
-              <div>
-                <Label className="text-sm font-medium text-slate-700 mb-2 flex items-center gap-2">
-                  <Globe className="h-4 w-4 text-green-600" />
-                  Country
-                </Label>
-                <Select onValueChange={(value) => toggleCountry(value)}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Filter by country..." />
-                  </SelectTrigger>
-                  <SelectContent className="max-h-64">
-                    {dbStatus?.countries?.map((country, idx) => (
-                      <SelectItem key={idx} value={country}>
-                        {country}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {selectedCountries.length > 0 && (
-                  <div className="mt-2 flex flex-wrap gap-1">
-                    {selectedCountries.map((country, idx) => (
-                      <span 
-                        key={idx}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-100 text-blue-700 rounded text-xs"
-                      >
-                        {country}
-                        <button onClick={() => toggleCountry(country)} className="hover:bg-blue-200 rounded-full">
-                          <X className="h-3 w-3" />
-                        </button>
-                      </span>
-                    ))}
+              {/* Selected Industries Display - More Prominent */}
+              {selectedIndustries.length > 0 && (
+                <div className="mb-6 p-4 bg-green-50 rounded-lg border-2 border-green-200">
+                  <div className="flex items-center justify-between mb-3">
+                    <h4 className="text-sm font-semibold text-green-800">Selected Industries ({selectedIndustries.length})</h4>
                     <button 
-                      onClick={clearCountries}
-                      className="text-xs text-slate-500 hover:text-slate-700 underline"
+                      onClick={() => setSelectedIndustries([])}
+                      className="text-xs text-green-700 hover:text-green-900 underline font-medium"
                     >
                       Clear all
                     </button>
                   </div>
-                )}
-                {selectedCountries.length === 0 && (
-                  <p className="text-xs text-slate-500 mt-1">All countries</p>
-                )}
-              </div>
-
-              {/* Keywords Input */}
-              <div>
-                <Label className="text-sm font-medium text-slate-700 mb-2 flex items-center gap-2">
-                  <Search className="h-4 w-4 text-green-600" />
-                  Keywords
-                </Label>
-                <Input
-                  value={keywordFilter}
-                  onChange={(e) => setKeywordFilter(e.target.value)}
-                  placeholder="e.g., organic, bulk..."
-                  className="w-full"
-                />
-                <p className="text-xs text-slate-500 mt-1">
-                  Optional additional keywords
-                </p>
-              </div>
-            </div>
-
-            {/* Search Button - Full Width */}
-            <Button 
-              onClick={() => searchLeads(1)}
-              disabled={searchLoading || selectedIndustries.length === 0}
-              className="w-full bg-green-600 hover:bg-green-700 text-white py-6 text-lg font-semibold shadow-md hover:shadow-lg transition-all"
-            >
-              {searchLoading ? (
-                <>
-                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                  Searching Database...
-                </>
-              ) : (
-                <>
-                  <Search className="mr-2 h-6 w-6" />
-                  Find Purchase Managers ({selectedIndustries.length > 0 ? selectedIndustries.length + " industries" : "select industries"})
-                </>
+                  <div className="flex flex-wrap gap-2">
+                    {selectedIndustries.map((industry, idx) => (
+                      <span 
+                        key={idx}
+                        className="inline-flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium shadow-sm hover:bg-green-700 transition-colors"
+                      >
+                        {industry}
+                        <button
+                          onClick={() => toggleIndustry(industry)}
+                          className="hover:bg-green-700 rounded-full p-0.5 transition-colors"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                </div>
               )}
-            </Button>
-          </CardContent>
-        </Card>
+
+              {/* Filters Grid - Better Spacing */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+                {/* Industry Dropdown - Enhanced */}
+                <div className="space-y-2">
+                  <Label className="text-sm font-semibold text-slate-700 flex items-center gap-2">
+                    <Filter className="h-4 w-4 text-green-600" />
+                    Select Industries *
+                  </Label>
+                  <Select onValueChange={(value) => toggleIndustry(value)}>
+                    <SelectTrigger className="w-full h-11 border-2 border-slate-300 hover:border-green-500 focus:border-green-600 transition-colors">
+                      <SelectValue placeholder="Choose industries..." />
+                    </SelectTrigger>
+                    <SelectContent className="max-h-72">
+                      {industryMapping.relevant_industries?.map((ind, idx) => (
+                        <SelectItem 
+                          key={idx} 
+                          value={ind.industry}
+                          className="py-3"
+                        >
+                          <div className="flex items-center justify-between w-full gap-3">
+                            <span className="font-medium">{ind.industry}</span>
+                            <div className="flex items-center gap-2">
+                              {ind.relevance === "High" && (
+                                <span className="text-xs bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded-full font-semibold">
+                                  ★ High
+                                </span>
+                              )}
+                              {selectedIndustries.includes(ind.industry) && (
+                                <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-semibold">
+                                  ✓ Selected
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-slate-500 mt-1">
+                    {industryMapping.relevant_industries?.length} industries available
+                  </p>
+                </div>
+
+                {/* Country Dropdown - Enhanced */}
+                <div className="space-y-2">
+                  <Label className="text-sm font-semibold text-slate-700 flex items-center gap-2">
+                    <Globe className="h-4 w-4 text-blue-600" />
+                    Filter by Country (Optional)
+                  </Label>
+                  <Select onValueChange={(value) => toggleCountry(value)}>
+                    <SelectTrigger className="w-full h-11 border-2 border-slate-300 hover:border-blue-500 focus:border-blue-600 transition-colors">
+                      <SelectValue placeholder="All countries" />
+                    </SelectTrigger>
+                    <SelectContent className="max-h-72">
+                      {dbStatus?.countries?.map((country, idx) => (
+                        <SelectItem key={idx} value={country} className="py-3">
+                          <div className="flex items-center justify-between w-full">
+                            <span>{country}</span>
+                            {selectedCountries.includes(country) && (
+                              <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-semibold ml-2">
+                                ✓
+                              </span>
+                            )}
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {selectedCountries.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {selectedCountries.map((country, idx) => (
+                        <span 
+                          key={idx}
+                          className="inline-flex items-center gap-1 px-3 py-1 bg-blue-100 text-blue-700 rounded-md text-xs font-medium"
+                        >
+                          {country}
+                          <button 
+                            onClick={() => toggleCountry(country)} 
+                            className="hover:bg-blue-200 rounded-full p-0.5"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </span>
+                      ))}
+                      <button 
+                        onClick={clearCountries}
+                        className="text-xs text-blue-600 hover:text-blue-800 underline font-medium ml-1"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  )}
+                  <p className="text-xs text-slate-500 mt-1">
+                    {selectedCountries.length > 0 ? `${selectedCountries.length} countries selected` : "Search in all countries"}
+                  </p>
+                </div>
+
+                {/* Keywords Input - Enhanced */}
+                <div className="space-y-2">
+                  <Label className="text-sm font-semibold text-slate-700 flex items-center gap-2">
+                    <Search className="h-4 w-4 text-purple-600" />
+                    Additional Keywords (Optional)
+                  </Label>
+                  <Input
+                    value={keywordFilter}
+                    onChange={(e) => setKeywordFilter(e.target.value)}
+                    placeholder="e.g., organic, bulk, premium..."
+                    className="w-full h-11 border-2 border-slate-300 hover:border-purple-500 focus:border-purple-600 transition-colors"
+                  />
+                  <p className="text-xs text-slate-500 mt-1">
+                    Refine search with specific terms
+                  </p>
+                </div>
+              </div>
+
+              {/* Search Button - More Prominent */}
+              <Button 
+                onClick={() => searchLeads(1)}
+                disabled={searchLoading || selectedIndustries.length === 0}
+                className="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white py-6 text-lg font-bold shadow-lg hover:shadow-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {searchLoading ? (
+                  <>
+                    <Loader2 className="mr-3 h-6 w-6 animate-spin" />
+                    Searching {totalCount > 0 ? totalCount.toLocaleString() : ""} Leads...
+                  </>
+                ) : (
+                  <>
+                    <Search className="mr-3 h-6 w-6" />
+                    {selectedIndustries.length > 0 
+                      ? `Find Purchase Managers (${selectedIndustries.length} ${selectedIndustries.length === 1 ? 'Industry' : 'Industries'} Selected)`
+                      : "Select Industries to Search"
+                    }
+                  </>
+                )}
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
       )}
 
-      {/* Summary Results - Cleaner */}
+      {/* Summary Results - Improved Visibility */}
       {summary && (
-        <div className="space-y-4">
-          {/* Compact Stats - Single Row */}
-          <div className="bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl p-6 border border-green-200">
-            <div className="grid grid-cols-4 gap-6">
-              <div className="text-center">
-                <p className="text-3xl font-bold text-green-700">{summary.total_leads?.toLocaleString()}</p>
-                <p className="text-xs text-slate-600 mt-1">Decision Makers</p>
+        <div className="space-y-6">
+          {/* Compact Stats - Better Spacing */}
+          <Card className="border-slate-300 shadow-md">
+            <CardContent className="p-6">
+              <h3 className="text-lg font-bold text-slate-800 mb-4">Search Results</h3>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+                <div className="text-center p-4 bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl">
+                  <p className="text-4xl font-bold text-green-700 mb-1">{summary.total_leads?.toLocaleString()}</p>
+                  <p className="text-sm text-slate-600 font-medium">Decision Makers</p>
+                </div>
+                <div className="text-center p-4 bg-gradient-to-br from-blue-50 to-sky-50 rounded-xl">
+                  <p className="text-4xl font-bold text-blue-700 mb-1">{summary.total_companies?.toLocaleString()}</p>
+                  <p className="text-sm text-slate-600 font-medium">Companies</p>
+                </div>
+                <div className="text-center p-4 bg-gradient-to-br from-purple-50 to-violet-50 rounded-xl">
+                  <p className="text-4xl font-bold text-purple-700 mb-1">{summary.industries_count}</p>
+                  <p className="text-sm text-slate-600 font-medium">Industries</p>
+                </div>
+                <div className="text-center p-4 bg-gradient-to-br from-orange-50 to-amber-50 rounded-xl">
+                  <p className="text-4xl font-bold text-orange-700 mb-1">{summary.countries_count}</p>
+                  <p className="text-sm text-slate-600 font-medium">Countries</p>
+                </div>
               </div>
-              <div className="text-center">
-                <p className="text-3xl font-bold text-green-700">{summary.total_companies?.toLocaleString()}</p>
-                <p className="text-xs text-slate-600 mt-1">Companies</p>
-              </div>
-              <div className="text-center">
-                <p className="text-3xl font-bold text-green-700">{summary.industries_count}</p>
-                <p className="text-xs text-slate-600 mt-1">Industries</p>
-              </div>
-              <div className="text-center">
-                <p className="text-3xl font-bold text-green-700">{summary.countries_count}</p>
-                <p className="text-xs text-slate-600 mt-1">Countries</p>
-              </div>
-            </div>
-          </div>
+            </CardContent>
+          </Card>
 
-          {/* Summary Table - Collapsible */}
+          {/* Summary Table - Collapsible with Better Styling */}
           <details className="group">
-            <summary className="flex items-center justify-between cursor-pointer bg-white p-4 rounded-lg border border-slate-200 hover:bg-slate-50 transition-colors">
-              <span className="font-semibold text-slate-800">View Breakdown by Industry & Country</span>
-              <ChevronDown className="h-5 w-5 text-slate-500 group-open:rotate-180 transition-transform" />
+            <summary className="flex items-center justify-between cursor-pointer bg-white p-5 rounded-xl border-2 border-slate-300 hover:border-green-500 hover:bg-slate-50 transition-all shadow-sm">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-lg bg-green-100 flex items-center justify-center">
+                  <Filter className="h-5 w-5 text-green-600" />
+                </div>
+                <div>
+                  <span className="font-bold text-slate-800 text-lg">Detailed Breakdown</span>
+                  <p className="text-xs text-slate-600">View by industry & country</p>
+                </div>
+              </div>
+              <ChevronDown className="h-6 w-6 text-slate-500 group-open:rotate-180 transition-transform" />
             </summary>
-            <Card className="border-slate-200 mt-2">
-              <CardContent className="pt-4">
-                <div className="overflow-x-auto max-h-64 rounded-lg border border-slate-200">
+            <Card className="border-slate-300 mt-3 shadow-md">
+              <CardContent className="p-6">
+                <div className="overflow-x-auto rounded-lg border-2 border-slate-200">
                   <table className="w-full text-sm">
-                    <thead className="bg-slate-50 sticky top-0">
+                    <thead className="bg-gradient-to-r from-slate-100 to-slate-50 sticky top-0">
                       <tr>
-                        <th className="py-2 px-3 text-left text-xs font-semibold text-slate-600">Industry</th>
-                        <th className="py-2 px-3 text-left text-xs font-semibold text-slate-600">Country</th>
-                        <th className="py-2 px-3 text-right text-xs font-semibold text-slate-600">Companies</th>
-                        <th className="py-2 px-3 text-right text-xs font-semibold text-slate-600">Leads</th>
+                        <th className="py-4 px-4 text-left text-xs font-bold text-slate-700 uppercase tracking-wide">Industry</th>
+                        <th className="py-4 px-4 text-left text-xs font-bold text-slate-700 uppercase tracking-wide">Country</th>
+                        <th className="py-4 px-4 text-right text-xs font-bold text-slate-700 uppercase tracking-wide">Companies</th>
+                        <th className="py-4 px-4 text-right text-xs font-bold text-slate-700 uppercase tracking-wide">Decision Makers</th>
                       </tr>
                     </thead>
                     <tbody>
                       {summary.summary?.slice(0, 25).map((row, idx) => (
-                        <tr key={idx} className="border-b border-slate-100 hover:bg-green-50/30 transition-colors">
-                          <td className="py-2 px-3 text-xs font-medium text-slate-700">{row.industry || "N/A"}</td>
-                          <td className="py-2 px-3 text-xs text-slate-600">{row.country || "N/A"}</td>
-                          <td className="py-2 px-3 text-right text-xs text-slate-600">{row.company_count}</td>
-                          <td className="py-2 px-3 text-right text-xs font-bold text-green-600">{row.decision_maker_count}</td>
+                        <tr key={idx} className="border-b border-slate-200 hover:bg-green-50/50 transition-colors">
+                          <td className="py-3 px-4 font-semibold text-slate-800">{row.industry || "N/A"}</td>
+                          <td className="py-3 px-4 text-slate-600">{row.country || "N/A"}</td>
+                          <td className="py-3 px-4 text-right font-medium text-slate-700">{row.company_count?.toLocaleString()}</td>
+                          <td className="py-3 px-4 text-right font-bold text-green-600 text-base">{row.decision_maker_count?.toLocaleString()}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -430,69 +488,105 @@ export function PurchaseManagersSection({ productName, sessionId }) {
         </div>
       )}
 
-      {/* Leads Table */}
+      {/* Leads Table - Improved Data Visibility */}
       {leads.length > 0 && (
-        <Card className="border-slate-200">
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between mb-4">
-              <h4 className="text-lg font-semibold text-slate-800">
-                Purchase Manager Leads
-                <span className="ml-2 text-sm font-normal text-slate-500">({totalCount.toLocaleString()} total)</span>
-              </h4>
+        <Card className="border-slate-300 shadow-md">
+          <CardContent className="p-6">
+            {/* Header with Export */}
+            <div className="flex items-center justify-between mb-6">
+              <div>
+                <h3 className="text-2xl font-bold text-slate-800">Purchase Manager Leads</h3>
+                <p className="text-sm text-slate-600 mt-1">
+                  Showing <span className="font-bold text-green-600">{leads.length}</span> of{" "}
+                  <span className="font-bold text-green-600">{totalCount.toLocaleString()}</span> total results
+                </p>
+              </div>
               <Button 
                 onClick={exportLeads}
                 variant="outline"
-                className="gap-2 border-green-200 text-green-700 hover:bg-green-50"
+                className="gap-2 border-2 border-green-600 text-green-700 hover:bg-green-50 font-semibold px-6 py-5 text-base"
               >
-                <Download className="h-4 w-4" />
-                Export CSV
+                <Download className="h-5 w-5" />
+                Export to CSV
               </Button>
             </div>
 
-            <div className="overflow-x-auto border rounded-xl border-slate-200">
-              <table className="w-full text-sm">
-                <thead className="bg-gradient-to-r from-slate-100 to-slate-50">
+            {/* Leads Table - Better Spacing & Visibility */}
+            <div className="overflow-x-auto border-2 rounded-xl border-slate-300 shadow-sm">
+              <table className="w-full">
+                <thead className="bg-gradient-to-r from-slate-800 to-slate-700 text-white">
                   <tr>
-                    <th className="py-3 px-4 text-left font-semibold text-slate-700">Name</th>
-                    <th className="py-3 px-4 text-left font-semibold text-slate-700">Title</th>
-                    <th className="py-3 px-4 text-left font-semibold text-slate-700">Company</th>
-                    <th className="py-3 px-4 text-left font-semibold text-slate-700">Industry</th>
-                    <th className="py-3 px-4 text-left font-semibold text-slate-700">Country</th>
-                    <th className="py-3 px-4 text-left font-semibold text-slate-700">Email</th>
-                    <th className="py-3 px-4 text-left font-semibold text-slate-700">LinkedIn</th>
+                    <th className="py-4 px-4 text-left text-xs font-bold uppercase tracking-wide">Name</th>
+                    <th className="py-4 px-4 text-left text-xs font-bold uppercase tracking-wide">Title</th>
+                    <th className="py-4 px-4 text-left text-xs font-bold uppercase tracking-wide">Company</th>
+                    <th className="py-4 px-4 text-left text-xs font-bold uppercase tracking-wide">Industry</th>
+                    <th className="py-4 px-4 text-left text-xs font-bold uppercase tracking-wide">Country</th>
+                    <th className="py-4 px-4 text-left text-xs font-bold uppercase tracking-wide">Email</th>
+                    <th className="py-4 px-4 text-left text-xs font-bold uppercase tracking-wide">LinkedIn</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="bg-white">
                   {leads.map((lead, idx) => (
-                    <tr key={idx} className="border-b border-slate-100 hover:bg-green-50/30 transition-colors">
-                      <td className="py-3 px-4">
-                        <span className="font-semibold text-slate-800">{lead.first_name} {lead.last_name}</span>
+                    <tr 
+                      key={idx} 
+                      className={`border-b-2 border-slate-100 hover:bg-green-50 transition-colors ${
+                        idx % 2 === 0 ? "bg-white" : "bg-slate-50"
+                      }`}
+                    >
+                      <td className="py-4 px-4">
+                        <div className="font-bold text-slate-800 text-base">
+                          {lead.first_name} {lead.last_name}
+                        </div>
                       </td>
-                      <td className="py-3 px-4 text-xs text-slate-600">{lead.title}</td>
-                      <td className="py-3 px-4">
-                        <div className="font-medium text-slate-700">{lead.company}</div>
+                      <td className="py-4 px-4">
+                        <div className="text-sm text-slate-700 font-medium max-w-xs">
+                          {lead.title || "—"}
+                        </div>
+                      </td>
+                      <td className="py-4 px-4">
+                        <div className="font-semibold text-slate-800 max-w-xs">
+                          {lead.company}
+                        </div>
                         {lead.employees && (
-                          <span className="text-xs text-slate-400">{lead.employees} employees</span>
+                          <div className="text-xs text-slate-500 mt-1">
+                            {lead.employees} employees
+                          </div>
                         )}
                       </td>
-                      <td className="py-3 px-4">
-                        <span className="px-2 py-1 bg-slate-100 rounded text-xs text-slate-600">{lead.industry}</span>
+                      <td className="py-4 px-4">
+                        <span className="inline-block px-3 py-1.5 bg-green-100 text-green-700 rounded-lg text-sm font-medium">
+                          {lead.industry}
+                        </span>
                       </td>
-                      <td className="py-3 px-4">
-                        <span className="px-2 py-1 bg-green-50 rounded text-xs text-green-700 font-medium">{lead.country}</span>
+                      <td className="py-4 px-4">
+                        <span className="inline-block px-3 py-1.5 bg-blue-100 text-blue-700 rounded-lg text-sm font-semibold">
+                          {lead.country}
+                        </span>
                       </td>
-                      <td className="py-3 px-4">
-                        {lead.email && (
-                          <a href={`mailto:${lead.email}`} className="text-blue-600 hover:underline text-xs">
+                      <td className="py-4 px-4">
+                        {lead.email ? (
+                          <a 
+                            href={`mailto:${lead.email}`} 
+                            className="text-blue-600 hover:text-blue-800 font-medium text-sm hover:underline"
+                          >
                             {lead.email}
                           </a>
+                        ) : (
+                          <span className="text-slate-400 text-sm">—</span>
                         )}
                       </td>
-                      <td className="py-3 px-4">
-                        {lead.linkedin_url && (
-                          <a href={lead.linkedin_url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline text-xs font-medium">
+                      <td className="py-4 px-4">
+                        {lead.linkedin_url ? (
+                          <a 
+                            href={lead.linkedin_url} 
+                            target="_blank" 
+                            rel="noopener noreferrer" 
+                            className="inline-flex items-center gap-1 text-blue-600 hover:text-blue-800 font-semibold text-sm hover:underline"
+                          >
                             View Profile
                           </a>
+                        ) : (
+                          <span className="text-slate-400 text-sm">—</span>
                         )}
                       </td>
                     </tr>
@@ -501,32 +595,31 @@ export function PurchaseManagersSection({ productName, sessionId }) {
               </table>
             </div>
 
-            {/* Pagination */}
+            {/* Pagination - Enhanced */}
             {totalPages > 1 && (
-              <div className="flex items-center justify-between mt-6 pt-4 border-t border-slate-200">
-                <p className="text-sm text-slate-600">
-                  Page <span className="font-semibold">{currentPage}</span> of <span className="font-semibold">{totalPages}</span>
-                </p>
-                <div className="flex gap-2">
+              <div className="flex items-center justify-between mt-8 pt-6 border-t-2 border-slate-200">
+                <div className="text-sm text-slate-600">
+                  Page <span className="font-bold text-lg text-slate-800">{currentPage}</span> of{" "}
+                  <span className="font-bold text-lg text-slate-800">{totalPages.toLocaleString()}</span>
+                </div>
+                <div className="flex gap-3">
                   <Button
                     variant="outline"
-                    size="sm"
                     onClick={() => searchLeads(currentPage - 1)}
                     disabled={currentPage === 1 || searchLoading}
-                    className="gap-1"
+                    className="gap-2 border-2 border-slate-300 hover:border-green-600 hover:bg-green-50 disabled:opacity-50 px-6 py-5"
                   >
-                    <ChevronLeft className="h-4 w-4" />
-                    Previous
+                    <ChevronLeft className="h-5 w-5" />
+                    <span className="font-semibold">Previous</span>
                   </Button>
                   <Button
                     variant="outline"
-                    size="sm"
                     onClick={() => searchLeads(currentPage + 1)}
                     disabled={currentPage === totalPages || searchLoading}
-                    className="gap-1"
+                    className="gap-2 border-2 border-slate-300 hover:border-green-600 hover:bg-green-50 disabled:opacity-50 px-6 py-5"
                   >
-                    Next
-                    <ChevronRight className="h-4 w-4" />
+                    <span className="font-semibold">Next</span>
+                    <ChevronRight className="h-5 w-5" />
                   </Button>
                 </div>
               </div>

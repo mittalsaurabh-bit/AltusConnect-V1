@@ -3537,6 +3537,88 @@ class PurchaseManagerLead(BaseModel):
     annual_revenue: Optional[str] = None
 
 
+@api_router.post("/purchase-managers/import-from-path")
+async def import_from_file_path(file_path: str):
+    """Import purchase managers from a file path on the server."""
+    try:
+        import csv
+        from pathlib import Path
+        
+        path = Path(file_path)
+        if not path.exists():
+            raise HTTPException(status_code=404, detail=f"File not found: {file_path}")
+        
+        # Clear existing data
+        await db.purchase_managers.delete_many({})
+        
+        # Read and process CSV
+        batch_size = 1000
+        batch = []
+        total_processed = 0
+        
+        with open(path, 'r', encoding='utf-8', errors='ignore') as f:
+            reader = csv.DictReader(f)
+            
+            for row in reader:
+                doc = {
+                    "first_name": row.get("First Name", "").strip(),
+                    "last_name": row.get("Last Name", "").strip(),
+                    "title": row.get("Title", "").strip(),
+                    "company": row.get("Company", "").strip(),
+                    "company_name_emails": row.get("Company Name for Emails", "").strip(),
+                    "email": row.get("Email", "").strip(),
+                    "email_status": row.get("Email Status", "").strip(),
+                    "seniority": row.get("Seniority", "").strip(),
+                    "departments": row.get("Departments", "").strip(),
+                    "phone": row.get("First Phone", "") or row.get("Mobile Phone", "") or row.get("Work Direct Phone", ""),
+                    "employees": row.get("# Employees", "").strip(),
+                    "industry": row.get("Industry", "").strip(),
+                    "keywords": row.get("Keywords", "").strip().lower(),
+                    "linkedin_url": row.get("Person Linkedin Url", "").strip(),
+                    "website": row.get("Website", "").strip(),
+                    "company_linkedin_url": row.get("Company Linkedin Url", "").strip(),
+                    "city": row.get("City", "") or row.get("Company City", ""),
+                    "state": row.get("State", "") or row.get("Company State", ""),
+                    "country": row.get("Country", "") or row.get("Company Country", ""),
+                    "company_address": row.get("Company Address", "").strip(),
+                    "seo_description": row.get("SEO Description", "").strip(),
+                    "technologies": row.get("Technologies", "").strip(),
+                    "annual_revenue": row.get("Annual Revenue", "").strip(),
+                    "total_funding": row.get("Total Funding", "").strip(),
+                }
+                
+                if doc["first_name"] and doc["company"] and doc["industry"]:
+                    batch.append(doc)
+                
+                if len(batch) >= batch_size:
+                    await db.purchase_managers.insert_many(batch)
+                    total_processed += len(batch)
+                    logger.info(f"Processed {total_processed} records...")
+                    batch = []
+        
+        if batch:
+            await db.purchase_managers.insert_many(batch)
+            total_processed += len(batch)
+        
+        # Create indexes
+        await db.purchase_managers.create_index("industry")
+        await db.purchase_managers.create_index("country")
+        await db.purchase_managers.create_index("seniority")
+        await db.purchase_managers.create_index([("keywords", "text")])
+        
+        logger.info(f"Import complete. Total records: {total_processed}")
+        
+        return {
+            "status": "completed",
+            "total_records": total_processed,
+            "message": f"Successfully imported {total_processed} purchase managers"
+        }
+        
+    except Exception as e:
+        logger.error(f"Error importing from path: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Import error: {str(e)}")
+
+
 @api_router.post("/purchase-managers/upload-chunk")
 async def upload_purchase_manager_chunk(chunk: PurchaseManagerUploadChunk):
     """Upload a chunk of the purchase managers CSV file."""

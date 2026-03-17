@@ -3826,25 +3826,33 @@ Return valid JSON only."""
 async def search_purchase_managers(filters: PurchaseManagerFilter):
     """Search purchase managers with filters and pagination."""
     try:
-        # Build query
-        query = {}
+        # Build query with case-insensitive matching
+        and_conditions = []
         
         if filters.industries:
-            query["industry"] = {"$in": filters.industries}
+            # Case-insensitive industry matching using regex
+            industry_or = [{"industry": {"$regex": f"^{industry}$", "$options": "i"}} for industry in filters.industries]
+            and_conditions.append({"$or": industry_or})
         
         if filters.countries:
-            query["country"] = {"$in": filters.countries}
+            # Case-insensitive country matching using regex
+            country_or = [{"country": {"$regex": f"^{country}$", "$options": "i"}} for country in filters.countries]
+            and_conditions.append({"$or": country_or})
         
         if filters.seniority:
-            query["seniority"] = {"$in": filters.seniority}
+            and_conditions.append({"seniority": {"$in": filters.seniority}})
         
         if filters.keywords:
             # Search in keywords and seo_description
-            query["$or"] = [
+            keyword_or = [
                 {"keywords": {"$regex": filters.keywords.lower(), "$options": "i"}},
                 {"seo_description": {"$regex": filters.keywords, "$options": "i"}},
                 {"industry": {"$regex": filters.keywords, "$options": "i"}},
             ]
+            and_conditions.append({"$or": keyword_or})
+        
+        # Combine all conditions
+        query = {"$and": and_conditions} if and_conditions else {}
         
         # Get total count
         total_count = await db.purchase_managers.count_documents(query)
@@ -3874,25 +3882,33 @@ async def search_purchase_managers(filters: PurchaseManagerFilter):
 async def get_purchase_managers_summary(filters: PurchaseManagerFilter):
     """Get summary statistics for purchase managers matching filters."""
     try:
-        # Build base query
-        match_query = {}
+        # Build base query with case-insensitive matching
+        and_conditions = []
         
         if filters.industries:
-            match_query["industry"] = {"$in": filters.industries}
+            # Case-insensitive industry matching using regex
+            industry_or = [{"industry": {"$regex": f"^{industry}$", "$options": "i"}} for industry in filters.industries]
+            and_conditions.append({"$or": industry_or})
         
         if filters.countries:
-            match_query["country"] = {"$in": filters.countries}
+            # Case-insensitive country matching using regex
+            country_or = [{"country": {"$regex": f"^{country}$", "$options": "i"}} for country in filters.countries]
+            and_conditions.append({"$or": country_or})
         
         if filters.keywords:
-            match_query["$or"] = [
+            keyword_or = [
                 {"keywords": {"$regex": filters.keywords.lower(), "$options": "i"}},
                 {"seo_description": {"$regex": filters.keywords, "$options": "i"}},
                 {"industry": {"$regex": filters.keywords, "$options": "i"}},
             ]
+            and_conditions.append({"$or": keyword_or})
+        
+        # Combine all conditions
+        match_query = {"$and": and_conditions} if and_conditions else {}
         
         # Aggregation pipeline for summary by industry and country
         pipeline = [
-            {"$match": match_query} if match_query else {"$match": {}},
+            {"$match": match_query},
             {
                 "$group": {
                     "_id": {"industry": "$industry", "country": "$country"},

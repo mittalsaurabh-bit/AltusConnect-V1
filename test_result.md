@@ -124,9 +124,9 @@ backend:
     implemented: true
     working: false
     file: "/app/backend/server.py"
-    stuck_count: 1
+    stuck_count: 2
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: "NA"
           agent: "testing"
@@ -134,14 +134,17 @@ backend:
         - working: false
           agent: "testing"
           comment: "CRITICAL BUG: AI mapping works but returns industry names (e.g. 'Food & Beverage') that don't match database industry names (e.g. 'food & beverages') causing 0 search results. Fix needed: Either make search case-insensitive OR return exact database industry names from AI mapping."
+        - working: false
+          agent: "testing"
+          comment: "VERIFIED (2025-03-17): Case-insensitive fix applied but INSUFFICIENT. AI returns completely different industry names that don't exist in DB at all. Example: AI returns 'Tea & Coffee Packagers / Branded Beverage Companies' but DB only has 'food & beverages'. Match rate: 0/7 industries (0%). ROOT CAUSE: AI endpoint doesn't know what industries exist in the database. FIX NEEDED: Pass database industries list to AI and ask it to select from them instead of generating new names."
 
   - task: "Purchase Managers Search Endpoint"
     implemented: true
-    working: false
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 1
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: "NA"
           agent: "testing"
@@ -149,14 +152,17 @@ backend:
         - working: false
           agent: "testing"
           comment: "Endpoint works but filters are CASE-SENSITIVE causing no results when industry names from AI don't match database exactly. Works correctly when using exact lowercase industry names or keyword search. Fix: Make industry filter case-insensitive."
+        - working: true
+          agent: "testing"
+          comment: "VERIFIED (2025-03-17): Case-insensitive fix WORKING! Tested with 'food & beverages', 'Food & Beverages', 'FOOD & BEVERAGES', 'food & BEVERAGES' - all return 16,240 results. Backend uses regex with '$options: i' for case-insensitive matching. This endpoint is now working correctly. The 0 results issue is due to AI mapping returning wrong industry names (see AI Industry Mapping task)."
 
   - task: "Purchase Managers Summary Endpoint"
     implemented: true
-    working: false
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 1
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: "NA"
           agent: "testing"
@@ -164,15 +170,18 @@ backend:
         - working: false
           agent: "testing"
           comment: "Same issue as search endpoint - case-sensitive industry filter causes 0 results. Fix: Make industry filter case-insensitive."
+        - working: true
+          agent: "testing"
+          comment: "VERIFIED (2025-03-17): Case-insensitive fix WORKING! Endpoint now correctly returns summary with case-insensitive industry matching using regex '$options: i'. When tested with valid database industries, returns proper aggregated data. The 0 results issue is due to AI mapping returning wrong industry names (see AI Industry Mapping task)."
 
 frontend:
   - task: "Purchase Managers Section UI"
     implemented: true
     working: false
     file: "/app/frontend/src/components/dashboard/PurchaseManagersSection.jsx"
-    stuck_count: 1
+    stuck_count: 2
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: "NA"
           agent: "testing"
@@ -180,6 +189,9 @@ frontend:
         - working: false
           agent: "testing"
           comment: "CRITICAL BUG FOUND: Database status shows correctly (~664k contacts), AI industry mapping works, but search returns 0 results due to case-sensitive industry name mismatch. AI returns 'Food & Beverage' but database has 'food & beverages'. The search query needs case-insensitive matching or industry mapping must return exact database names."
+        - working: false
+          agent: "testing"
+          comment: "VERIFIED (2025-03-17): Feature partially working. Database status displays correctly (664,040 contacts). Case-insensitive backend fix is working. However, END-TO-END flow fails because AI returns industry names that don't exist in database (0% match rate). When AI returns 'Tea & Coffee Packagers / Branded Beverage Companies' but DB has 'food & beverages', search returns 0 results. The UI correctly calls APIs and displays data when results exist. The root issue is in the AI Industry Mapping endpoint."
 
   - task: "Sidebar Purchase Managers Navigation"
     implemented: true
@@ -228,3 +240,5 @@ agent_communication:
       message: "Starting comprehensive testing of Purchase Managers List feature. Will test complete user flow from homepage to paginated results with 50 leads per page."
     - agent: "testing"
       message: "Testing completed. CRITICAL BUG FOUND: Industry name case-sensitivity mismatch between AI mapping and database causing 0 search results. Database has 664,040 contacts and all endpoints work, but industry filter is case-sensitive. AI returns 'Food & Beverage' while database has 'food & beverages'. Fix required in backend search/summary endpoints to make industry matching case-insensitive."
+    - agent: "testing"
+      message: "RE-TESTING COMPLETED (2025-03-17): Case-insensitive fix was applied to backend but INSUFFICIENT to solve the problem. Detailed findings: (1) Backend case-insensitive matching IS WORKING - tested 'food & beverages', 'Food & Beverages', 'FOOD & BEVERAGES' all return 16,240 results. (2) HOWEVER, end-to-end flow STILL FAILS because AI generates industry names that don't exist in database at all. AI returns: 'Tea & Coffee Packagers / Branded Beverage Companies', 'RTD Beverage & Functional Drink Manufacturers', etc. Database has: 'food & beverages', 'food production', etc. Match rate: 0/7 (0%). (3) ROOT CAUSE: AI mapping endpoint (line 3790 in server.py) doesn't receive the list of actual database industries, so it generates new industry names from scratch. FIX NEEDED: Modify AI mapping endpoint to: (a) Fetch available industries from database, (b) Pass list to AI in prompt, (c) Ask AI to select from only those industries. The search and summary endpoints are working correctly with case-insensitive matching."

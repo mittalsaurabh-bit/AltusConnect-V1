@@ -12,6 +12,7 @@ const SIDEBAR_SECTIONS = [
   { id: "trade_development", label: "Trade Development Resources", category: null },
   { id: "export_strategy", label: "Export Strategy for the Product", category: null },
   { id: "buyer_discovery", label: "Customer List (Buyer Discovery)", category: null },
+  { id: "purchase_managers", label: "Purchase Managers List", category: null },
   { id: "altus_connect_help", label: "How Altus Connect can help", category: null },
 ];
 

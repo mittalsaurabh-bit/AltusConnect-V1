@@ -31,20 +31,75 @@ import {
   OPPORTUNITY_COLORS,
   PRICE_TIER_COLORS
 } from "@/components/dashboard";
+import { PurchaseManagersSection } from "@/components/dashboard/PurchaseManagersSection";
 
 const formatBillions = (value) => `$${value.toFixed(1)}B`;
 
-const SectionCard = ({ id, title, children, activeSection }) => {
+const SectionCard = ({ id, title, children, activeSection, sectionStatus, onGenerate, isGenerating }) => {
   if (activeSection !== id) {
     return null;
   }
 
+  const status = sectionStatus?.status || "pending";
+  const isPending = status === "pending";
+  const isCurrentlyGenerating = status === "generating";
+  const isFailed = status === "failed";
+  const isCompleted = status === "completed";
+
   return (
     <Card id={id} className="bg-white shadow-sm border border-slate-200" data-testid={`section-card-${id}`}>
-      <CardHeader>
+      <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle className="text-2xl font-semibold text-slate-900" data-testid={`section-title-${id}`}>{title}</CardTitle>
+        {!isCompleted && onGenerate && (
+          <Button 
+            onClick={onGenerate}
+            disabled={isCurrentlyGenerating || isGenerating}
+            className="bg-blue-600 hover:bg-blue-700"
+            data-testid={`generate-btn-${id}`}
+          >
+            {isCurrentlyGenerating ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Generating...
+              </>
+            ) : isFailed ? (
+              <>
+                <RefreshCw className="mr-2 h-4 w-4" />
+                Retry
+              </>
+            ) : (
+              "Generate"
+            )}
+          </Button>
+        )}
+        {isCompleted && (
+          <span className="text-green-600 flex items-center gap-1 text-sm font-medium">
+            <Check className="h-4 w-4" /> Generated
+          </span>
+        )}
       </CardHeader>
-      <CardContent data-testid={`section-content-${id}`}>{children}</CardContent>
+      <CardContent data-testid={`section-content-${id}`}>
+        {isPending && !isCurrentlyGenerating ? (
+          <div className="text-center py-12 text-slate-500">
+            <p className="text-lg mb-2">Click "Generate" to load this section</p>
+            <p className="text-sm">AI will analyze your product and provide insights</p>
+          </div>
+        ) : isCurrentlyGenerating ? (
+          <div className="text-center py-12">
+            <Loader2 className="h-8 w-8 animate-spin mx-auto text-blue-600 mb-4" />
+            <p className="text-slate-600">Generating {title}...</p>
+            <p className="text-sm text-slate-400 mt-2">This may take a few moments</p>
+          </div>
+        ) : isFailed ? (
+          <div className="text-center py-12 text-red-500">
+            <X className="h-8 w-8 mx-auto mb-4" />
+            <p className="text-lg mb-2">Failed to generate</p>
+            <p className="text-sm">{sectionStatus?.error || "Please try again"}</p>
+          </div>
+        ) : (
+          children
+        )}
+      </CardContent>
     </Card>
   );
 };
@@ -86,14 +141,14 @@ export default function DashboardPage() {
 
   // Section order for progressive generation - aligned with sidebar menu
   const SECTION_ORDER = [
-    { id: "product_basics", name: "Product Overview", displayId: "product_overview" },
-    { id: "demand_intelligence", name: "Global Demand Intelligence", displayId: "global_demand_intelligence" },
-    { id: "competitive_landscape", name: "Competitive Landscape", displayId: "competitive_landscape" },
-    { id: "export_readiness", name: "Export Readiness", displayId: "export_readiness" },
-    { id: "trade_development", name: "Trade Development Resources", displayId: "trade_development" },
-    { id: "export_strategy", name: "Export Strategy", displayId: "export_strategy" },
-    { id: "buyer_discovery", name: "Customer List (Buyer Discovery)", displayId: "buyer_discovery" },
-    { id: "altus_connect_help", name: "How Altus Connect Can Help", displayId: "altus_connect_help" },
+    { id: "product_basics", name: "Product Overview", displayId: "product_overview", autoGenerate: true },
+    { id: "demand_intelligence", name: "Global Demand Intelligence", displayId: "global_demand_intelligence", autoGenerate: false },
+    { id: "competitive_landscape", name: "Competitive Landscape", displayId: "competitive_landscape", autoGenerate: false },
+    { id: "export_readiness", name: "Export Readiness", displayId: "export_readiness", autoGenerate: false },
+    { id: "trade_development", name: "Trade Development Resources", displayId: "trade_development", autoGenerate: false },
+    { id: "export_strategy", name: "Export Strategy", displayId: "export_strategy", autoGenerate: false },
+    { id: "buyer_discovery", name: "Customer List (Buyer Discovery)", displayId: "buyer_discovery", autoGenerate: false },
+    { id: "altus_connect_help", name: "How Altus Connect Can Help", displayId: "altus_connect_help", autoGenerate: false },
   ];
 
   const executivePoints = [
@@ -205,15 +260,17 @@ export default function DashboardPage() {
       const newSessionId = sessionResponse.data.session_id;
       setSessionId(newSessionId);
       
-      // Initialize section statuses
+      // Initialize section statuses - all pending except product_basics which will auto-generate
       const initialStatuses = {};
       SECTION_ORDER.forEach(sec => {
         initialStatuses[sec.id] = { status: "pending", name: sec.name };
       });
       setSectionStatuses(initialStatuses);
       
-      // Step 2: Generate sections one by one
-      for (const section of SECTION_ORDER) {
+      // Step 2: Only auto-generate Product Overview (product_basics)
+      const autoGenerateSections = SECTION_ORDER.filter(sec => sec.autoGenerate);
+      
+      for (const section of autoGenerateSections) {
         setCurrentGeneratingSection(section.id);
         setSectionStatuses(prev => ({
           ...prev,
@@ -282,15 +339,6 @@ export default function DashboardPage() {
             errorMessage = sectionError.message;
           }
           
-          // Check for specific error types
-          if (sectionError?.code === 'ERR_NETWORK') {
-            errorMessage = "Network error - please check your connection";
-          } else if (sectionError?.response?.status === 404) {
-            errorMessage = "Session expired - please refresh and try again";
-          } else if (sectionError?.response?.status === 500) {
-            errorMessage = "Server error - please try again";
-          }
-          
           setSectionStatuses(prev => ({
             ...prev,
             [section.id]: { 
@@ -301,11 +349,10 @@ export default function DashboardPage() {
           }));
           
           toast.error(`${section.name}: ${errorMessage}`);
-          // Continue with next section even if one fails
         }
       }
       
-      // Step 3: Build full report from collected data (not state)
+      // Step 3: Build initial report from collected data (only product_basics for now)
       const fullReportData = buildFullReportFromSections(targetProduct, collectedData);
       setReportData({
         id: newSessionId,
@@ -316,12 +363,92 @@ export default function DashboardPage() {
       });
       
       setActiveSection("product_overview");
-      toast.success("Report generation complete!");
+      toast.success("Product Overview ready! Click 'Generate' on other sections to see more insights.");
       
     } catch (error) {
       toast.error(error?.response?.data?.detail || "Unable to start report generation");
     } finally {
       setGenerating(false);
+      setCurrentGeneratingSection(null);
+    }
+  };
+
+  // Generate a single section on demand
+  const generateSingleSection = async (sectionId) => {
+    if (!sessionId) {
+      toast.error("Please generate a report first");
+      return;
+    }
+    
+    const section = SECTION_ORDER.find(s => s.id === sectionId);
+    if (!section) return;
+    
+    setCurrentGeneratingSection(sectionId);
+    setSectionStatuses(prev => ({
+      ...prev,
+      [sectionId]: { ...prev[sectionId], status: "generating" }
+    }));
+    
+    try {
+      // Start generation
+      let sectionResponse = await api.post("/reports/generate-section", {
+        session_id: sessionId,
+        section_id: sectionId
+      });
+      
+      // Poll for completion
+      let pollCount = 0;
+      const maxPolls = 60;
+      
+      while (sectionResponse.data.status === "generating" && pollCount < maxPolls) {
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        pollCount++;
+        
+        try {
+          sectionResponse = await api.get(`/reports/section-status/${sessionId}/${sectionId}`);
+        } catch (pollError) {
+          console.log(`Poll ${pollCount} failed, retrying...`);
+          continue;
+        }
+      }
+      
+      if (sectionResponse.data.status === "completed") {
+        setSectionStatuses(prev => ({
+          ...prev,
+          [sectionId]: { ...prev[sectionId], status: "completed" }
+        }));
+        
+        // Update progressive data
+        setProgressiveData(prev => ({
+          ...prev,
+          [sectionId]: sectionResponse.data.data
+        }));
+        
+        // Update full report data
+        setReportData(prev => {
+          if (!prev) return prev;
+          const updatedReport = buildFullReportFromSections(prev.product_name, {
+            ...progressiveData,
+            [sectionId]: sectionResponse.data.data
+          });
+          return { ...prev, report: updatedReport };
+        });
+        
+        toast.success(`✓ ${section.name} generated`);
+      } else if (sectionResponse.data.status === "failed") {
+        throw new Error(sectionResponse.data.error || "Section generation failed");
+      } else {
+        throw new Error("Generation timed out");
+      }
+      
+    } catch (error) {
+      let errorMessage = error?.response?.data?.detail || error?.message || "Failed to generate";
+      setSectionStatuses(prev => ({
+        ...prev,
+        [sectionId]: { ...prev[sectionId], status: "failed", error: errorMessage }
+      }));
+      toast.error(`${section.name}: ${errorMessage}`);
+    } finally {
       setCurrentGeneratingSection(null);
     }
   };
@@ -768,7 +895,13 @@ export default function DashboardPage() {
                   </div>
                 </div>
 
-                <SectionCard activeSection={activeSection} id="product_overview" title="Product Overview">
+                <SectionCard 
+                  activeSection={activeSection} 
+                  id="product_overview" 
+                  title="Product Overview"
+                  sectionStatus={sectionStatuses.product_basics}
+                  isGenerating={generating}
+                >
                   {/* Header with Product Name, HS Code, and Export Opportunity Score */}
                   <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6 p-4 bg-gradient-to-r from-blue-50 to-slate-50 rounded-lg border border-slate-200" data-testid="product-overview-header">
                     <div>
@@ -943,7 +1076,14 @@ export default function DashboardPage() {
                 </SectionCard>
 
                 {/* GLOBAL DEMAND INTELLIGENCE SECTION */}
-                <SectionCard activeSection={activeSection} id="global_demand_intelligence" title="Global Demand Intelligence">
+                <SectionCard 
+                  activeSection={activeSection} 
+                  id="global_demand_intelligence" 
+                  title="Global Demand Intelligence"
+                  sectionStatus={sectionStatuses.demand_intelligence}
+                  onGenerate={() => generateSingleSection("demand_intelligence")}
+                  isGenerating={currentGeneratingSection === "demand_intelligence"}
+                >
                   <p className="text-slate-600 mb-6">
                     This section provides comprehensive insights into global demand for {productLabel}, helping exporters identify top consumer markets, understand import trends, and target high-growth opportunities.
                   </p>
@@ -1125,7 +1265,14 @@ export default function DashboardPage() {
                 </SectionCard>
 
                 {/* COMPETITIVE LANDSCAPE SECTION */}
-                <SectionCard activeSection={activeSection} id="competitive_landscape" title="Competitive Landscape">
+                <SectionCard 
+                  activeSection={activeSection} 
+                  id="competitive_landscape" 
+                  title="Competitive Landscape"
+                  sectionStatus={sectionStatuses.competitive_landscape}
+                  onGenerate={() => generateSingleSection("competitive_landscape")}
+                  isGenerating={currentGeneratingSection === "competitive_landscape"}
+                >
                   <p className="text-slate-600 mb-6">
                     This section provides comprehensive insights into the competitive landscape for {productLabel}, including global production overview, top producing countries, and major exporters.
                   </p>
@@ -1245,7 +1392,14 @@ export default function DashboardPage() {
 
                 {/* ==================== EXPORT READINESS SECTION (CONSOLIDATED) ==================== */}
                 
-                <SectionCard activeSection={activeSection} id="export_readiness" title="Export Readiness">
+                <SectionCard 
+                  activeSection={activeSection} 
+                  id="export_readiness" 
+                  title="Export Readiness"
+                  sectionStatus={sectionStatuses.export_readiness}
+                  onGenerate={() => generateSingleSection("export_readiness")}
+                  isGenerating={currentGeneratingSection === "export_readiness"}
+                >
                   <p className="mb-6 text-slate-700" data-testid="export-readiness-intro">
                     This section provides comprehensive guidance for {productLabel} exporters preparing to sell internationally. 
                     <span className="font-medium"> Understanding certifications, compliance, documentation, testing, and readiness requirements is essential for successful exports.</span>
@@ -1446,7 +1600,14 @@ export default function DashboardPage() {
                 {/* ==================== END EXPORT READINESS SECTION ==================== */}
                 {/* ==================== TRADE DEVELOPMENT RESOURCES SECTION (CONSOLIDATED) ==================== */}
 
-                <SectionCard activeSection={activeSection} id="trade_development" title="Trade Development Resources">
+                <SectionCard 
+                  activeSection={activeSection} 
+                  id="trade_development" 
+                  title="Trade Development Resources"
+                  sectionStatus={sectionStatuses.trade_development}
+                  onGenerate={() => generateSingleSection("trade_development")}
+                  isGenerating={currentGeneratingSection === "trade_development"}
+                >
                   <p className="text-slate-700 mb-6">
                     This section provides comprehensive resources for {productLabel} exporters to connect with international markets. These resources include trade shows for buyer connections, government departments for export support, export schemes for financial assistance, and industry associations for networking.
                   </p>
@@ -1637,7 +1798,14 @@ export default function DashboardPage() {
 
                 {/* ==================== EXPORT STRATEGY SECTION ==================== */}
 
-                <SectionCard activeSection={activeSection} id="export_strategy" title="Export Strategy">
+                <SectionCard 
+                  activeSection={activeSection} 
+                  id="export_strategy" 
+                  title="Export Strategy"
+                  sectionStatus={sectionStatuses.export_strategy}
+                  onGenerate={() => generateSingleSection("export_strategy")}
+                  isGenerating={currentGeneratingSection === "export_strategy"}
+                >
                   <p className="text-slate-700 mb-6">
                     This section provides actionable export strategy for {productLabel} exporters from India, including top export markets, market entry strategies, and key trade routes with logistics considerations.
                   </p>
@@ -1777,7 +1945,14 @@ export default function DashboardPage() {
                 {/* ==================== END EXPORT STRATEGY ==================== */}
 
                 {/* ==================== BUYER DISCOVERY SECTION ==================== */}
-                <SectionCard activeSection={activeSection} id="buyer_discovery" title="Customer List (Buyer Discovery)">
+                <SectionCard 
+                  activeSection={activeSection} 
+                  id="buyer_discovery" 
+                  title="Customer List (Buyer Discovery)"
+                  sectionStatus={sectionStatuses.buyer_discovery}
+                  onGenerate={() => generateSingleSection("buyer_discovery")}
+                  isGenerating={currentGeneratingSection === "buyer_discovery"}
+                >
                   <p className="text-slate-600 mb-6">
                     This section provides detailed buyer intelligence for {productLabel}, including target industries, importing countries, potential buyers, distributors, and trade data intelligence to help exporters identify and connect with the right customers.
                   </p>
@@ -1945,7 +2120,14 @@ export default function DashboardPage() {
                 {/* ==================== END BUYER DISCOVERY ==================== */}
 
                 {/* ==================== HOW ALTUS CONNECT CAN HELP ==================== */}
-                <SectionCard activeSection={activeSection} id="altus_connect_help" title="How Altus Connect Can Help">
+                <SectionCard 
+                  activeSection={activeSection} 
+                  id="altus_connect_help" 
+                  title="How Altus Connect Can Help"
+                  sectionStatus={sectionStatuses.altus_connect_help}
+                  onGenerate={() => generateSingleSection("altus_connect_help")}
+                  isGenerating={currentGeneratingSection === "altus_connect_help"}
+                >
                   <p className="text-slate-600 mb-6">
                     {progressiveData?.altus_connect_help?.how_altus_helps || `Altus Connect helps exporters of ${productLabel} reach international buyers through targeted export marketing, buyer discovery, and market intelligence services.`}
                   </p>
@@ -2236,6 +2418,20 @@ export default function DashboardPage() {
                   </div>
                 </SectionCard>
                 {/* ==================== END HOW ALTUS CONNECT CAN HELP ==================== */}
+
+                {/* ==================== PURCHASE MANAGERS LIST ==================== */}
+                <SectionCard 
+                  activeSection={activeSection} 
+                  id="purchase_managers" 
+                  title="Purchase Managers List"
+                  sectionStatus={{ status: "completed" }}
+                >
+                  <PurchaseManagersSection 
+                    productName={productLabel}
+                    sessionId={sessionId}
+                  />
+                </SectionCard>
+                {/* ==================== END PURCHASE MANAGERS LIST ==================== */}
 
 
               </div>

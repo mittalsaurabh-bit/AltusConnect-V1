@@ -3497,6 +3497,409 @@ async def create_status_check(input: StatusCheckCreate):
     return status_obj
 
 
+# ==================== PURCHASE MANAGERS DATABASE ====================
+
+# Pydantic models for Purchase Managers
+class PurchaseManagerUploadChunk(BaseModel):
+    chunk_index: int
+    total_chunks: int
+    file_name: str
+    chunk_data: str  # Base64 encoded chunk
+
+class PurchaseManagerFilter(BaseModel):
+    product_name: str
+    industries: Optional[List[str]] = None
+    countries: Optional[List[str]] = None
+    seniority: Optional[List[str]] = None
+    keywords: Optional[str] = None
+    page: int = 1
+    page_size: int = 50
+
+class PurchaseManagerSummary(BaseModel):
+    industry: str
+    country: str
+    company_count: int
+    decision_maker_count: int
+
+class PurchaseManagerLead(BaseModel):
+    first_name: str
+    last_name: str
+    title: str
+    company: str
+    email: str
+    seniority: str
+    industry: str
+    country: str
+    city: str
+    linkedin_url: Optional[str] = None
+    website: Optional[str] = None
+    employees: Optional[str] = None
+    annual_revenue: Optional[str] = None
+
+
+@api_router.post("/purchase-managers/upload-chunk")
+async def upload_purchase_manager_chunk(chunk: PurchaseManagerUploadChunk):
+    """Upload a chunk of the purchase managers CSV file."""
+    try:
+        import base64
+        
+        # Store chunk in a temporary collection
+        chunk_doc = {
+            "file_name": chunk.file_name,
+            "chunk_index": chunk.chunk_index,
+            "total_chunks": chunk.total_chunks,
+            "chunk_data": chunk.chunk_data,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        
+        await db.purchase_manager_chunks.update_one(
+            {"file_name": chunk.file_name, "chunk_index": chunk.chunk_index},
+            {"$set": chunk_doc},
+            upsert=True
+        )
+        
+        # Check if all chunks are uploaded
+        uploaded_count = await db.purchase_manager_chunks.count_documents({"file_name": chunk.file_name})
+        
+        if uploaded_count == chunk.total_chunks:
+            # All chunks received - process the file
+            logger.info(f"All {chunk.total_chunks} chunks received. Processing file...")
+            # Trigger background processing
+            return {"status": "processing", "message": "All chunks received. Processing file..."}
+        
+        return {
+            "status": "uploading", 
+            "chunks_received": uploaded_count,
+            "total_chunks": chunk.total_chunks,
+            "progress": round((uploaded_count / chunk.total_chunks) * 100, 1)
+        }
+        
+    except Exception as e:
+        logger.error(f"Error uploading chunk: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Upload error: {str(e)}")
+
+
+@api_router.post("/purchase-managers/process-file")
+async def process_purchase_manager_file(background_tasks: BackgroundTasks, file_name: str = "purchase_managers.csv"):
+    """Process the uploaded chunks and import into database."""
+    try:
+        import base64
+        import csv
+        import io
+        
+        # Get all chunks for the file
+        chunks = await db.purchase_manager_chunks.find(
+            {"file_name": file_name}
+        ).sort("chunk_index", 1).to_list(10000)
+        
+        if not chunks:
+            raise HTTPException(status_code=404, detail="No chunks found for this file")
+        
+        # Combine chunks
+        combined_data = b""
+        for chunk in chunks:
+            chunk_bytes = base64.b64decode(chunk["chunk_data"])
+            combined_data += chunk_bytes
+        
+        # Parse CSV
+        csv_text = combined_data.decode('utf-8', errors='ignore')
+        reader = csv.DictReader(io.StringIO(csv_text))
+        
+        # Process in batches
+        batch_size = 1000
+        batch = []
+        total_processed = 0
+        
+        # Clear existing data first
+        await db.purchase_managers.delete_many({})
+        
+        for row in reader:
+            # Map CSV columns to document
+            doc = {
+                "first_name": row.get("First Name", "").strip(),
+                "last_name": row.get("Last Name", "").strip(),
+                "title": row.get("Title", "").strip(),
+                "company": row.get("Company", "").strip(),
+                "company_name_emails": row.get("Company Name for Emails", "").strip(),
+                "email": row.get("Email", "").strip(),
+                "email_status": row.get("Email Status", "").strip(),
+                "seniority": row.get("Seniority", "").strip(),
+                "departments": row.get("Departments", "").strip(),
+                "phone": row.get("First Phone", "") or row.get("Mobile Phone", "") or row.get("Work Direct Phone", ""),
+                "employees": row.get("# Employees", "").strip(),
+                "industry": row.get("Industry", "").strip(),
+                "keywords": row.get("Keywords", "").strip().lower(),
+                "linkedin_url": row.get("Person Linkedin Url", "").strip(),
+                "website": row.get("Website", "").strip(),
+                "company_linkedin_url": row.get("Company Linkedin Url", "").strip(),
+                "city": row.get("City", "") or row.get("Company City", ""),
+                "state": row.get("State", "") or row.get("Company State", ""),
+                "country": row.get("Country", "") or row.get("Company Country", ""),
+                "company_address": row.get("Company Address", "").strip(),
+                "seo_description": row.get("SEO Description", "").strip(),
+                "technologies": row.get("Technologies", "").strip(),
+                "annual_revenue": row.get("Annual Revenue", "").strip(),
+                "total_funding": row.get("Total Funding", "").strip(),
+            }
+            
+            # Only add if has essential fields
+            if doc["first_name"] and doc["company"] and doc["industry"]:
+                batch.append(doc)
+            
+            if len(batch) >= batch_size:
+                await db.purchase_managers.insert_many(batch)
+                total_processed += len(batch)
+                logger.info(f"Processed {total_processed} records...")
+                batch = []
+        
+        # Insert remaining
+        if batch:
+            await db.purchase_managers.insert_many(batch)
+            total_processed += len(batch)
+        
+        # Create indexes
+        await db.purchase_managers.create_index("industry")
+        await db.purchase_managers.create_index("country")
+        await db.purchase_managers.create_index("seniority")
+        await db.purchase_managers.create_index([("keywords", "text")])
+        
+        # Clean up chunks
+        await db.purchase_manager_chunks.delete_many({"file_name": file_name})
+        
+        logger.info(f"Import complete. Total records: {total_processed}")
+        
+        return {
+            "status": "completed",
+            "total_records": total_processed,
+            "message": f"Successfully imported {total_processed} purchase managers"
+        }
+        
+    except Exception as e:
+        logger.error(f"Error processing file: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Processing error: {str(e)}")
+
+
+@api_router.get("/purchase-managers/status")
+async def get_purchase_managers_status():
+    """Get the status of the purchase managers database."""
+    try:
+        total_count = await db.purchase_managers.count_documents({})
+        
+        # Get unique industries
+        industries = await db.purchase_managers.distinct("industry")
+        industries = [i for i in industries if i]  # Filter empty
+        
+        # Get unique countries
+        countries = await db.purchase_managers.distinct("country")
+        countries = [c for c in countries if c]
+        
+        return {
+            "total_records": total_count,
+            "unique_industries": len(industries),
+            "unique_countries": len(countries),
+            "industries": sorted(industries)[:50],  # Top 50
+            "countries": sorted(countries)
+        }
+    except Exception as e:
+        return {"total_records": 0, "unique_industries": 0, "unique_countries": 0}
+
+
+@api_router.post("/purchase-managers/map-industries")
+async def map_product_to_industries(product_name: str, session_id: str = "pm-mapping"):
+    """Use AI to map a product to relevant industries."""
+    try:
+        prompt = f"""You are an expert in global trade and procurement.
+Given the product "{product_name}", identify the industries that would need to purchase this product.
+
+Return JSON with:
+{{
+  "relevant_industries": [
+    {{"industry": "Industry Name", "relevance": "High/Medium/Low", "use_case": "How this industry uses {product_name}"}}
+  ],
+  "keywords": ["keyword1", "keyword2", "keyword3"],
+  "buyer_titles": ["Purchase Manager", "Procurement Head", "Sourcing Manager"]
+}}
+
+Include 5-8 relevant industries. Focus on B2B buyers who would import this product.
+Return valid JSON only."""
+
+        result = await _call_llm(session_id, prompt, max_tokens=1000, timeout=60)
+        return result
+    except Exception as e:
+        logger.error(f"Industry mapping error: {str(e)}")
+        # Return default mapping
+        return {
+            "relevant_industries": [
+                {"industry": "Food & Beverage", "relevance": "High", "use_case": f"Processing and manufacturing using {product_name}"},
+                {"industry": "Retail", "relevance": "High", "use_case": f"Reselling {product_name} to consumers"},
+                {"industry": "Import/Export", "relevance": "High", "use_case": f"Trading {product_name} internationally"},
+            ],
+            "keywords": [product_name.lower()],
+            "buyer_titles": ["Purchase Manager", "Procurement Head", "Buyer"]
+        }
+
+
+@api_router.post("/purchase-managers/search")
+async def search_purchase_managers(filters: PurchaseManagerFilter):
+    """Search purchase managers with filters and pagination."""
+    try:
+        # Build query
+        query = {}
+        
+        if filters.industries:
+            query["industry"] = {"$in": filters.industries}
+        
+        if filters.countries:
+            query["country"] = {"$in": filters.countries}
+        
+        if filters.seniority:
+            query["seniority"] = {"$in": filters.seniority}
+        
+        if filters.keywords:
+            # Search in keywords and seo_description
+            query["$or"] = [
+                {"keywords": {"$regex": filters.keywords.lower(), "$options": "i"}},
+                {"seo_description": {"$regex": filters.keywords, "$options": "i"}},
+                {"industry": {"$regex": filters.keywords, "$options": "i"}},
+            ]
+        
+        # Get total count
+        total_count = await db.purchase_managers.count_documents(query)
+        
+        # Calculate pagination
+        skip = (filters.page - 1) * filters.page_size
+        total_pages = math.ceil(total_count / filters.page_size) if total_count > 0 else 0
+        
+        # Get results
+        cursor = db.purchase_managers.find(query, {"_id": 0}).skip(skip).limit(filters.page_size)
+        results = await cursor.to_list(filters.page_size)
+        
+        return {
+            "total_count": total_count,
+            "page": filters.page,
+            "page_size": filters.page_size,
+            "total_pages": total_pages,
+            "results": results
+        }
+        
+    except Exception as e:
+        logger.error(f"Search error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Search error: {str(e)}")
+
+
+@api_router.post("/purchase-managers/summary")
+async def get_purchase_managers_summary(filters: PurchaseManagerFilter):
+    """Get summary statistics for purchase managers matching filters."""
+    try:
+        # Build base query
+        match_query = {}
+        
+        if filters.industries:
+            match_query["industry"] = {"$in": filters.industries}
+        
+        if filters.countries:
+            match_query["country"] = {"$in": filters.countries}
+        
+        if filters.keywords:
+            match_query["$or"] = [
+                {"keywords": {"$regex": filters.keywords.lower(), "$options": "i"}},
+                {"seo_description": {"$regex": filters.keywords, "$options": "i"}},
+                {"industry": {"$regex": filters.keywords, "$options": "i"}},
+            ]
+        
+        # Aggregation pipeline for summary by industry and country
+        pipeline = [
+            {"$match": match_query} if match_query else {"$match": {}},
+            {
+                "$group": {
+                    "_id": {"industry": "$industry", "country": "$country"},
+                    "company_count": {"$addToSet": "$company"},
+                    "decision_maker_count": {"$sum": 1}
+                }
+            },
+            {
+                "$project": {
+                    "_id": 0,
+                    "industry": "$_id.industry",
+                    "country": "$_id.country",
+                    "company_count": {"$size": "$company_count"},
+                    "decision_maker_count": 1
+                }
+            },
+            {"$sort": {"decision_maker_count": -1}},
+            {"$limit": 100}
+        ]
+        
+        results = await db.purchase_managers.aggregate(pipeline).to_list(100)
+        
+        # Get totals
+        total_leads = sum(r["decision_maker_count"] for r in results)
+        total_companies = sum(r["company_count"] for r in results)
+        
+        return {
+            "summary": results,
+            "total_leads": total_leads,
+            "total_companies": total_companies,
+            "industries_count": len(set(r["industry"] for r in results if r.get("industry"))),
+            "countries_count": len(set(r["country"] for r in results if r.get("country")))
+        }
+        
+    except Exception as e:
+        logger.error(f"Summary error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Summary error: {str(e)}")
+
+
+@api_router.post("/purchase-managers/export")
+async def export_purchase_managers(filters: PurchaseManagerFilter):
+    """Export filtered purchase managers as CSV data."""
+    try:
+        # Build query (same as search)
+        query = {}
+        
+        if filters.industries:
+            query["industry"] = {"$in": filters.industries}
+        
+        if filters.countries:
+            query["country"] = {"$in": filters.countries}
+        
+        if filters.seniority:
+            query["seniority"] = {"$in": filters.seniority}
+        
+        if filters.keywords:
+            query["$or"] = [
+                {"keywords": {"$regex": filters.keywords.lower(), "$options": "i"}},
+                {"seo_description": {"$regex": filters.keywords, "$options": "i"}},
+                {"industry": {"$regex": filters.keywords, "$options": "i"}},
+            ]
+        
+        # Limit export to 1000 records
+        cursor = db.purchase_managers.find(query, {"_id": 0}).limit(1000)
+        results = await cursor.to_list(1000)
+        
+        # Convert to CSV
+        import csv
+        import io
+        
+        output = io.StringIO()
+        if results:
+            writer = csv.DictWriter(output, fieldnames=results[0].keys())
+            writer.writeheader()
+            writer.writerows(results)
+        
+        return {
+            "csv_data": output.getvalue(),
+            "record_count": len(results),
+            "message": f"Exported {len(results)} records"
+        }
+        
+    except Exception as e:
+        logger.error(f"Export error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Export error: {str(e)}")
+
+
+# ==================== END PURCHASE MANAGERS DATABASE ====================
+
+
 @api_router.get("/status", response_model=List[StatusCheck])
 async def get_status_checks():
     status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)

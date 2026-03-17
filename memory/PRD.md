@@ -8,73 +8,89 @@ Create a web application called "Altus Connect" that allows users to enter a pro
 - **Backend**: FastAPI (Python)
 - **Database**: MongoDB
 - **AI Integration**: OpenAI GPT-5.2 via Emergent LLM Key
-- **Email**: Resend API for lead notifications and report generation alerts
+- **Email**: Resend API
 
-## Report Sections (8 AI-Generated Sections)
+## Report Sections (9 Sections - Manual Generation)
 
-1. **Product Overview** - Product summary, characteristics, variants, producing countries
-2. **Global Demand Intelligence** - Consumer countries, market trends, import data
-3. **Competitive Landscape** - Production overview, top exporters
-4. **Export Readiness** - Comprehensive 5-part section (see below)
-5. **Trade Development Resources** - Trade shows, govt depts, schemes, associations
-6. **Export Strategy** - Top export markets, market entry strategies
-7. **Customer List (Buyer Discovery)** - Target industries, buyers, distributors
-8. **How Altus Connect Can Help** - AI-generated assistance info
+**NEW FLOW**: Only Product Overview auto-generates. All other sections require clicking "Generate" button.
 
-## Export Readiness Section (Updated March 2025)
-
-The Export Readiness section now generates **product-specific** data using a refined LLM prompt:
-- **Certifications Required**: 6-8 certifications (ISO, HACCP, FDA, Organic, Halal, GMP)
-- **Compliance Requirements**: 6 markets (US, EU, UK, UAE, Japan, Australia)
-- **Export Documentation**: 7-8 documents with purposes
-- **Testing & Quality Standards**: 5-6 tests (purity, heavy metals, microbial, etc.)
-- **Export Readiness Checklist**: 10 items across 5 categories
-
-**Key Fix**: The LLM prompt was restructured to use **actual JSON examples** rather than schema descriptions, which resolved the empty response issue with GPT-5.2.
+1. **Product Overview** *(Auto-generates)*
+2. **Global Demand Intelligence** [Generate button]
+3. **Competitive Landscape** [Generate button]
+4. **Export Readiness** [Generate button] - 5 subsections with certifications, compliance, documentation, testing, checklist
+5. **Trade Development Resources** [Generate button]
+6. **Export Strategy** [Generate button]
+7. **Customer List (Buyer Discovery)** [Generate button]
+8. **Purchase Managers List** [Generate button] - NEW: Database of 700K+ purchase managers
+9. **How Altus Connect Can Help** [Generate button]
 
 ## What's Been Implemented
 
-### March 12, 2025 - Current Session
-- [x] **Fixed Export Readiness LLM Issue**: Resolved empty LLM responses by restructuring prompt format
-- [x] **Favicon**: AC favicon at `/frontend/public/favicon.svg`
-- [x] **Email Notification**: Sends to saurabh.mittal@altusexports.com and mittalsaurabh@gmail.com on report completion
-- [x] **PDF Chapter 5**: Updated with all 5 Export Readiness tables
+### March 17, 2025 - Current Session
+- [x] **Manual Generation Flow**: Added "Generate" buttons for each section
+  - Product Overview auto-generates on report start
+  - All other sections wait for user to click "Generate"
+  - Each section shows status (Pending/Generating/Completed/Failed)
+- [x] **Purchase Managers List Feature**:
+  - New section in sidebar navigation
+  - Chunked file upload (1MB chunks) for large CSV files (700MB+)
+  - AI-powered industry mapping (product → relevant industries)
+  - Search with filters (industry, country, keywords)
+  - Summary table showing Industry/Country/Companies/Decision Makers
+  - Paginated leads table (50 per page)
+  - CSV export functionality
 
-### Previous Session
-- [x] Async polling architecture for production deployment
-- [x] MongoDB session persistence
-- [x] HS Code display fix
-- [x] "How Altus Connect can help" AI-generated section
+### March 12, 2025 - Previous Session
+- [x] Fixed Export Readiness LLM prompt (empty response issue)
+- [x] Added favicon (AC logo)
+- [x] Email notification on report generation
+- [x] PDF Chapter 5 updated with 5 Export Readiness tables
 
 ## Key API Endpoints
-- `POST /api/products/validate` - Validate product name/HS code
+
+### Report Generation
 - `POST /api/reports/start-session` - Start new report session
-- `POST /api/reports/generate-section` - Generate section (async)
+- `POST /api/reports/generate-section` - Generate single section (async)
 - `GET /api/reports/section-status/{session_id}/{section_id}` - Poll status
-- `POST /api/leads` - Submit lead form
+
+### Purchase Managers Database
+- `POST /api/purchase-managers/upload-chunk` - Upload CSV chunk
+- `POST /api/purchase-managers/process-file` - Process uploaded chunks
+- `GET /api/purchase-managers/status` - Get database stats
+- `POST /api/purchase-managers/map-industries` - AI industry mapping
+- `POST /api/purchase-managers/search` - Search with pagination
+- `POST /api/purchase-managers/summary` - Get summary statistics
+- `POST /api/purchase-managers/export` - Export to CSV
 
 ## File Structure
 ```
 /app
 ├── backend/
-│   ├── server.py        # FastAPI app with LLM prompts
-│   ├── .env             # RESEND_API_KEY, EMERGENT_LLM_KEY, MONGO_URL
-│   └── tests/
+│   ├── server.py        # FastAPI app with Purchase Managers endpoints
+│   └── .env
 ├── frontend/
-│   ├── public/
-│   │   ├── favicon.svg
-│   │   └── index.html
-│   └── src/
-│       ├── pages/
-│       │   ├── LandingPage.jsx
-│       │   └── DashboardPage.jsx
-│       └── utils/generatePDF.js
+│   ├── src/
+│   │   ├── pages/
+│   │   │   └── DashboardPage.jsx  # Updated with Generate buttons
+│   │   ├── components/
+│   │   │   └── dashboard/
+│   │   │       ├── SidebarMenu.jsx  # Added Purchase Managers nav item
+│   │   │       └── PurchaseManagersSection.jsx  # NEW component
+│   │   └── utils/generatePDF.js
+│   └── public/
+│       └── favicon.svg
 └── memory/PRD.md
 ```
 
+## Purchase Managers CSV Schema
+Required columns:
+- First Name, Last Name, Title, Company, Email, Seniority
+- Industry, Keywords, Country, City, State
+- Person Linkedin Url, Website
+- # Employees, Annual Revenue
+
 ## Backlog / Future Tasks
-- P1: Share Report functionality (shareable URL)
-- P2: Data Source Citation in LLM prompts  
-- P3: Export to Excel
-- P3: DashboardPage.jsx refactoring (2000+ lines)
-- P3: server.py modularization
+- P1: Share Report functionality
+- P2: Data Source Citation in LLM prompts
+- P3: Export to Excel for full reports
+- P3: Code refactoring (DashboardPage.jsx 2500+ lines)

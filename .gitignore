@@ -97,3 +97,7 @@ purchase_managers_part2.csv
 purchase_managers_part6.csv
 purchase_managers_part5.csv
 purchase_managers_part4.csv
+-e 
+# Environment files
+*.env
+*.env.*

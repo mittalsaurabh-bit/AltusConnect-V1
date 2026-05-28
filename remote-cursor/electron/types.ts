@@ -50,6 +50,7 @@ export interface AgentStep {
   type: 'thinking' | 'tool_call' | 'tool_result' | 'message' | 'error' | 'done'
   content: string
   toolName?: string
+  path?: string
 }
 
 export interface OpenTab {
@@ -75,6 +76,8 @@ export interface RemoteCursorAPI {
     shellResize: (sessionId: number, cols: number, rows: number) => void
     onShellData: (callback: (sessionId: number, data: string) => void) => () => void
     onShellClose: (callback: (sessionId: number) => void) => () => void
+    onDisconnected: (callback: () => void) => () => void
+    onAutoReconnected: (callback: (status: SSHConnectionStatus) => void) => () => void
   }
   settings: {
     getConnections: () => Promise<SSHConnectionConfig[]>

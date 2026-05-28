@@ -24,6 +24,16 @@ const api: RemoteCursorAPI = {
       const handler = (_: unknown, sessionId: number) => callback(sessionId)
       ipcRenderer.on('ssh:shellClose', handler)
       return () => ipcRenderer.removeListener('ssh:shellClose', handler)
+    },
+    onDisconnected: (callback) => {
+      const handler = () => callback()
+      ipcRenderer.on('ssh:disconnected', handler)
+      return () => ipcRenderer.removeListener('ssh:disconnected', handler)
+    },
+    onAutoReconnected: (callback) => {
+      const handler = (_: unknown, status: unknown) => callback(status as any)
+      ipcRenderer.on('ssh:autoReconnected', handler)
+      return () => ipcRenderer.removeListener('ssh:autoReconnected', handler)
     }
   },
   settings: {

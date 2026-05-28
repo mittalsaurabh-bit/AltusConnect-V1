@@ -9,10 +9,12 @@ A **Cursor-like desktop IDE** that connects to your VPS over SSH and lets an AI 
 - **SSH connection** — Connect with private key or password; save multiple VPS profiles
 - **Remote file explorer** — Browse and edit files on your VPS with Monaco Editor (same engine as VS Code/Cursor)
 - **Integrated terminal** — Full interactive shell on your VPS
+- **Auto reconnect** — Restores the last SSH session automatically after disconnects/restarts
 - **AI coding agent** — OpenAI (or compatible API) agent that:
   - Lists and reads remote files
   - Creates and edits files on the VPS
   - Runs shell commands (install, test, deploy)
+  - Shows inline diff previews for file edits/writes in chat tool results
   - Works like Cursor’s agent, but targets your server
 - **Cursor-inspired UI** — Dark theme, activity bar, sidebar, editor tabs, AI chat panel
 

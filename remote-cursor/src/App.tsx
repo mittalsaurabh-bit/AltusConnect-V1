@@ -43,6 +43,22 @@ export default function App() {
     refreshConnection()
   }, [refreshConnection])
 
+
+  useEffect(() => {
+    const offDisconnected = window.remoteCursor.ssh.onDisconnected(() => {
+      setConnection({ connected: false, error: 'Connection lost. Reconnecting...' })
+      setRefreshKey((k) => k + 1)
+    })
+    const offAutoReconnected = window.remoteCursor.ssh.onAutoReconnected((status) => {
+      setConnection({ connected: true, ...status })
+      setRefreshKey((k) => k + 1)
+    })
+    return () => {
+      offDisconnected()
+      offAutoReconnected()
+    }
+  }, [])
+
   useEffect(() => {
     const handler = (e: Event) => {
       const path = (e as CustomEvent<string>).detail

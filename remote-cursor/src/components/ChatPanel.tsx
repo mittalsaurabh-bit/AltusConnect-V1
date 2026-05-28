@@ -14,6 +14,7 @@ interface ChatMessage {
   role: 'user' | 'assistant' | 'tool' | 'error'
   content: string
   toolName?: string
+  path?: string
 }
 
 export function ChatPanel({ connected, openFiles, cwd, onOpenSettings }: ChatPanelProps) {
@@ -36,12 +37,12 @@ export function ChatPanel({ connected, openFiles, cwd, onOpenSettings }: ChatPan
       } else if (step.type === 'tool_call') {
         setMessages((prev) => [
           ...prev,
-          { id, role: 'tool', content: step.content, toolName: step.toolName }
+          { id, role: 'tool', content: step.content, toolName: step.toolName, path: step.path }
         ])
       } else if (step.type === 'tool_result') {
         setMessages((prev) => [
           ...prev,
-          { id, role: 'tool', content: step.content, toolName: `${step.toolName} → result` }
+          { id, role: 'tool', content: step.content, toolName: `${step.toolName} → result`, path: step.path }
         ])
       } else if (step.type === 'error') {
         setMessages((prev) => [...prev, { id, role: 'error', content: step.content }])
@@ -138,6 +139,7 @@ export function ChatPanel({ connected, openFiles, cwd, onOpenSettings }: ChatPan
             {msg.role === 'tool' && (
               <div className="msg-label tool">
                 <Wrench size={12} /> {msg.toolName}
+                {msg.path && <span className="tool-path">{msg.path}</span>}
               </div>
             )}
             {msg.role === 'error' && (
@@ -265,6 +267,17 @@ export function ChatPanel({ connected, openFiles, cwd, onOpenSettings }: ChatPan
           margin-bottom: 4px;
         }
         .msg-label.tool { color: var(--warning); }
+        .tool-path {
+          margin-left: 6px;
+          font-weight: 400;
+          text-transform: none;
+          letter-spacing: 0;
+          color: var(--text-muted);
+          max-width: 220px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
         .msg-label.error { color: var(--error); }
         .msg-content pre {
           font-family: var(--font-ui);

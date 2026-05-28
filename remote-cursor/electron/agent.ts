@@ -102,6 +102,34 @@ Always use absolute or project-relative paths. Prefer minimal, correct diffs ove
 When editing, use edit_file for small changes and write_file for new files or full rewrites.
 Report what you did clearly when finished.`
 
+function buildDiffPreview(path: string, beforeContent: string, afterContent: string): string {
+  const before = beforeContent.split('\n')
+  const after = afterContent.split('\n')
+  const maxLines = Math.max(before.length, after.length)
+  const lines: string[] = []
+
+  lines.push(`--- ${path} (before)`)
+  lines.push(`+++ ${path} (after)`)
+
+  for (let i = 0; i < maxLines; i++) {
+    const left = before[i]
+    const right = after[i]
+    if (left === right) {
+      if (left !== undefined && lines.length < 160) lines.push(` ${left}`)
+      continue
+    }
+    if (left !== undefined) lines.push(`-${left}`)
+    if (right !== undefined) lines.push(`+${right}`)
+    if (lines.length > 260) {
+      lines.push('... diff truncated ...')
+      break
+    }
+  }
+
+  return `\n\`\`\`diff\n${lines.join('\n')}\n\`\`\``
+}
+
+
 export class CodingAgent {
   private aborted = false
   private running = false
@@ -138,8 +166,17 @@ export class CodingAgent {
           return content
         }
         case 'write_file': {
-          await sshManager.writeFile(args.path as string, args.content as string)
-          return `Successfully wrote ${args.path}`
+          const filePath = args.path as string
+          const nextContent = args.content as string
+          let prevContent = ''
+          try {
+            prevContent = await sshManager.readFile(filePath)
+          } catch {
+            prevContent = ''
+          }
+          await sshManager.writeFile(filePath, nextContent)
+          const diff = buildDiffPreview(filePath, prevContent, nextContent)
+          return `Successfully wrote ${args.path}${diff}`
         }
         case 'edit_file': {
           const filePath = args.path as string
@@ -153,8 +190,10 @@ export class CodingAgent {
           if (count > 1) {
             return `Error: old_string found ${count} times — must be unique`
           }
-          await sshManager.writeFile(filePath, content.replace(oldStr, newStr))
-          return `Successfully edited ${filePath}`
+          const updated = content.replace(oldStr, newStr)
+          await sshManager.writeFile(filePath, updated)
+          const diff = buildDiffPreview(filePath, content, updated)
+          return `Successfully edited ${filePath}${diff}`
         }
         case 'run_command': {
           const result = await sshManager.exec(args.command as string, args.cwd as string | undefined)
@@ -268,7 +307,8 @@ export class CodingAgent {
           this.emit(window, {
             type: 'tool_result',
             content: result.slice(0, 4000),
-            toolName: fnName
+            toolName: fnName,
+            path: typeof fnArgs.path === 'string' ? (fnArgs.path as string) : undefined
           })
 
           messages.push({

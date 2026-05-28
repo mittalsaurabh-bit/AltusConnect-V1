@@ -9,10 +9,14 @@ import type { AIProviderConfig, SSHConnectionConfig } from '../types'
 const store = new Store<{
   connections: SSHConnectionConfig[]
   aiConfig: AIProviderConfig | null
+  lastConnection: SSHConnectionConfig | null
+  autoReconnect: boolean
 }>({
   defaults: {
     connections: [],
-    aiConfig: null
+    aiConfig: null,
+    lastConnection: null,
+    autoReconnect: true
   }
 })
 
@@ -50,6 +54,7 @@ function registerIPC(): void {
   ipcMain.handle('ssh:connect', async (_, config: SSHConnectionConfig) => {
     try {
       await sshManager.connect(config)
+      store.set('lastConnection', config)
       return {
         connected: true,
         host: config.host,
@@ -167,6 +172,31 @@ function registerIPC(): void {
   ipcMain.on('window:close', () => mainWindow?.close())
 }
 
+
+let reconnectTimer: NodeJS.Timeout | null = null
+
+async function tryAutoReconnect(): Promise<void> {
+  const autoReconnect = store.get('autoReconnect')
+  const lastConnection = store.get('lastConnection')
+  if (!autoReconnect || !lastConnection || sshManager.isConnected()) {
+    return
+  }
+
+  try {
+    await sshManager.connect(lastConnection)
+    mainWindow?.webContents.send('ssh:autoReconnected', {
+      host: lastConnection.host,
+      username: lastConnection.username,
+      remotePath: lastConnection.remotePath
+    })
+  } catch {
+    // Retry a bit later on startup/network hiccups.
+    reconnectTimer = setTimeout(() => {
+      tryAutoReconnect().catch(() => undefined)
+    }, 6000)
+  }
+}
+
 app.whenReady().then(() => {
   sshManager.on('shellData', (sessionId: number, data: string) => {
     mainWindow?.webContents.send('ssh:shellData', sessionId, data)
@@ -174,9 +204,17 @@ app.whenReady().then(() => {
   sshManager.on('shellClose', (sessionId: number) => {
     mainWindow?.webContents.send('ssh:shellClose', sessionId)
   })
+  sshManager.on('disconnected', () => {
+    mainWindow?.webContents.send('ssh:disconnected')
+    if (reconnectTimer) clearTimeout(reconnectTimer)
+    reconnectTimer = setTimeout(() => {
+      tryAutoReconnect().catch(() => undefined)
+    }, 2000)
+  })
 
   registerIPC()
   createWindow()
+  tryAutoReconnect().catch(() => undefined)
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
@@ -184,6 +222,7 @@ app.whenReady().then(() => {
 })
 
 app.on('window-all-closed', async () => {
+  if (reconnectTimer) clearTimeout(reconnectTimer)
   await sshManager.disconnect()
   if (process.platform !== 'darwin') app.quit()
 })

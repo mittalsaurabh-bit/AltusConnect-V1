@@ -101,3 +101,7 @@ purchase_managers_part4.csv
 # Environment files
 *.env
 *.env.*
+
+# Remote Cursor build output
+remote-cursor/out/
+remote-cursor/release/

@@ -717,6 +717,9 @@ export default function DashboardPage() {
             <img src="/altus-connect-logo.png" alt="Altus Connect logo" className="h-10 w-auto" data-testid="dashboard-logo-image" />
           </Link>
           <div className="flex items-center gap-2" data-testid="dashboard-auth-actions">
+            <Button asChild variant="outline">
+              <Link to="/export-strategy" data-testid="dashboard-export-strategy-link">Export Strategy</Link>
+            </Button>
             {isAuthenticated ? (
               <>
                 <span className="text-sm text-slate-600" data-testid="dashboard-user-email">{user?.email}</span>

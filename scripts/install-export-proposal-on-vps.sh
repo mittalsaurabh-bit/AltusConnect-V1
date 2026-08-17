@@ -33,7 +33,7 @@ if [ -z "$WEBROOT" ]; then
   while IFS= read -r manifest; do
     dir=$(dirname "$manifest")
     case "$dir" in
-      */export-proposal) continue ;;
+      */export-proposal|*/export-proposal/*) continue ;;
       */node_modules/*) continue ;;
     esac
     if [ -f "$dir/index.html" ]; then
@@ -66,4 +66,4 @@ mkdir -p "$DEST"
 rm -rf "${DEST:?}/"*
 cp -a "$SRC"/. "$DEST"/
 echo "Installed $(find "$DEST" -type f | wc -l) files"
-echo "Open https://altusconnect.com/export-proposal/"
+echo "Open https://altusconnect.com/export-proposal/carpets/"

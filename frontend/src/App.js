@@ -33,7 +33,8 @@ function App() {
                 <Route path="/auth" element={<AuthPage />} />
                 <Route path="/dashboard" element={<DashboardPage />} />
                 <Route path="/export-strategy" element={<ExportStrategyDashboard />} />
-                <Route path="/export-proposal" element={<ExportStrategyDashboard standalone />} />
+                <Route path="/export-proposal/carpets" element={<ExportStrategyDashboard standalone />} />
+                <Route path="/export-proposal" element={<Navigate to="/export-proposal/carpets" replace />} />
                 <Route
                   path="/onboarding"
                   element={

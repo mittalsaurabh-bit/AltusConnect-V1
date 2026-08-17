@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Publish /export-proposal/ on the VPS
+      - name: Publish /export-proposal/carpets/ on the VPS
         uses: appleboy/ssh-action@v1.2.2
         with:
           host: ${{ secrets.HOSTINGER_HOST || '148.135.136.85' }}
@@ -25,4 +25,4 @@ jobs:
           script: |
             set -euo pipefail
             curl -fsSL "https://raw.githubusercontent.com/mittalsaurabh-bit/AltusConnect-V1/cursor/export-strategy-dashboard-dbe1/scripts/install-export-proposal-on-vps.sh" | bash
-            curl -fsS -o /dev/null -w "live:%{http_code} %{size_download}\n" https://altusconnect.com/export-proposal/ || true
+            curl -fsS -o /dev/null -w "live:%{http_code} %{size_download}\n" https://altusconnect.com/export-proposal/carpets/ || true

@@ -18,6 +18,12 @@ node_modules/
 
 # Testing
 /coverage
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+.coverage.*
 
 # Next.js
 /.next/
@@ -31,7 +37,8 @@ dist/
 dist
 
 # Environment files (comprehensive coverage)
-
+*.env
+*.env.*
 *token.json*
 *credentials.json*
 
@@ -41,6 +48,7 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 dump.rdb
+*.log
 
 # System files
 .DS_Store
@@ -48,7 +56,8 @@ dump.rdb
 
 # Python
 __pycache__/
-*pyc*
+*.pyc
+*.pyo
 venv/
 .venv/
 
@@ -75,29 +84,18 @@ agenthub/agents/youtube/db
 
 # Build caches
 .cache/
+frontend/node_modules/.cache/
 
-# Mobile development
-android-sdk/ frontend/node_modules/.cache/default-development/3.pack
-frontend/node_modules/.cache/default-development/5.pack
-frontend/node_modules/.cache/default-development/6.pack
-frontend/node_modules/.cache/default-development/9.pack
-frontend/node_modules/.cache/default-development/1.pack
-frontend/node_modules/.cache/default-development/7.pack
-frontend/node_modules/.cache/default-development/2.pack
-frontend/node_modules/.cache/default-development/3.pack
-frontend/node_modules/.cache/default-development/4.pack
-frontend/node_modules/.cache/default-development/0.pack
-frontend/node_modules/.cache/default-development/10.pack
-frontend/node_modules/.cache/default-development/11.pack
-frontend/node_modules/.cache/default-development/11.pack
-frontend/node_modules/.cache/default-development/12.pack
-purchase_managers_part1.csv
-purchase_managers_part3.csv
-purchase_managers_part2.csv
-purchase_managers_part6.csv
-purchase_managers_part5.csv
-purchase_managers_part4.csv
--e 
-# Environment files
-*.env
-*.env.*
+# Lead databases — store outside git and import into MongoDB
+purchase_managers_part*
+purchase_managers_test.*
+purchase_managers.csv
+*.xlsx
+data/raw/
+data/archive/
+
+# Historical QA screenshots and pytest XML dumps
+test_reports/
+
+# Accidental pip/CLI capture files
+/=2.0.0

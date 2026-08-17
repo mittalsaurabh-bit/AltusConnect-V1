@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Globe, BarChart3, Zap, Search, CheckCircle, AlertCircle, Loader2, X } from "lucide-react";
+import { Globe, BarChart3, Zap, Search, CheckCircle, AlertCircle, Loader2, X, Map } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -154,6 +154,9 @@ export default function LandingPage() {
           </div>
 
           <div className="flex items-center gap-2" data-testid="landing-auth-buttons-wrap">
+            <Button asChild variant="ghost" className="text-white hover:bg-white/10" data-testid="landing-export-strategy-link">
+              <Link to="/export-strategy">Export Strategy</Link>
+            </Button>
             <Button asChild variant="ghost" className="text-white hover:bg-white/10" data-testid="landing-top-login-button">
               <Link to="/auth?mode=login" data-testid="landing-top-login-link">Login</Link>
             </Button>
@@ -258,6 +261,13 @@ export default function LandingPage() {
                 Enter a product name (e.g., "Organic Honey") or HS code (e.g., "040900")
               </p>
             )}
+            <p className="mt-4 text-sm text-slate-300">
+              Looking for a company engagement plan instead of a product report?{" "}
+              <Link to="/export-strategy" className="font-semibold text-[#5eb8ff] underline-offset-2 hover:underline" data-testid="landing-strategy-cta">
+                Open the Export Strategy Proposal dashboard
+              </Link>
+              {" "}— sample: Panipat carpets &amp; rugs mill.
+            </p>
           </form>
 
           {/* Product Confirmation Dialog */}
@@ -378,6 +388,41 @@ export default function LandingPage() {
               <p className="mt-2 text-slate-600" data-testid="landing-value-card-3-text">
                 Use compliance, risk, and strategy insights to make export decisions with confidence.
               </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Export Strategy Proposal */}
+      <section className="bg-white py-16" data-testid="landing-strategy-section">
+        <div className="mx-auto max-w-7xl px-6 md:px-12">
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 p-8 md:p-12">
+            <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-2">
+              <div>
+                <span className="inline-flex items-center gap-2 rounded-full border border-blue-400/30 bg-blue-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-blue-200">
+                  <Map className="h-3.5 w-3.5" />
+                  Company engagement dashboard
+                </span>
+                <h2 className="mt-4 text-3xl font-bold text-white">Export Strategy Proposal</h2>
+                <p className="mt-3 text-slate-300 leading-relaxed">
+                  A 90-day company plan — not another product report. Readiness score, Wave 1 markets, named buyers, compliance blockers, and 28 defined activities with owners and deliverables. Sample company: a carpet &amp; rugs mill in Panipat.
+                </p>
+                <Button asChild className="mt-6 h-12 bg-blue-600 px-6 hover:bg-blue-700">
+                  <Link to="/export-strategy" data-testid="landing-strategy-open-button">Open sample dashboard</Link>
+                </Button>
+              </div>
+              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-sm text-blue-50">
+                {[
+                  "Export readiness score 62/100",
+                  "USA · UK · UAE Wave 1",
+                  "1,840 qualified buyers",
+                  "28 activities / 5 workstreams",
+                  "Compliance blocker board",
+                  "90-day operating calendar",
+                ].map((item) => (
+                  <li key={item} className="rounded-lg border border-white/10 bg-white/5 px-4 py-3">{item}</li>
+                ))}
+              </ul>
             </div>
           </div>
         </div>

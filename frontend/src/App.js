@@ -1,6 +1,6 @@
 import "@/App.css";
 import { ThemeProvider } from "next-themes";
-import { BrowserRouter, HashRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, HashRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/context/AuthContext";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
@@ -15,6 +15,18 @@ const proposalOnly = process.env.REACT_APP_PROPOSAL_ONLY === "true";
 const routerBasename = (process.env.PUBLIC_URL || "").replace(/\/$/, "");
 const AppRouter = useHashRouter ? HashRouter : BrowserRouter;
 
+function isExportProposalPath(pathname = "") {
+  return pathname === "/export-proposal" || pathname.startsWith("/export-proposal/");
+}
+
+function UnknownRoute() {
+  const location = useLocation();
+  if (proposalOnly || isExportProposalPath(location.pathname)) {
+    return <ExportStrategyDashboard standalone />;
+  }
+  return <Navigate to="/" replace />;
+}
+
 function App() {
   return (
     <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
@@ -25,7 +37,9 @@ function App() {
               <>
                 <Route path="/" element={<ExportStrategyDashboard standalone />} />
                 <Route path="/export-strategy" element={<ExportStrategyDashboard standalone />} />
-                <Route path="*" element={<Navigate to="/" replace />} />
+                <Route path="/export-proposal" element={<ExportStrategyDashboard standalone />} />
+                <Route path="/export-proposal/*" element={<ExportStrategyDashboard standalone />} />
+                <Route path="*" element={<UnknownRoute />} />
               </>
             ) : (
               <>
@@ -34,7 +48,9 @@ function App() {
                 <Route path="/dashboard" element={<DashboardPage />} />
                 <Route path="/export-strategy" element={<ExportStrategyDashboard />} />
                 <Route path="/export-proposal/carpets" element={<ExportStrategyDashboard standalone />} />
+                <Route path="/export-proposal/carpets/*" element={<ExportStrategyDashboard standalone />} />
                 <Route path="/export-proposal" element={<Navigate to="/export-proposal/carpets" replace />} />
+                <Route path="/export-proposal/*" element={<Navigate to="/export-proposal/carpets" replace />} />
                 <Route
                   path="/onboarding"
                   element={
@@ -43,7 +59,7 @@ function App() {
                     </ProtectedRoute>
                   }
                 />
-                <Route path="*" element={<Navigate to="/" replace />} />
+                <Route path="*" element={<UnknownRoute />} />
               </>
             )}
           </Routes>

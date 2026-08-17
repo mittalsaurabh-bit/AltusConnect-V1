@@ -3,9 +3,10 @@
 # Run as root in hPanel → VPS → Browser terminal.
 set -euo pipefail
 
-BRANCH="${1:-cursor/export-strategy-dashboard-dbe1}"
+BRANCH="${1:-cursor/fix-export-proposal-redirect-827d}"
 REPO="mittalsaurabh-bit/AltusConnect-V1"
 LIVE="https://altusconnect.com/export-proposal/carpets/"
+MARKETING_ETAG="6a69b80b-3b4b"
 
 echo "Looking for the Altus Connect static webroot..."
 WEBROOT="${WEBROOT:-}"
@@ -23,23 +24,32 @@ fi
 
 # Prefer the live marketing SPA / Next.js demos tree.
 if [ -z "$WEBROOT" ]; then
-  demo=$(find /var/www /home /opt /usr/share/nginx /srv /app /data -type d -path '*/demos/ai-finance-executive' 2>/dev/null | head -1)
+  demo=$(find /var/www /home /opt /usr/share/nginx /srv /app /data /root /www -type d -path '*/demos/ai-finance-executive' 2>/dev/null | head -1)
   if [ -n "$demo" ]; then
     WEBROOT=$(cd "$demo/../.." && pwd)
   fi
 fi
 if [ -z "$WEBROOT" ]; then
-  js=$(find /var/www /home /opt /usr/share/nginx /srv /app /data -name 'main.6be6ffdd.js' 2>/dev/null | head -1)
+  js=$(find /var/www /home /opt /usr/share/nginx /srv /app /data /root /www -name 'main.6be6ffdd.js' 2>/dev/null | head -1)
   if [ -n "$js" ]; then
     WEBROOT=$(cd "$(dirname "$js")/../.." && pwd)
   fi
 fi
 if [ -z "$WEBROOT" ]; then
-  for candidate in /var/www/html /var/www/altusconnect /usr/share/nginx/html /var/www/altusconnect.com/html; do
-    if [ -f "$candidate/index.html" ] && { [ -d "$candidate/demos" ] || [ -f "$candidate/asset-manifest.json" ]; }; then
-      WEBROOT="$candidate"
-      break
-    fi
+  for candidate in \
+    /var/www/html \
+    /var/www/altusconnect \
+    /usr/share/nginx/html \
+    /var/www/altusconnect.com/html \
+    /home/*/public_html \
+    /var/www/*/html
+  do
+    for path in $candidate; do
+      if [ -f "$path/index.html" ] && { [ -d "$path/demos" ] || [ -d "$path/blog" ] || [ -f "$path/asset-manifest.json" ]; }; then
+        WEBROOT="$path"
+        break 2
+      fi
+    done
   done
 fi
 if [ -z "$WEBROOT" ]; then
@@ -53,7 +63,7 @@ if [ -z "$WEBROOT" ]; then
       WEBROOT="$dir"
       break
     fi
-  done < <(find /var/www /home /opt /usr/share/nginx /srv /app /data -name asset-manifest.json 2>/dev/null | head -50)
+  done < <(find /var/www /home /opt /usr/share/nginx /srv /app /data /root /www -name asset-manifest.json 2>/dev/null | head -50)
 fi
 
 if [ -z "$WEBROOT" ]; then
@@ -86,29 +96,44 @@ fi
 
 # Stop the marketing SPA catch-all from swallowing this path.
 SNIPPET="/etc/nginx/snippets/altus-export-proposal.conf"
+NGINX_SRC=$(find "$TMP" -type f -path '*/deploy/nginx/altus-export-proposal.conf' | head -1)
 if [ -d /etc/nginx/snippets ]; then
-  cat > "$SNIPPET" <<EOF
+  if [ -n "${NGINX_SRC:-}" ]; then
+    cp "$NGINX_SRC" "$SNIPPET"
+  else
+    cat > "$SNIPPET" <<EOF
+location = /export-proposal {
+    return 301 /export-proposal/carpets/;
+}
 location ^~ /export-proposal/ {
     try_files \$uri \$uri/ /export-proposal/carpets/index.html;
 }
 EOF
-  conf=$(nginx -T 2>/dev/null | awk '/server_name/ && /altusconnect\.com/ {print FILENAME; exit}')
-  # Prefer the file that defines altusconnect.com
-  site=$(grep -l 'altusconnect.com' /etc/nginx/sites-enabled/* /etc/nginx/conf.d/* 2>/dev/null | head -1 || true)
+  fi
+  site=$(grep -l 'altusconnect.com' /etc/nginx/sites-enabled/* /etc/nginx/conf.d/* /etc/nginx/nginx.conf 2>/dev/null | head -1 || true)
   if [ -n "${site:-}" ] && ! grep -q 'altus-export-proposal.conf' "$site"; then
     python3 - "$site" "$SNIPPET" <<'PY' || true
 import pathlib, sys
-site, snippet = pathlib.Path(sys.argv[1]), sys.argv[2]
+site = pathlib.Path(sys.argv[1])
+snippet = sys.argv[2]
 text = site.read_text()
 inc = f"    include {snippet};\n"
-if inc.strip() in text:
+if "altus-export-proposal.conf" in text:
     raise SystemExit(0)
-needle = "    location /"
-if needle not in text:
-    needle = "location /"
-if needle not in text:
+needles = [
+    "    location /",
+    "\tlocation /",
+    "location /",
+    "    location ^~ /",
+]
+replaced = False
+for needle in needles:
+    if needle in text:
+        text = text.replace(needle, inc + needle, 1)
+        replaced = True
+        break
+if not replaced:
     raise SystemExit(0)
-text = text.replace(needle, inc + needle, 1)
 site.write_text(text)
 print(f"Inserted nginx include into {site}")
 PY
@@ -124,6 +149,11 @@ echo "Installed $(find "$DEST" -type f | wc -l) files"
 echo "Local file: $DEST/carpets/index.html"
 if command -v curl >/dev/null; then
   echo -n "Live check: "
+  headers=$(curl -fsSI "$LIVE" || true)
+  echo "$headers" | tr -d '\r' | grep -iE '^(HTTP/|etag:|content-length:)' || true
+  if echo "$headers" | grep -q "$MARKETING_ETAG"; then
+    echo "WARNING: live URL still serves the marketing homepage. nginx is not using $DEST yet."
+  fi
   curl -fsS "$LIVE" | grep -o '<title>[^<]*</title>' || true
 fi
 echo "Open $LIVE"

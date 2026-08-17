@@ -34,7 +34,10 @@ const SECTION_VIEWS = {
   engagement: EngagementSection,
 };
 
-export default function ExportStrategyDashboard() {
+const publicUrl = (process.env.PUBLIC_URL || "").replace(/\/$/, "");
+const logoSrc = `${publicUrl}/altus-connect-logo.png`;
+
+export default function ExportStrategyDashboard({ standalone = false }) {
   const [activeSection, setActiveSection] = useState("overview");
   const ActiveView = SECTION_VIEWS[activeSection] || OverviewSection;
   const current = STRATEGY_SECTIONS.find((s) => s.id === activeSection);
@@ -45,9 +48,15 @@ export default function ExportStrategyDashboard() {
       <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/90 backdrop-blur" data-testid="strategy-top-bar">
         <div className="mx-auto flex max-w-[1700px] items-center justify-between gap-4 px-4 py-3 md:px-6">
           <div className="flex items-center gap-4">
-            <Link to="/" data-testid="strategy-logo-home-link">
-              <img src="/altus-connect-logo.png" alt="Altus Connect logo" className="h-10 w-auto" />
-            </Link>
+            {standalone ? (
+              <a href="https://altusconnect.com/" data-testid="strategy-logo-home-link">
+                <img src={logoSrc} alt="Altus Connect logo" className="h-10 w-auto" />
+              </a>
+            ) : (
+              <Link to="/" data-testid="strategy-logo-home-link">
+                <img src={logoSrc} alt="Altus Connect logo" className="h-10 w-auto" />
+              </Link>
+            )}
             <div className="hidden border-l border-slate-200 pl-4 md:block">
               <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-blue-700">Export Strategy Proposal</p>
               <p className="text-sm font-semibold text-slate-800">{company.shortName}</p>
@@ -57,9 +66,15 @@ export default function ExportStrategyDashboard() {
             <span className="hidden rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 sm:inline-flex">
               {meta.status}
             </span>
-            <Button asChild variant="outline" className="hidden sm:inline-flex">
-              <Link to="/dashboard">Product report</Link>
-            </Button>
+            {standalone ? (
+              <Button asChild variant="outline" className="hidden sm:inline-flex">
+                <a href="https://altusconnect.com/">altusconnect.com</a>
+              </Button>
+            ) : (
+              <Button asChild variant="outline" className="hidden sm:inline-flex">
+                <Link to="/dashboard">Product report</Link>
+              </Button>
+            )}
             <Button asChild className="bg-blue-600 hover:bg-blue-700">
               <a href="#engagement" onClick={(event) => { event.preventDefault(); setActiveSection("engagement"); }}>
                 Approve Wave 1
@@ -99,6 +114,7 @@ export default function ExportStrategyDashboard() {
             cluster={`${company.city} · ${company.state}`}
             activeSection={activeSection}
             onSectionSelect={setActiveSection}
+            standalone={standalone}
           />
 
           <section className="space-y-4" data-testid="strategy-content">

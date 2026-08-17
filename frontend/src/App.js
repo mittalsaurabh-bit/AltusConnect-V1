@@ -11,6 +11,7 @@ import DashboardPage from "@/pages/DashboardPage";
 import ExportStrategyDashboard from "@/pages/ExportStrategyDashboard";
 
 const useHashRouter = process.env.REACT_APP_HASH_ROUTER === "true";
+const proposalOnly = process.env.REACT_APP_PROPOSAL_ONLY === "true";
 const routerBasename = (process.env.PUBLIC_URL || "").replace(/\/$/, "");
 const AppRouter = useHashRouter ? HashRouter : BrowserRouter;
 
@@ -20,19 +21,30 @@ function App() {
       <AuthProvider>
         <AppRouter basename={useHashRouter ? undefined : routerBasename || undefined}>
           <Routes>
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/auth" element={<AuthPage />} />
-            <Route path="/dashboard" element={<DashboardPage />} />
-            <Route path="/export-strategy" element={<ExportStrategyDashboard />} />
-            <Route
-              path="/onboarding"
-              element={
-                <ProtectedRoute>
-                  <OnboardingPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            {proposalOnly ? (
+              <>
+                <Route path="/" element={<ExportStrategyDashboard standalone />} />
+                <Route path="/export-strategy" element={<ExportStrategyDashboard standalone />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </>
+            ) : (
+              <>
+                <Route path="/" element={<LandingPage />} />
+                <Route path="/auth" element={<AuthPage />} />
+                <Route path="/dashboard" element={<DashboardPage />} />
+                <Route path="/export-strategy" element={<ExportStrategyDashboard />} />
+                <Route path="/export-proposal" element={<ExportStrategyDashboard standalone />} />
+                <Route
+                  path="/onboarding"
+                  element={
+                    <ProtectedRoute>
+                      <OnboardingPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </>
+            )}
           </Routes>
           <Toaster position="top-right" />
         </AppRouter>
